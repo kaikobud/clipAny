@@ -1,0 +1,42 @@
+# macOS
+.DS_Store
+
+# Xcode
+build/
+DerivedData/
+*.xcodeproj/
+*.xcworkspace/
+!*.xcworkspace/contents.xcworkspacedata
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# SPM
+.build/
+.swiftpm/
+Package.resolved.bak
+
+# Release artefacts
+dist/
+*.dmg
+*.zip
+appcast-private/
+
+# Secrets — never commit
+*.p12
+*.cer
+*.mobileprovision
+*.provisionprofile
+.env
+.env.*
+sparkle_private_key*
+ed25519*private*
+notarytool-credentials*
+
+# Claude local settings
+.claude/settings.local.json
