@@ -1,0 +1,24 @@
+{
+  "configurations" : [
+    {
+      "id" : "6C7956E9-5663-4350-9427-41E21AEE141E",
+      "name" : "Default",
+      "options" : {
+
+      }
+    }
+  ],
+  "defaultOptions" : {
+
+  },
+  "testTargets" : [
+    {
+      "target" : {
+        "containerPath" : "container:clipAny.xcodeproj",
+        "identifier" : "7ED60D4F542CC94310983936",
+        "name" : "ClipAnyPerfTests"
+      }
+    }
+  ],
+  "version" : 1
+}

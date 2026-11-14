@@ -1,0 +1,149 @@
+# XcodeGen spec for the clipAny app shell (ADR-0002). Generates clipAny.xcodeproj,
+# which is git-ignored. Run `xcodegen generate` (or `make generate`) after editing.
+#
+# APP_BUNDLE_ID and APP_PRODUCT_NAME below are the single source of the bundle
+# identifier and product name. Everything else refers to them through build
+# settings; the only other copy is the Swift fallback `AppConfig.fallback`
+# (ClipShared, T-009), checked by AppConfigConsistencyTests.
+
+name: clipAny
+
+options:
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+  groupSortPosition: top
+
+settings:
+  base:
+    APP_BUNDLE_ID: com.clipany.app
+    APP_PRODUCT_NAME: clipAny
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    ARCHS: arm64
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    ENABLE_HARDENED_RUNTIME: YES
+    # Local builds are ad-hoc signed ("Sign to Run Locally") with no team. The
+    # release pipeline (M4) passes CLIPANY_TEAM_ID on the xcodebuild command line.
+    CLIPANY_TEAM_ID: ""
+    DEVELOPMENT_TEAM: $(CLIPANY_TEAM_ID)
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY[config=Debug]: "-"
+    # Release is ad-hoc signed locally too, so `-configuration Release build` works
+    # without credentials; the release pipeline overrides the identity (M4).
+    CODE_SIGN_IDENTITY[config=Release]: "-"
+    # Sparkle placeholders, replaced by the release pipeline (M4, T-072/T-088).
+    CLIPANY_APPCAST_URL: "https://OWNER.github.io/clipany/appcast.xml"
+    CLIPANY_SPARKLE_PUBLIC_KEY: SPARKLE_PUBLIC_ED_KEY_PLACEHOLDER
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    DEAD_CODE_STRIPPING: YES
+
+packages:
+  ClipAnyKit:
+    path: Packages/ClipAnyKit
+
+targets:
+  clipAny:
+    type: application
+    platform: macOS
+    sources:
+      - path: App/Sources
+      - path: App/Resources
+        optional: true
+    settings:
+      base:
+        PRODUCT_NAME: $(APP_PRODUCT_NAME)
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
+        INFOPLIST_FILE: App/Info.plist
+        CODE_SIGN_ENTITLEMENTS: App/clipAny.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        SWIFT_EMIT_LOC_STRINGS: YES
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    dependencies:
+      - package: ClipAnyKit
+        product: ClipAnyKit
+
+  ClipAnyAppTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests/ClipAnyAppTests
+      # A copy of the committed project definition, so app-hosted tests can compare
+      # the built product with it without reading the checkout at run time (the
+      # app process may lack file access to it, e.g. under ~/Documents).
+      - path: project.yml
+        buildPhase: resources
+    dependencies:
+      - target: clipAny
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/$(APP_PRODUCT_NAME).app/Contents/MacOS/$(APP_PRODUCT_NAME)
+        BUNDLE_LOADER: $(TEST_HOST)
+
+  ClipAnyPerfTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests/ClipAnyPerfTests
+    dependencies:
+      - target: clipAny
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).perftests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/$(APP_PRODUCT_NAME).app/Contents/MacOS/$(APP_PRODUCT_NAME)
+        BUNDLE_LOADER: $(TEST_HOST)
+
+  ClipAnyUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources:
+      - path: Tests/ClipAnyUITests
+    dependencies:
+      - target: clipAny
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).uitests
+        GENERATE_INFOPLIST_FILE: YES
+        # The XCUITest runner is ad-hoc signed; with the Hardened Runtime its library
+        # validation refuses to load the (also ad-hoc signed) test bundle. Hardened
+        # Runtime matters for the shipped app only (ADR-0003), not for the runner.
+        ENABLE_HARDENED_RUNTIME: NO
+
+schemes:
+  clipAny:
+    build:
+      targets:
+        clipAny: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      testPlans:
+        - path: Tests/TestPlans/Unit.xctestplan
+          defaultPlan: true
+        - path: Tests/TestPlans/Manual.xctestplan
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release
+
+  clipAny-Perf:
+    build:
+      targets:
+        clipAny: all
+    test:
+      # Debug for now: a locally ad-hoc signed Release app keeps the Hardened
+      # Runtime, whose library validation refuses Sparkle.framework (different
+      # Team ID), so it cannot host tests. T-074 revisits the perf configuration.
+      config: Debug
+      testPlans:
+        - path: Tests/TestPlans/Performance.xctestplan
+          defaultPlan: true

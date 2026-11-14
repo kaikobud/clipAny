@@ -1,0 +1,23 @@
+{
+  "configurations" : [
+    {
+      "id" : "A36E4754-E97A-43ED-973C-080C99B9BAC1",
+      "name" : "Default",
+      "options" : {}
+    }
+  ],
+  "defaultOptions" : {
+    "mainThreadCheckerEnabled" : true,
+    "testTimeoutsEnabled" : true
+  },
+  "testTargets" : [
+    {
+      "target" : {
+        "containerPath" : "container:clipAny.xcodeproj",
+        "identifier" : "A07627B8A1DB56C525AC45FF",
+        "name" : "ClipAnyAppTests"
+      }
+    }
+  ],
+  "version" : 1
+}

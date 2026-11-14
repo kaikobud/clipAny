@@ -1,0 +1,27 @@
+{
+  "configurations" : [
+    {
+      "id" : "CCB6F3CA-5838-4BFB-A544-1F2629903F3C",
+      "name" : "Default",
+      "options" : {
+
+      }
+    }
+  ],
+  "defaultOptions" : {
+    "mainThreadCheckerEnabled" : true
+  },
+  "testTargets" : [
+    {
+      "skippedTests" : [
+        "LaunchUITests"
+      ],
+      "target" : {
+        "containerPath" : "container:clipAny.xcodeproj",
+        "identifier" : "77E3DA02218CB4BA0C342173",
+        "name" : "ClipAnyUITests"
+      }
+    }
+  ],
+  "version" : 1
+}

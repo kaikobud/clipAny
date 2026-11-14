@@ -1,0 +1,54 @@
+import Foundation
+
+/// Read-only access to the copy of the committed `project.yml` that the build puts
+/// into this test bundle's resources, so app-hosted tests can compare the built
+/// product with the project definition.
+enum RepositoryFiles {
+    enum Failure: Error, CustomStringConvertible {
+        case missingResource(String)
+        case missingSetting(String)
+
+        var description: String {
+            switch self {
+            case let .missingResource(name): "test bundle has no resource \(name)"
+            case let .missingSetting(key): "project.yml has no top-level settings.base.\(key)"
+            }
+        }
+    }
+
+    private final class BundleToken {}
+
+    private static func url(_ name: String, _ ext: String) throws -> URL {
+        guard let url = Bundle(for: BundleToken.self).url(forResource: name, withExtension: ext) else {
+            throw Failure.missingResource("\(name).\(ext)")
+        }
+        return url
+    }
+
+    static func projectYML() throws -> String {
+        try String(contentsOf: url("project", "yml"), encoding: .utf8)
+    }
+
+    /// The value of `settings.base.<key>` at the top level of `project.yml`
+    /// (four-space indentation under `settings:` / `base:`), without quotes.
+    static func projectBaseSetting(_ key: String) throws -> String {
+        let lines = try projectYML().components(separatedBy: .newlines)
+        var inSettings = false
+        var inBase = false
+        for line in lines {
+            if !line.hasPrefix(" "), !line.isEmpty, !line.hasPrefix("#") {
+                inSettings = line == "settings:"
+                inBase = false
+                continue
+            }
+            if inSettings, line == "  base:" {
+                inBase = true
+                continue
+            }
+            guard inSettings, inBase, line.hasPrefix("    \(key):") else { continue }
+            let value = line.dropFirst("    \(key):".count).trimmingCharacters(in: .whitespaces)
+            return value.trimmingCharacters(in: CharacterSet(charactersIn: "\""))
+        }
+        throw Failure.missingSetting(key)
+    }
+}

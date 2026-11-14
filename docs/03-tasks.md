@@ -68,7 +68,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `PerfKitSmokeTests.testHarnessRuns` (XCTest)
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-003 · XcodeGen `project.yml` (app, test targets, schemes, test plans)
+### - [x] T-003 · XcodeGen `project.yml` (app, test targets, schemes, test plans)
 - **Module:** INFRA · **Covers:** INFRA, NFR-16 · **Depends on:** T-002 · **Size:** M
 - **Files:** `project.yml`, `App/Info.plist`, `App/clipAny.entitlements` (empty dict), `Tests/TestPlans/{Unit,Performance,Manual}.xctestplan`, `Tests/ClipAnyAppTests/BuildSettingsTests.swift`
 - **Outline:**
@@ -88,11 +88,11 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - Schemes `clipAny` (Unit plan) and `clipAny-Perf` (Performance plan). The Unit plan enables Main Thread Checker.
   - `Info.plist`: `LSUIElement = YES`, `CFBundleIdentifier = $(PRODUCT_BUNDLE_IDENTIFIER)`, `LSMinimumSystemVersion = $(MACOSX_DEPLOYMENT_TARGET)`.
 - **Definition of Done:**
-  - [ ] `xcodegen generate` succeeds. `xcodebuild -list` shows both schemes.
-  - [ ] `xcodebuild build -scheme clipAny` succeeds.
-  - [ ] The bundle id and product name appear **only** as `APP_BUNDLE_ID` / `APP_PRODUCT_NAME` in `project.yml`, and nowhere else in YAML or plists.
-  - [ ] Tests: `BuildSettingsTests.testDeploymentTargetIs14AndArm64Only`, `BuildSettingsTests.testBundleIdentifierComesFromAppBundleID`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `xcodegen generate` succeeds. `xcodebuild -list` shows both schemes.
+  - [x] `xcodebuild build -scheme clipAny` succeeds.
+  - [x] The bundle id and product name appear **only** as `APP_BUNDLE_ID` / `APP_PRODUCT_NAME` in `project.yml`, and nowhere else in YAML or plists. (Every setting uses `$(APP_BUNDLE_ID)` / `$(APP_PRODUCT_NAME)`; `App/Info.plist` uses `$(PRODUCT_BUNDLE_IDENTIFIER)` / `$(PRODUCT_NAME)`. The words `clipAny` that remain in `project.yml` and the test plans are the structural project, target and scheme names this task prescribes, not product-name settings.)
+  - [x] Tests: `BuildSettingsTests.testDeploymentTargetIs14AndArm64Only`, `BuildSettingsTests.testBundleIdentifierComesFromAppBundleID`
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-004 · An app that launches as a menu bar agent
 - **Module:** App · **Covers:** INFRA, F-01 (AC2 baseline) · **Depends on:** T-003 · **Size:** M
