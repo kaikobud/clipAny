@@ -497,7 +497,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `ForgetClearedSecretTests.testForgottenItemIsScrubbed`
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-024 · Search core: `SearchEngine`, `SearchIndex` actor and the Exact engine with highlights
+### - [x] T-024 · Search core: `SearchEngine`, `SearchIndex` actor and the Exact engine with highlights
 - **Module:** Search · **Covers:** F-14, F-15 (AC1), NFR-06, NFR-02 (design) · **Depends on:** T-010 · **Size:** M
 - **Files:** `Kit/S/ClipSearch/{SearchEngine,SearchHit,SearchIndex,ExactSearchEngine,HighlightRanges}.swift`, `Kit/T/ClipSearchTests/{ExactSearchEngineTests,SearchIndexTests}.swift`
 - **Outline:**
@@ -506,7 +506,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - Cancellation checks every 64 docs.
   - Incremental narrowing.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `ExactSearchEngineTests.testCaseInsensitiveSubstring` (F-14 AC1)
     - `ExactSearchEngineTests.testMatchDeepInLongText` (F-14 AC2)
     - `ExactSearchEngineTests.testExactDoesNotFuzzyMatch` (F-15 AC1)
@@ -517,7 +517,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `SearchIndexTests.testUpsertAndRemove`
     - `SearchIndexTests.testNewKeystrokeCancelsPrevious`
     - `SearchIndexTests.testIncrementalNarrowing`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-025 · Permissions: a non-prompting trust check and the single prompt site
 - **Module:** Permissions · **Covers:** NFR-12 · **Depends on:** T-010 · **Size:** S
