@@ -366,7 +366,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `HistoryStorePinTests.testSearchDocumentsCapTextAt100k`
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-017 · `PasteboardService` actor, `SystemPasteboard` adapter and `FakePasteboard`
+### - [x] T-017 · `PasteboardService` actor, `SystemPasteboard` adapter and `FakePasteboard`
 - **Module:** ClipboardMonitor · **Covers:** F-01, F-23 (AC2 write mode), NFR-05, EC-25, EC-32 · **Depends on:** T-010 · **Size:** M
 - **Files:** `Kit/S/ClipMonitor/{RawPasteboard,SystemPasteboard,PasteboardService,SnapshotResult}.swift`, `Kit/S/ClipTestSupport/FakePasteboard.swift`, `Kit/T/ClipMonitorTests/{PasteboardServiceTests,SystemPasteboardTests}.swift`
 - **Outline:**
@@ -376,7 +376,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - A ring of self-written change counts.
   - `FakePasteboard` counts data reads and can schedule a change mid-read.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `PasteboardServiceTests.testSnapshotReadsAllTypesOfAllItems`
     - `PasteboardServiceTests.testRetriesOnceWhenChangeCountMovesMidRead` (EC-32)
     - `PasteboardServiceTests.testGivesUpAfterTwoUnstableReads` (EC-32)
@@ -384,7 +384,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `PasteboardServiceTests.testPlainTextWriteKeepsFileURLs` (F-23 AC2)
     - `PasteboardServiceTests.testClearContents`
     - `SystemPasteboardTests.testRoundTripOnPrivatePasteboard` (uses `NSPasteboard(name:)` with a unique name)
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-018 · Privacy marker filter: concealed, transient and auto-generated, skipped before any data read
 - **Module:** ClipboardMonitor · **Covers:** NFR-11, F-39 (AC1, AC2), EC-05, EC-06, EC-07 · **Depends on:** T-017 · **Size:** S

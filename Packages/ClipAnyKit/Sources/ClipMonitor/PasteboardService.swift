@@ -1,0 +1,168 @@
+import ClipShared
+import Foundation
+import os
+
+/// Pasteboard reads and writes for the monitor and the paster (ADR-0011).
+public protocol PasteboardAccessing: PasteboardWriting {
+    /// The current change count: one cheap IPC call, no content read.
+    func changeCount() async -> Int
+    /// Reads every type of every item in one pass (privacy markers first, no data).
+    func snapshot(limits: SnapshotLimits) async -> SnapshotResult
+    /// Whether `changeCount` resulted from one of clipAny's own recent writes (EC-25).
+    func isSelfWrite(changeCount: Int) async -> Bool
+    /// The own write that produced `changeCount`, with the item it wrote, if any.
+    func selfWrite(changeCount: Int) async -> SelfWrite?
+}
+
+/// The only owner of the system pasteboard (ADR-0011, architecture §5).
+///
+/// The `RawPasteboard` adapter is created by a `@Sendable` factory *inside* this
+/// actor on first use, so the non-Sendable `NSPasteboard` never crosses an isolation
+/// boundary. Reads and writes are serialized on the actor's executor, off the main
+/// thread (NFR-05). Only `Sendable` values leave.
+public actor PasteboardService: PasteboardAccessing {
+    /// How many own writes are remembered (ADR-0011: a ring of 8).
+    static let selfWriteCapacity = 8
+    /// Types never read: promised (lazily produced) files and dynamic, undeclared types.
+    static let skippedTypes: Set<String> = ["com.apple.pasteboard.promised-file-url"]
+    static let skippedTypePrefixes = ["dyn."]
+    /// Read attempts before a moving change count gives `.unstable` (EC-32).
+    static let maxReadAttempts = 2
+
+    private let factory: @Sendable () -> any RawPasteboard
+    private var adapter: (any RawPasteboard)?
+    private var selfWrites: [SelfWrite] = []
+    let logger = Log.logger(.monitor)
+
+    public init(factory: @escaping @Sendable () -> any RawPasteboard) {
+        self.factory = factory
+    }
+
+    /// The adapter, created in this actor's isolation on first use.
+    var pasteboard: any RawPasteboard {
+        if let adapter {
+            return adapter
+        }
+        let created = factory()
+        adapter = created
+        return created
+    }
+
+    // MARK: Reads
+
+    public func changeCount() -> Int {
+        pasteboard.changeCount
+    }
+
+    /// Reads all types of all items in one pass. If the change count moves while
+    /// reading, the pass is retried once; a second move gives `.unstable` (EC-32).
+    public func snapshot(limits: SnapshotLimits = .unlimited) -> SnapshotResult {
+        for attempt in 1 ... Self.maxReadAttempts {
+            let before = pasteboard.changeCount
+            let typeLists = pasteboard.itemTypeLists
+            let allTypes = Set(typeLists.joined()).union(pasteboard.types ?? [])
+            if allTypes.isEmpty {
+                if pasteboard.changeCount == before {
+                    return .empty
+                }
+                continue
+            }
+            switch readItems(typeLists, limits: limits) {
+            case let .tooLarge(bytes):
+                return .tooLarge(bytes: bytes)
+            case let .items(items):
+                if pasteboard.changeCount == before {
+                    return .snapshot(PasteboardSnapshot(changeCount: before, items: items, types: allTypes))
+                }
+                logger.info("change count moved during read attempt \(attempt, privacy: .public)")
+            }
+        }
+        logger.notice("pasteboard unstable after \(Self.maxReadAttempts, privacy: .public) read attempts; skipped")
+        return .unstable
+    }
+
+    private enum ReadOutcome {
+        case items([[TypedData]])
+        case tooLarge(Int64)
+    }
+
+    private func readItems(_ typeLists: [[String]], limits: SnapshotLimits) -> ReadOutcome {
+        var total: Int64 = 0
+        var items: [[TypedData]] = []
+        for (index, types) in typeLists.enumerated() {
+            var item: [TypedData] = []
+            for type in types where Self.shouldRead(type) {
+                guard let data = pasteboard.data(itemIndex: index, type: type) else { continue }
+                total += Int64(data.count)
+                if let limit = limits.maxTotalBytes, total > limit {
+                    return .tooLarge(total)
+                }
+                item.append(TypedData(type: type, data: data))
+            }
+            items.append(item)
+        }
+        return .items(items)
+    }
+
+    static func shouldRead(_ type: String) -> Bool {
+        !skippedTypes.contains(type) && !skippedTypePrefixes.contains { type.hasPrefix($0) }
+    }
+
+    // MARK: Writes
+
+    public func write(_ content: ClipContent, mode: PasteboardWriteMode) -> Int {
+        let items = Self.pasteboardItems(for: content, mode: mode)
+        let count = pasteboard.write(items)
+        remember(SelfWrite(changeCount: count, itemID: content.id))
+        logger.debug("wrote item \(content.id.rawValue, privacy: .public) (\(items.count, privacy: .public) pasteboard items)")
+        return count
+    }
+
+    public func clearContents() -> Int {
+        let count = pasteboard.clearContents()
+        remember(SelfWrite(changeCount: count, itemID: nil))
+        return count
+    }
+
+    public func isSelfWrite(changeCount: Int) -> Bool {
+        selfWrite(changeCount: changeCount) != nil
+    }
+
+    public func selfWrite(changeCount: Int) -> SelfWrite? {
+        selfWrites.last { $0.changeCount == changeCount }
+    }
+
+    private func remember(_ write: SelfWrite) {
+        selfWrites.append(write)
+        if selfWrites.count > Self.selfWriteCapacity {
+            selfWrites.removeFirst(selfWrites.count - Self.selfWriteCapacity)
+        }
+    }
+
+    /// The pasteboard items for `content`, grouped by item index in stored order.
+    ///
+    /// `.plainTextKeepingFiles` (F-23) keeps only plain text and file URLs, so file
+    /// items still paste as files (AC2). Rich text without a plain representation
+    /// gets its derived plain text. Content with nothing textual (an image) is written
+    /// in full rather than emptying the pasteboard.
+    static func pasteboardItems(for content: ClipContent, mode: PasteboardWriteMode) -> [[TypedData]] {
+        let full = groupedItems(content.representations)
+        guard mode == .plainTextKeepingFiles else { return full }
+        let kept: Set<String> = [PasteboardType.plainText, PasteboardType.fileURL]
+        var plain = full.map { item in item.filter { kept.contains($0.type) } }
+        if plain.joined().isEmpty, let text = content.plainText {
+            plain = [[TypedData(type: PasteboardType.plainText, data: Data(text.utf8))]]
+        }
+        plain.removeAll(where: \.isEmpty)
+        return plain.isEmpty ? full : plain
+    }
+
+    private static func groupedItems(_ representations: [Representation]) -> [[TypedData]] {
+        let indices = Set(representations.map(\.pasteboardItemIndex)).sorted()
+        return indices.map { index in
+            representations
+                .filter { $0.pasteboardItemIndex == index }
+                .map { TypedData(type: $0.type, data: $0.data) }
+        }
+    }
+}
