@@ -288,7 +288,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `FilePermissionTests.testDatabaseFilesAre0600AndDirectory0700`
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-013 · Record, de-duplicate and evict, in one transaction
+### - [x] T-013 · Record, de-duplicate and evict, in one transaction
 - **Module:** HistoryStore · **Covers:** F-37, F-35 (AC1), F-30 (AC2), F-36 (AC2 store side), EC-11, EC-12, EC-25, EC-28, NFR-18 · **Depends on:** T-012 · **Size:** L
 - **Files:** `Kit/S/ClipHistory/{HistoryStore+Record,Eviction}.swift`, `Kit/T/ClipHistoryTests/HistoryStoreRecordTests.swift`
 - **Outline:**
@@ -296,8 +296,8 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - `touch` updates `lastCopiedAt` only (I-02).
   - `applyRetention` handles a lowered limit.
 - **Definition of Done:**
-  - [ ] F-37 AC1, F-35 AC1, F-30 AC2, F-36 AC2 (store), EC-28 and I-03 hold.
-  - [ ] Tests:
+  - [x] F-37 AC1, F-35 AC1, F-30 AC2, F-36 AC2 (store), EC-28 and I-03 hold.
+  - [x] Tests:
     - `HistoryStoreRecordTests.testInsertsNewText`
     - `HistoryStoreRecordTests.testDeduplicatesIdenticalText`
     - `HistoryStoreRecordTests.testMergeIncrementsCopyCountAndMovesToTop`
@@ -310,7 +310,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `HistoryStoreRecordTests.testApplyRetentionLowersTo50`
     - `HistoryStoreRecordTests.testRecordIsAtomicOnInjectedFailure`
     - `HistoryStoreRecordTests.testTouchUpdatesLastCopiedOnly`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-014 · BlobStore, lazy content loading and thumbnail storage
 - **Module:** HistoryStore · **Covers:** F-03 (lazy), F-04, F-05, EC-01, EC-02, NFR-09 · **Depends on:** T-013 · **Size:** M

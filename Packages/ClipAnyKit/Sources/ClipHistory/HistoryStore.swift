@@ -15,11 +15,20 @@ public final class HistoryStore: Sendable {
     let paths: AppPaths?
     let clock: any Clock<Duration>
     let logger = Log.logger(.store)
+    /// Test seam: runs as the last step inside `record`'s transaction. A throw must
+    /// roll back the whole record (NFR-18). Always `nil` in production.
+    let recordFaultHook: (@Sendable (Database) throws -> Void)?
 
-    init(writer: any DatabaseWriter, paths: AppPaths?, clock: any Clock<Duration>) {
+    init(
+        writer: any DatabaseWriter,
+        paths: AppPaths?,
+        clock: any Clock<Duration>,
+        recordFaultHook: (@Sendable (Database) throws -> Void)? = nil
+    ) {
         self.writer = writer
         self.paths = paths
         self.clock = clock
+        self.recordFaultHook = recordFaultHook
     }
 
     /// Opens (creating if needed) `<data>/history.sqlite` in WAL mode and migrates it.
@@ -55,9 +64,16 @@ public final class HistoryStore: Sendable {
 
     /// A store in memory, with the same configuration and migrations (tests).
     public static func inMemory(clock: any Clock<Duration> = ContinuousClock()) throws -> HistoryStore {
+        try inMemory(clock: clock, recordFaultHook: nil)
+    }
+
+    static func inMemory(
+        clock: any Clock<Duration>,
+        recordFaultHook: (@Sendable (Database) throws -> Void)?
+    ) throws -> HistoryStore {
         let queue = try DatabaseQueue(configuration: DatabaseFactory.configuration())
         try DatabaseFactory.migrator().migrate(queue)
-        return HistoryStore(writer: queue, paths: nil, clock: clock)
+        return HistoryStore(writer: queue, paths: nil, clock: clock, recordFaultHook: recordFaultHook)
     }
 
     static func migrate(_ writer: any DatabaseWriter) async throws {
