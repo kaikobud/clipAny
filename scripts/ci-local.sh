@@ -91,21 +91,9 @@ step_test_unit() {
 
 step_coverage() {
     use_xcode
-    local codecov bundle
-    local -a objects=()
-    codecov="$(dirname "$(swift test --package-path "$PACKAGE" --show-codecov-path)")"
-    # Swift 6.0 builds one ClipAnyKitPackageTests.xctest; newer SwiftPM builds one
-    # bundle per test target. Pass every bundle's binary to llvm-cov.
-    for bundle in "$codecov"/../*.xctest; do
-        objects+=(-object "$bundle/Contents/MacOS/$(basename "$bundle" .xctest)")
-    done
-    ((${#objects[@]} > 0)) || {
-        echo "coverage: no test bundles next to $codecov (run the test-unit step first)" >&2
-        return 1
-    }
-    xcrun llvm-cov export -format=lcov "${objects[@]}" -instr-profile "$codecov/default.profdata" \
-        -ignore-filename-regex '(\.build|/Tests/)' >coverage.lcov
-    echo "coverage: wrote coverage.lcov ($(grep -c '^SF:' coverage.lcov) source files)"
+    # Exports coverage.lcov, writes coverage-summary.txt and applies the gate
+    # (report-only until T-044 sets COVERAGE_ENFORCE=1).
+    scripts/coverage-gate.sh
 }
 
 step_module_deps() {

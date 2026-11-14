@@ -17,6 +17,8 @@ permissions:
 
 env:
   CI: "true"
+  # Report-only in M0; T-044 turns the ≥80% gate on (scripts/coverage-gate.sh).
+  COVERAGE_ENFORCE: "0"
 
 jobs:
   lint:
@@ -80,4 +82,5 @@ jobs:
           path: |
             TestResults.xcresult
             coverage.lcov
+            coverage-summary.txt
           if-no-files-found: warn

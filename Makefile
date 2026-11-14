@@ -47,13 +47,9 @@ test: generate ## swift test (package), then the Unit test plan (app)
 	$(WITH_XCODE) swift test --package-path $(PACKAGE) && \
 		xcodebuild $(XCODEBUILD_FLAGS) -testPlan Unit test -quiet
 
-coverage: ## Package tests with coverage, then a per-file line-coverage report
+coverage: ## Package tests with coverage, coverage.lcov, coverage-summary.txt and the gate
 	$(WITH_XCODE) swift test --package-path $(PACKAGE) --enable-code-coverage && \
-		codecov="$$(dirname "$$(swift test --package-path $(PACKAGE) --show-codecov-path)")" && \
-		objects=() && for bundle in "$$codecov"/../*.xctest; do \
-			objects+=(-object "$$bundle/Contents/MacOS/$$(basename "$$bundle" .xctest)"); done && \
-		xcrun llvm-cov report "$${objects[@]}" -instr-profile "$$codecov/default.profdata" \
-			-ignore-filename-regex '(\.build|/Tests/)'
+		scripts/coverage-gate.sh
 
 perf: generate ## The Performance test plan (scheme clipAny-Perf)
 	$(WITH_XCODE) xcodebuild -scheme clipAny-Perf -destination '$(DESTINATION)' \
