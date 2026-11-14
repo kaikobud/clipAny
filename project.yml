@@ -56,6 +56,9 @@ targets:
     settings:
       base:
         PRODUCT_NAME: $(APP_PRODUCT_NAME)
+        # A fixed Swift module name, so tests can `@testable import ClipAnyApp`
+        # without repeating the product name.
+        PRODUCT_MODULE_NAME: ClipAnyApp
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
         INFOPLIST_FILE: App/Info.plist
         CODE_SIGN_ENTITLEMENTS: App/clipAny.entitlements

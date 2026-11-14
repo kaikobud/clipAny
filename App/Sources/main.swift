@@ -1,9 +1,13 @@
 import AppKit
 
-// Minimal entry point so the app target links and can host tests (T-003).
-// T-004 adds the AppDelegate and the menu bar agent behaviour.
+// AppKit entry point (ADR-0009). `NSApplication.delegate` is weak, so the
+// delegate is kept alive explicitly for the lifetime of the run loop.
 MainActor.assumeIsolated {
     let app = NSApplication.shared
-    app.setActivationPolicy(.accessory)
-    app.run()
+    let delegate = AppDelegate()
+    app.delegate = delegate
+    app.setActivationPolicy(.accessory) // belt and braces with LSUIElement = YES
+    withExtendedLifetime(delegate) {
+        app.run()
+    }
 }

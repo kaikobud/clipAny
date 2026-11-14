@@ -17,6 +17,13 @@
         "identifier" : "A07627B8A1DB56C525AC45FF",
         "name" : "ClipAnyAppTests"
       }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:clipAny.xcodeproj",
+        "identifier" : "77E3DA02218CB4BA0C342173",
+        "name" : "ClipAnyUITests"
+      }
     }
   ],
   "version" : 1
