@@ -129,7 +129,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - [x] `scripts/test-lint-rules.sh` lints each fixture and asserts that each custom rule fires once: `no_print`, `no_global_key_monitor`, `ax_prompt_single_site`, `no_network_outside_updates`, `no_html_attributed_string`, `no_userdefaults_standard`. (Also `todo_without_task_id`, and that the allowed paths stay silent.)
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-006 · Pinned tool bootstrap (including actionlint), Xcode selection with a local override, Makefile
+### - [x] T-006 · Pinned tool bootstrap (including actionlint), Xcode selection with a local override, Makefile
 - **Module:** INFRA · **Covers:** INFRA · **Depends on:** T-003, T-005 · **Size:** S
 - **Files:** `scripts/bootstrap.sh`, `scripts/tool-versions.env` (versions and SHA-256 for XcodeGen, SwiftLint, SwiftFormat and **actionlint**), `scripts/select-xcode.sh`, `Makefile`
 - **Outline:**
@@ -142,15 +142,15 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - Every run prints `xcodebuild -version` and `swift --version`.
   - Makefile targets: `bootstrap generate lint format build test coverage perf clean`. The `ci` target is added in T-007.
 - **Definition of Done:**
-  - [ ] `make bootstrap generate lint build test` works from a clean clone (locally with `CLIPANY_ALLOW_ANY_XCODE=1`).
-  - [ ] `.tools/bin/actionlint -version` prints the version pinned in `tool-versions.env`.
-  - [ ] A tampered checksum makes `bootstrap.sh` exit non-zero (self-check: `scripts/bootstrap.sh --verify-only`).
-  - [ ] `scripts/select-xcode.sh --self-test` asserts four cases with a stubbed `xcodebuild -version`:
+  - [x] `make bootstrap generate lint build test` works from a clean clone (locally with `CLIPANY_ALLOW_ANY_XCODE=1`). (Fresh `git clone` with PATH limited to `/usr/bin:/bin:/usr/sbin:/sbin`, so only the downloaded `.tools/bin` tools were used; exit 0.)
+  - [x] `.tools/bin/actionlint -version` prints the version pinned in `tool-versions.env` (1.7.12).
+  - [x] A tampered checksum makes `bootstrap.sh` exit non-zero (self-check: `scripts/bootstrap.sh --verify-only`; `scripts/bootstrap.sh --self-test` runs it against a copy of the pins with one XcodeGen checksum digit changed).
+  - [x] `scripts/select-xcode.sh --self-test` asserts four cases with a stubbed `xcodebuild -version` (plus three more: Command Line Tools selected, newest `Xcode_16*` picked in CI, local Xcode 16 without override):
     - (a) `CI=true` and only Xcode 27 present → exit ≠ 0;
     - (b) `CI=true` with `CLIPANY_ALLOW_ANY_XCODE=1` and only Xcode 27 → exit ≠ 0, because the override is ignored in CI;
     - (c) local, Xcode 27, no override → exit ≠ 0, and the message names `CLIPANY_ALLOW_ANY_XCODE`;
     - (d) local, Xcode 27, `CLIPANY_ALLOW_ANY_XCODE=1` → exit 0 with a warning.
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-007 · CI workflow on `macos-14` with one shared step script, local `make ci`, and the module-dependency check
 - **Module:** INFRA · **Covers:** INFRA, NFR-16 · **Depends on:** T-004, T-006 · **Size:** M
