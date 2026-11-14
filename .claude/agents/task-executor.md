@@ -14,6 +14,7 @@ Do not view, fetch or copy Maccy's source code, strings, icons or assets. Build 
 2. Write the tests first where practical (Swift Testing for unit/integration, XCTest `measure` for performance, XCUITest for UI flows), then the implementation.
 3. Run all of these from the repo root; every one must pass with **zero warnings**:
    ```bash
+   export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer   # xcode-select points at CLT on this host
    xcodegen generate
    swiftlint --strict
    swiftformat --lint .

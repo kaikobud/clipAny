@@ -8,7 +8,7 @@ Maintained by the Coordinator. One row per gate attempt.
 |---|---|---|
 | 1 — Requirements | info-gatherer | **PASS** (attempt 2) |
 | 2 — Architecture & backlog | architect | In progress |
-| 3 — Implementation (M0–M5) | task-executor | Not started — **blocked on toolchain** (see Blockers) |
+| 3 — Implementation (M0–M5) | task-executor | Not started (toolchain ready) |
 | 4 — Final verification | Coordinator | Not started |
 
 ## Gate log
@@ -21,11 +21,12 @@ Maintained by the Coordinator. One row per gate attempt.
 
 ## Blockers
 
-1. **Xcode not installed.** Only Command Line Tools are present (`xcode-select` → `/Library/Developer/CommandLineTools`). `xcodebuild`, XCUITest and archiving require full Xcode. Needed before Stage 3.
+1. ~~**Xcode not installed.**~~ — **resolved 2026-11-14**: Xcode 27.2 (27B52) at /Applications/Xcode.app, licence accepted. `xcode-select` still points at CommandLineTools, so all build commands export `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
 2. ~~**Missing tools:** `xcodegen`, `swiftlint`, `swiftformat`~~ — **resolved 2026-11-14**: installed via Homebrew (xcodegen 2.46.0, swiftlint 0.65.1, swiftformat 0.64.6).
 3. **Signing credentials** (Developer ID, Team ID, notarytool profile, Sparkle EdDSA key) — needed only for M4 release; placeholders will be used until then.
 
 ## Environment
 
 - Host: macOS 27.2.1, arm64
-- Swift: 6.4.2 (Command Line Tools)
+- Swift: 6.4.2
+- Xcode: 27.2 (27B52), macOS SDK 27.2 — use `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`
