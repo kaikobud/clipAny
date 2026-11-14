@@ -1,0 +1,14 @@
+import ClipShared
+
+/// Errors from the history store (architecture §6).
+public enum HistoryStoreError: Error, Sendable, Equatable {
+    /// The database could not be opened or migrated.
+    case openFailed(String)
+    /// The database was written by a newer clipAny (an unknown migration); it is not opened.
+    case migrationFromFuture
+    /// `PRAGMA integrity_check` did not report "ok".
+    case integrityFailed
+    case notFound(ItemID)
+    /// A blob file could not be written or read.
+    case blobIO(String)
+}

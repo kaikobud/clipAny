@@ -268,7 +268,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `SettingsStoreTests.testResetToDefaults`
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-012 · HistoryStore database setup: GRDB pool, WAL, `secure_delete`, file modes, migrator v1
+### - [x] T-012 · HistoryStore database setup: GRDB pool, WAL, `secure_delete`, file modes, migrator v1
 - **Module:** HistoryStore · **Covers:** NFR-13, NFR-09, NFR-18, F-65 (mechanism) · **Depends on:** T-010 · **Size:** M
 - **Files:** `Kit/S/ClipHistory/{DatabaseFactory,Migrations,ItemRecord,RepresentationRecord,HistoryStore}.swift`, `Kit/T/ClipHistoryTests/{DatabaseSetupTests,FilePermissionTests}.swift`
 - **Outline:**
@@ -278,7 +278,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - `inMemory()` for tests.
   - Refuses migration identifiers it doesn't know (a downgrade).
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `DatabaseSetupTests.testSecureDeleteIsOnForEveryConnection` (reader and writer)
     - `DatabaseSetupTests.testForeignKeysOn`
     - `DatabaseSetupTests.testJournalModeIsWAL`
@@ -286,7 +286,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `DatabaseSetupTests.testRefusesFutureMigration`
     - `DatabaseSetupTests.testDataDirectoryExcludedFromBackup`
     - `FilePermissionTests.testDatabaseFilesAre0600AndDirectory0700`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-013 · Record, de-duplicate and evict, in one transaction
 - **Module:** HistoryStore · **Covers:** F-37, F-35 (AC1), F-30 (AC2), F-36 (AC2 store side), EC-11, EC-12, EC-25, EC-28, NFR-18 · **Depends on:** T-012 · **Size:** L
