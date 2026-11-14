@@ -227,7 +227,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `ManualClockTests.testSleepResumesOnAdvance`
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-010 · Shared domain model and boundary protocols
+### - [x] T-010 · Shared domain model and boundary protocols
 - **Module:** Shared · **Covers:** INFRA (supports F-01…F-68), F-03 (plain-text derivation), EC-04, EC-18 · **Depends on:** T-009 · **Size:** M
 - **Files:** `Kit/S/ClipShared/{Models,Protocols,PinKey,TitleSanitizer,HexColor,ClipContent+Derived}.swift`, `Kit/T/ClipSharedTests/{PinKeyTests,ClipContentTests,TitleSanitizerTests,HexColorTests}.swift`
 - **Outline:**
@@ -235,8 +235,8 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - `TitleSanitizer`: first line, U+FFFC removed, at most 1,000 characters.
   - `ClipContent.plainText` derives text from `.string`, otherwise from RTF (`NSAttributedString(rtf:)`), otherwise from HTML by stripping tags (no network, EC-04).
 - **Definition of Done:**
-  - [ ] Compiles with strict concurrency and no `@unchecked Sendable`.
-  - [ ] Tests:
+  - [x] Compiles with strict concurrency and no `@unchecked Sendable`.
+  - [x] Tests:
     - `PinKeyTests.testDisallowsAVWZAndDigits`
     - `PinKeyTests.testAllowsDocumentedSymbols`
     - `ClipContentTests.testPlainTextDerivedFromRTF`
@@ -245,7 +245,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `TitleSanitizerTests.testFirstLineOnly`
     - `TitleSanitizerTests.testHundredObjectReplacementCharactersStripped` (EC-18)
     - `HexColorTests.testParsesHashRRGGBB`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-011 · `SettingsStore` with every §5 key, defaults, clamping and a `CaptureRules` stream
 - **Module:** Settings · **Covers:** F-35 (AC3), F-01 (interval), F-39 (AC2 rule), NFR-10 (reset support) · **Depends on:** T-010 · **Size:** M
