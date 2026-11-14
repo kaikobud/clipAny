@@ -483,19 +483,19 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `PrivacyOnDiskTests.testSkippedEventCarriesNoContent`
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-023 · Forget cleared secrets
+### - [x] T-023 · Forget cleared secrets
 - **Module:** ClipboardMonitor · **Covers:** F-42, EC-08 · **Depends on:** T-021 · **Size:** S
 - **Files:** `Kit/S/ClipMonitor/ClipboardMonitor+Forget.swift`, `Kit/T/ClipMonitorTests/ForgetClearedSecretTests.swift`
 - **Outline:**
   - Per I-10: if `changeCount` advanced, the types are empty, the change isn't a self-write, and the last recorded item came from the immediately preceding external `changeCount`, then `forget(id)` (a scrubbing delete) and emit `.forgotten`.
 - **Definition of Done:**
-  - [ ] F-42 AC1 holds within 1 s with the default interval (ManualClock).
-  - [ ] Tests:
+  - [x] F-42 AC1 holds within 1 s with the default interval (ManualClock).
+  - [x] Tests:
     - `ForgetClearedSecretTests.testClearedPasteboardRemovesLastRecordedItemWithin1s`
     - `ForgetClearedSecretTests.testClearAfterAnotherCopyDoesNotRemoveOlderItem`
     - `ForgetClearedSecretTests.testOwnClearDoesNotForget`
     - `ForgetClearedSecretTests.testForgottenItemIsScrubbed`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-024 · Search core: `SearchEngine`, `SearchIndex` actor and the Exact engine with highlights
 - **Module:** Search · **Covers:** F-14, F-15 (AC1), NFR-06, NFR-02 (design) · **Depends on:** T-010 · **Size:** M

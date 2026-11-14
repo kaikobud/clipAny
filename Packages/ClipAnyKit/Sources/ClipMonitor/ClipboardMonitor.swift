@@ -37,6 +37,9 @@ public actor ClipboardMonitor {
     private var lastChangeCount: Int?
     /// Ticks run one after another, even when `resume()` and the loop both ask.
     private var pendingTick: Task<Void, Never>?
+    /// The item recorded from the pasteboard's current contents: set when a copy is
+    /// recorded, cleared by every other observed change (F-42, I-10).
+    var currentItem: ItemID?
 
     /// - Parameters:
     ///   - now: the wall-clock time stamped on records and touches.
@@ -167,7 +170,10 @@ public actor ClipboardMonitor {
             return
         }
         let result = await pasteboard.snapshot(limits: snapshotLimits)
-        guard result != .empty else { return }
+        guard result != .empty else {
+            await forgetClearedItem()
+            return
+        }
         // The next external copy consumes "ignore next copy", whatever happens to it.
         let copyRuntime = runtime
         runtime.ignoreNext = false
@@ -181,6 +187,8 @@ public actor ClipboardMonitor {
 
     /// EC-25: clipAny wrote this item itself, so only its last-copied time moves.
     private func handleSelfWrite(_ own: SelfWrite) async {
+        // The pasteboard now holds clipAny's own write, not the recorded copy.
+        currentItem = nil
         guard let id = own.itemID else { return }
         do {
             try await recorder.touch(id, at: now())
@@ -191,6 +199,7 @@ public actor ClipboardMonitor {
     }
 
     private func handleCopy(_ result: SnapshotResult, runtime: RuntimeCaptureState) async {
+        currentItem = nil
         switch result {
         case let .snapshot(snapshot):
             lastChangeCount = snapshot.changeCount
@@ -231,6 +240,7 @@ public actor ClipboardMonitor {
         }
         do {
             let outcome = try await recorder.record(clip, policy: rules.retention)
+            currentItem = outcome.id
             switch outcome {
             case let .inserted(id, _): emit(.recorded(id, kind: clip.kind))
             case let .merged(id, _): emit(.merged(id))
