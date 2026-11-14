@@ -54,13 +54,18 @@ public actor PasteboardService: PasteboardAccessing {
         pasteboard.changeCount
     }
 
-    /// Reads all types of all items in one pass. If the change count moves while
+    /// Reads all types of all items in one pass. A privacy marker on any item gives
+    /// `.skippedPrivate` with no data read (NFR-11). If the change count moves while
     /// reading, the pass is retried once; a second move gives `.unstable` (EC-32).
     public func snapshot(limits: SnapshotLimits = .unlimited) -> SnapshotResult {
         for attempt in 1 ... Self.maxReadAttempts {
             let before = pasteboard.changeCount
             let typeLists = pasteboard.itemTypeLists
             let allTypes = Set(typeLists.joined()).union(pasteboard.types ?? [])
+            // NFR-11: markers are checked from the types, before any data read.
+            if let skip = privacySkip(types: allTypes) {
+                return skip
+            }
             if allTypes.isEmpty {
                 if pasteboard.changeCount == before {
                     return .empty
