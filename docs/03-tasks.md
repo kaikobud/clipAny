@@ -447,14 +447,14 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `ClipBuilderTests.testHexTextSetsColorHex`
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-021 · `ClipboardMonitor` polling loop and the capture pipeline into the store
+### - [x] T-021 · `ClipboardMonitor` polling loop and the capture pipeline into the store
 - **Module:** ClipboardMonitor · **Covers:** F-01 (AC1, AC3), NFR-05, NFR-03 (design), EC-13, EC-25 · **Depends on:** T-017, T-019, T-020, T-013 · **Size:** M
 - **Files:** `Kit/S/ClipMonitor/{ClipboardMonitor,MonitorEvent}.swift`, `Kit/T/ClipMonitorTests/{ClipboardMonitorTests,CaptureIntegrationTests}.swift`
 - **Outline:**
   - Per ADR-0011: the `clock.sleep(for:tolerance:)` loop, `tick()`, self-write → `touch`, pause/resume plus an immediate tick, and `update(rules:)` restarting on an interval change.
   - Events go out through an `AsyncStream`.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `ClipboardMonitorTests.testRecordsNewCopyAfterOneInterval` (F-01 AC1)
     - `ClipboardMonitorTests.testTwoCopies300msApartAt200msInterval` (F-01 AC3)
     - `ClipboardMonitorTests.testNoReadWhenChangeCountUnchanged`
@@ -463,7 +463,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `ClipboardMonitorTests.testIntervalChangeRestartsLoop`
     - `ClipboardMonitorTests.testPollingNeverRunsOnMainThread` (NFR-05)
     - `CaptureIntegrationTests.testCopyToOnDiskStoreEndToEnd`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-022 · Privacy end-to-end: marked copies never touch disk
 - **Module:** ClipboardMonitor + HistoryStore · **Covers:** NFR-11, F-39 (AC1), EC-05, EC-06, EC-07 · **Depends on:** T-021, T-015 · **Size:** S

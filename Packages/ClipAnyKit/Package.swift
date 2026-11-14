@@ -63,6 +63,13 @@ let testSupportTarget: Target = .target(
     swiftSettings: ourSwiftSettings
 )
 
+/// Extra test-only dependencies, by test target. ClipMonitorTests drives the real
+/// store in its integration tests (architecture §11); the library targets' own
+/// dependencies stay as ADR-0002 allows.
+let testDependencies: [String: [Target.Dependency]] = [
+    "ClipMonitorTests": ["ClipHistory"],
+]
+
 /// Test resources, by test target (copied as-is, read through `Bundle.module`).
 let testResources: [String: [Resource]] = [
     "ClipMonitorTests": [.copy("Fixtures")],
@@ -72,7 +79,7 @@ let testResources: [String: [Resource]] = [
 let unitTestTargets: [Target] = libraryTargets.map { target in
     .testTarget(
         name: "\(target.name)Tests",
-        dependencies: [.target(name: target.name), "ClipTestSupport"],
+        dependencies: [.target(name: target.name), "ClipTestSupport"] + (testDependencies["\(target.name)Tests"] ?? []),
         resources: testResources["\(target.name)Tests"],
         swiftSettings: ourSwiftSettings
     )

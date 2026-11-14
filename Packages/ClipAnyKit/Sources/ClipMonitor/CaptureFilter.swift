@@ -17,6 +17,10 @@ public enum SkipReason: Sendable, Equatable {
     case ignoreNext
     /// Empty or whitespace-only text (F-02 AC2, EC-17).
     case emptyText
+    /// The pasteboard kept changing while it was read (EC-32).
+    case unstable
+    /// Nothing in the copy is a kind clipAny stores.
+    case unsupported
 }
 
 /// Whether a copy is recorded.
