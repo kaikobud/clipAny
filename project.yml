@@ -24,6 +24,13 @@ settings:
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: complete
     ENABLE_HARDENED_RUNTIME: YES
+    # Warnings as errors for this project's own targets only (ADR-0012 §5).
+    # scripts/ci-local.sh passes CLIPANY_WARNINGS_AS_ERRORS=YES when CI=true. A
+    # command-line SWIFT_TREAT_WARNINGS_AS_ERRORS would also reach the remote
+    # packages, which are built with -suppress-warnings, and fail the build.
+    CLIPANY_WARNINGS_AS_ERRORS: NO
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: $(CLIPANY_WARNINGS_AS_ERRORS)
+    GCC_TREAT_WARNINGS_AS_ERRORS: $(CLIPANY_WARNINGS_AS_ERRORS)
     # Local builds are ad-hoc signed ("Sign to Run Locally") with no team. The
     # release pipeline (M4) passes CLIPANY_TEAM_ID on the xcodebuild command line.
     CLIPANY_TEAM_ID: ""

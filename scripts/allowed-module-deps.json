@@ -1,0 +1,23 @@
+{
+  "$comment" : "Allowed direct dependencies of every ClipAnyKit non-test target (ADR-0002 table). Target names are package targets; KeyboardShortcuts, GRDB and Sparkle are package products. scripts/check-module-deps.sh requires an exact match. A new module needs a row here (and an ADR-0002 update) in the same change.",
+  "targets" : {
+    "ClipShared" : [],
+    "ClipSettings" : ["ClipShared"],
+    "ClipSettingsUI" : ["ClipHotkeys", "ClipSettings", "ClipShared", "KeyboardShortcuts"],
+    "ClipHistory" : ["ClipShared", "GRDB"],
+    "ClipMonitor" : ["ClipShared"],
+    "ClipSearch" : ["ClipShared"],
+    "ClipPermissions" : ["ClipShared"],
+    "ClipPaster" : ["ClipPermissions", "ClipShared"],
+    "ClipHotkeys" : ["ClipSettings", "ClipShared", "KeyboardShortcuts"],
+    "ClipPopupUI" : ["ClipHotkeys", "ClipSearch", "ClipSettings", "ClipShared"],
+    "ClipMenuBar" : ["ClipSettings", "ClipShared"],
+    "ClipUpdates" : ["ClipShared", "Sparkle"],
+    "ClipTestSupport" : ["ClipShared"]
+  },
+  "uiTargetsNeverReach" : {
+    "$comment" : "Hard invariant, checked transitively and independently of the table above: UI modules never reach persistence (architecture §2).",
+    "targets" : ["ClipPopupUI", "ClipMenuBar", "ClipSettingsUI"],
+    "forbidden" : ["ClipHistory", "GRDB"]
+  }
+}

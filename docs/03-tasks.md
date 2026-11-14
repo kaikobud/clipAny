@@ -152,7 +152,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - (d) local, Xcode 27, `CLIPANY_ALLOW_ANY_XCODE=1` → exit 0 with a warning.
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-007 · CI workflow on `macos-14` with one shared step script, local `make ci`, and the module-dependency check
+### - [x] T-007 · CI workflow on `macos-14` with one shared step script, local `make ci`, and the module-dependency check
 - **Module:** INFRA · **Covers:** INFRA, NFR-16 · **Depends on:** T-004, T-006 · **Size:** M
 - **Files:** `.github/workflows/ci.yml`, `scripts/ci-local.sh`, `Makefile` (`ci` target), `scripts/check-module-deps.sh`, `scripts/allowed-module-deps.json`
 - **Outline:**
@@ -183,13 +183,13 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `concurrency` cancels superseded runs.
   - `make ci` runs `scripts/ci-local.sh`.
 - **Definition of Done (all checks run locally; no GitHub remote needed):**
-  - [ ] `.tools/bin/actionlint .github/workflows/ci.yml` exits 0.
-  - [ ] `scripts/ci-local.sh --check-parity` exits 0. The `--step` names in `ci.yml`, in order, equal `scripts/ci-local.sh --list-steps`.
-  - [ ] `CLIPANY_ALLOW_ANY_XCODE=1 make ci` exits 0 on the host and prints all nine step names in order.
-  - [ ] `scripts/ci-local.sh --self-test` copies the repository to a temporary directory and seeds a lint violation (`print("x")` in a `Kit/Sources` file). It asserts that `ci-local.sh` exits non-zero at the `lint` step, then deletes the copy.
-  - [ ] `scripts/check-module-deps.sh --self-test` adds a forbidden edge (`ClipPopupUI → ClipHistory`) to a temp copy of the JSON and exits non-zero.
-  - [ ] "CI green on the first push to a GitHub remote, and red on a throwaway PR with a lint violation" is recorded as a manual item for the T-089 release checklist.
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `.tools/bin/actionlint .github/workflows/ci.yml` exits 0.
+  - [x] `scripts/ci-local.sh --check-parity` exits 0. The `--step` names in `ci.yml`, in order, equal `scripts/ci-local.sh --list-steps`. (Checked per job, because the two jobs run on separate VMs and each repeats `select-xcode` and `bootstrap`: every step name is known, each job keeps the `--list-steps` order, and the jobs together run all nine steps. A workflow with `build`/`test-unit` swapped fails, see `--self-test`.)
+  - [x] `CLIPANY_ALLOW_ANY_XCODE=1 make ci` exits 0 on the host and prints all nine step names in order.
+  - [x] `scripts/ci-local.sh --self-test` copies the repository to a temporary directory and seeds a lint violation (`print("x")` in a `Kit/Sources` file). It asserts that `ci-local.sh` exits non-zero at the `lint` step, then deletes the copy.
+  - [x] `scripts/check-module-deps.sh --self-test` adds a forbidden edge (`ClipPopupUI → ClipHistory`) to a temp copy of the JSON and exits non-zero. (The edge goes into a copy of the `swift package describe` JSON; the check's exit is asserted non-zero and the self-test itself exits 0.)
+  - [x] "CI green on the first push to a GitHub remote, and red on a throwaway PR with a lint violation" is recorded as a manual item for the T-089 release checklist. (T-089 outline, "Manual CI item from T-007".)
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-008 · Coverage report and gate script (report-only in M0)
 - **Module:** INFRA · **Covers:** INFRA · **Depends on:** T-007 · **Size:** S

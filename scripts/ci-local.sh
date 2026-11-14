@@ -1,0 +1,256 @@
+#!/usr/bin/env bash
+# The single source of clipAny's CI step sequence (architecture §12.2, ADR-0012 §7).
+# .github/workflows/ci.yml runs every step as `scripts/ci-local.sh --step <name>`;
+# `make ci` runs all of them, in order, through this same script.
+#
+#   scripts/ci-local.sh                  run every step in order; stop at the first failure
+#   scripts/ci-local.sh --step <name>    run one step
+#   scripts/ci-local.sh --list-steps     print the step order
+#   scripts/ci-local.sh --check-parity [workflow.yml]
+#                                        compare the workflow's steps with --list-steps
+#   scripts/ci-local.sh --self-test      a seeded lint violation must fail the run at `lint`
+#
+# Locally, a non-16 Xcode needs CLIPANY_ALLOW_ANY_XCODE=1 (scripts/select-xcode.sh).
+# With CI=true, builds treat warnings as errors.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SELF="$ROOT/scripts/ci-local.sh"
+cd "$ROOT"
+export PATH="$ROOT/.tools/bin:$PATH"
+
+STEPS=(select-xcode bootstrap generate lint format-lint build test-unit coverage module-deps)
+
+PACKAGE="Packages/ClipAnyKit"
+DESTINATION="platform=macOS,arch=arm64"
+# Outside the checkout on purpose: when the repository lives in a TCC-protected
+# folder (~/Documents), the ad-hoc signed XCUITest runner blocks on a privacy
+# prompt while loading the app from there. CI caches this path.
+DERIVED_DATA="${CLIPANY_DERIVED_DATA:-$HOME/Library/Developer/Xcode/DerivedData/clipAny}"
+RESULT_BUNDLE="TestResults.xcresult"
+
+is_ci() { [[ "${CI:-}" == "true" ]]; }
+
+# Every step resolves Xcode the same way (cheap). Diagnostics are shown by the
+# select-xcode step itself, or here only if the selection fails.
+use_xcode() {
+    local log selected
+    log="$(mktemp)"
+    if ! selected="$(scripts/select-xcode.sh 2>"$log")"; then
+        cat "$log" >&2
+        rm -f "$log"
+        return 1
+    fi
+    rm -f "$log"
+    export DEVELOPER_DIR="$selected"
+}
+
+xcodebuild_app() {
+    local -a extra=()
+    if is_ci; then
+        # Read by project.yml for clipAny's own targets only (not the remote packages).
+        extra+=(CLIPANY_WARNINGS_AS_ERRORS=YES)
+    fi
+    xcodebuild -scheme clipAny -destination "$DESTINATION" -derivedDataPath "$DERIVED_DATA" \
+        "$@" ${extra[@]+"${extra[@]}"} -quiet
+}
+
+step_select_xcode() {
+    local selected
+    selected="$(scripts/select-xcode.sh)"
+    export DEVELOPER_DIR="$selected"
+}
+
+step_bootstrap() { scripts/bootstrap.sh; }
+
+step_generate() { xcodegen generate; }
+
+step_lint() {
+    use_xcode
+    scripts/lint.sh swiftlint
+}
+
+step_format_lint() { scripts/lint.sh swiftformat; }
+
+step_build() {
+    use_xcode
+    # With CI=true the package manifest adds -warnings-as-errors to our own targets.
+    swift build --package-path "$PACKAGE"
+    xcodebuild_app build
+}
+
+step_test_unit() {
+    use_xcode
+    swift test --package-path "$PACKAGE" --enable-code-coverage
+    rm -rf "$RESULT_BUNDLE"
+    xcodebuild_app -testPlan Unit -resultBundlePath "$RESULT_BUNDLE" test
+    xcrun xcresulttool get test-results summary --path "$RESULT_BUNDLE" 2>/dev/null |
+        python3 -I -c 'import json, sys; d = json.load(sys.stdin); print("xcodebuild test (Unit plan): {result}: {passedTests} passed, {failedTests} failed, {skippedTests} skipped of {totalTestCount}".format(**d))' ||
+        true
+}
+
+step_coverage() {
+    use_xcode
+    local codecov bundle
+    local -a objects=()
+    codecov="$(dirname "$(swift test --package-path "$PACKAGE" --show-codecov-path)")"
+    # Swift 6.0 builds one ClipAnyKitPackageTests.xctest; newer SwiftPM builds one
+    # bundle per test target. Pass every bundle's binary to llvm-cov.
+    for bundle in "$codecov"/../*.xctest; do
+        objects+=(-object "$bundle/Contents/MacOS/$(basename "$bundle" .xctest)")
+    done
+    ((${#objects[@]} > 0)) || {
+        echo "coverage: no test bundles next to $codecov (run the test-unit step first)" >&2
+        return 1
+    }
+    xcrun llvm-cov export -format=lcov "${objects[@]}" -instr-profile "$codecov/default.profdata" \
+        -ignore-filename-regex '(\.build|/Tests/)' >coverage.lcov
+    echo "coverage: wrote coverage.lcov ($(grep -c '^SF:' coverage.lcov) source files)"
+}
+
+step_module_deps() {
+    use_xcode
+    scripts/check-module-deps.sh
+}
+
+run_step() {
+    local name="$1"
+    case "$name" in
+        select-xcode) step_select_xcode ;;
+        bootstrap) step_bootstrap ;;
+        generate) step_generate ;;
+        lint) step_lint ;;
+        format-lint) step_format_lint ;;
+        build) step_build ;;
+        test-unit) step_test_unit ;;
+        coverage) step_coverage ;;
+        module-deps) step_module_deps ;;
+        *)
+            echo "ci-local: unknown step '$name' (see --list-steps)" >&2
+            return 2
+            ;;
+    esac
+}
+
+# Each step runs in its own process, exactly as in GitHub Actions.
+run_all() {
+    local i=0 name total=${#STEPS[@]}
+    for name in "${STEPS[@]}"; do
+        i=$((i + 1))
+        echo "==> ci-local [$i/$total] $name"
+        if ! bash "$SELF" --step "$name"; then
+            echo "ci-local: FAILED at step: $name" >&2
+            return 1
+        fi
+    done
+    echo "ci-local: all $total steps passed (${STEPS[*]})"
+}
+
+# Parity with the workflow: every `scripts/ci-local.sh --step X` in the workflow
+# names a known step; within each job the steps keep the --list-steps order; and
+# the jobs together run every step. (Each job is a fresh VM and so repeats
+# select-xcode/bootstrap; that is why the check is per job.)
+check_parity() {
+    local workflow="${1:-$ROOT/.github/workflows/ci.yml}"
+    python3 -I - "$workflow" "${STEPS[@]}" <<'PY'
+import re
+import sys
+
+workflow, steps = sys.argv[1], sys.argv[2:]
+order = {name: i for i, name in enumerate(steps)}
+jobs, current, in_jobs = {}, None, False
+for line in open(workflow, encoding="utf-8"):
+    if re.match(r"^jobs:\s*$", line):
+        in_jobs = True
+        continue
+    if in_jobs and re.match(r"^\S", line):
+        in_jobs = False
+    if not in_jobs:
+        continue
+    job = re.match(r"^  ([A-Za-z0-9_-]+):\s*$", line)
+    if job:
+        current = job.group(1)
+        jobs[current] = []
+        continue
+    for name in re.findall(r"scripts/ci-local\.sh\s+--step\s+([A-Za-z0-9_-]+)", line):
+        if current is None:
+            continue
+        jobs[current].append(name)
+
+errors = []
+for job, names in jobs.items():
+    for name in names:
+        if name not in order:
+            errors.append(f"job {job}: unknown step '{name}'")
+    known = [order[n] for n in names if n in order]
+    if known != sorted(known) or len(set(known)) != len(known):
+        errors.append(f"job {job}: steps {names} are not in --list-steps order")
+    print(f"  {job}: {' → '.join(names) if names else '(no ci-local steps)'}")
+covered = {n for names in jobs.values() for n in names}
+missing = [n for n in steps if n not in covered]
+if missing:
+    errors.append("steps never run by the workflow: " + ", ".join(missing))
+if errors:
+    print("ci-local --check-parity: FAILED", file=sys.stderr)
+    for e in errors:
+        print("  " + e, file=sys.stderr)
+    sys.exit(1)
+print(f"ci-local --check-parity: ok ({workflow} runs all {len(steps)} steps, in order within every job)")
+PY
+}
+
+self_test() {
+    local tmp copy output status=0 failures=0
+    tmp="$(mktemp -d)"
+    trap 'rm -rf "$tmp"' RETURN
+    copy="$tmp/repo"
+    mkdir -p "$copy"
+    rsync -a --exclude .git --exclude .build --exclude .tools --exclude DerivedData \
+        --exclude '*.xcodeproj' --exclude '*.xcresult' --exclude '/coverage*' "$ROOT/" "$copy/"
+    if [[ -d "$ROOT/.tools" ]]; then
+        cp -Rc "$ROOT/.tools" "$copy/.tools" 2>/dev/null || cp -R "$ROOT/.tools" "$copy/.tools"
+    fi
+
+    # 1. A seeded lint violation fails the full run at the lint step.
+    printf '\nfunc seededLintViolation() {\n    print("x")\n}\n' \
+        >>"$copy/Packages/ClipAnyKit/Sources/ClipShared/ClipShared.swift"
+    output="$(bash "$copy/scripts/ci-local.sh" 2>&1)" || status=$?
+    if [[ $status -ne 0 && "$output" == *"FAILED at step: lint"* && "$output" == *"(no_print)"* ]]; then
+        echo "ok    seeded print(\"x\") fails ci-local at the lint step (exit $status)"
+    else
+        echo "FAIL  seeded print(\"x\") did not fail at the lint step (exit $status):"
+        sed 's/^/        /' <<<"$output" | tail -n 30
+        failures=$((failures + 1))
+    fi
+
+    # 2. A workflow with two steps swapped fails the parity check.
+    sed -e 's/--step build$/--step TMP_SWAP/' -e 's/--step test-unit$/--step build/' -e 's/--step TMP_SWAP$/--step test-unit/' \
+        "$ROOT/.github/workflows/ci.yml" >"$tmp/swapped.yml"
+    if cmp -s "$ROOT/.github/workflows/ci.yml" "$tmp/swapped.yml"; then
+        echo "FAIL  could not build a swapped workflow for the parity self-test"
+        failures=$((failures + 1))
+    elif check_parity "$tmp/swapped.yml" >/dev/null 2>&1; then
+        echo "FAIL  a workflow with build/test-unit swapped passed --check-parity"
+        failures=$((failures + 1))
+    else
+        echo "ok    a workflow with build/test-unit swapped fails --check-parity"
+    fi
+
+    if ((failures > 0)); then
+        echo "ci-local self-test: $failures check(s) failed" >&2
+        return 1
+    fi
+    echo "ci-local self-test: all checks passed (temporary copy removed)"
+}
+
+case "${1:-}" in
+    "") run_all ;;
+    --step) run_step "${2:?usage: $0 --step <name>}" ;;
+    --list-steps) printf '%s\n' "${STEPS[@]}" ;;
+    --check-parity) check_parity "${2:-}" ;;
+    --self-test) self_test ;;
+    *)
+        echo "usage: $0 [--step <name> | --list-steps | --check-parity [workflow] | --self-test]" >&2
+        exit 2
+        ;;
+esac

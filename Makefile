@@ -1,6 +1,7 @@
 # clipAny developer entry points (architecture §12.1).
 # Locally, a non-16 Xcode needs CLIPANY_ALLOW_ANY_XCODE=1 (ADR-0012 §3), e.g.
 #   CLIPANY_ALLOW_ANY_XCODE=1 make bootstrap generate lint build test
+#   CLIPANY_ALLOW_ANY_XCODE=1 make ci
 # Works with the GNU Make 3.81 that ships with macOS.
 
 SHELL := /bin/bash
@@ -15,13 +16,16 @@ tool = $(if $(wildcard $(ROOT)/.tools/bin/$(1)),$(ROOT)/.tools/bin/$(1),$(1))
 
 PACKAGE := Packages/ClipAnyKit
 DESTINATION := platform=macOS,arch=arm64
-DERIVED_DATA := .build/xcode
-XCODEBUILD_FLAGS := -scheme clipAny -destination '$(DESTINATION)' -derivedDataPath $(DERIVED_DATA)
+# Outside the checkout on purpose: when the repository lives in a TCC-protected
+# folder (~/Documents), the ad-hoc signed XCUITest runner blocks on a privacy
+# prompt while loading the app from there. Override with CLIPANY_DERIVED_DATA.
+DERIVED_DATA := $(or $(CLIPANY_DERIVED_DATA),$(HOME)/Library/Developer/Xcode/DerivedData/clipAny)
+XCODEBUILD_FLAGS := -scheme clipAny -destination '$(DESTINATION)' -derivedDataPath '$(DERIVED_DATA)'
 
 # Selects Xcode (scripts/select-xcode.sh) and exports DEVELOPER_DIR for the recipe.
 WITH_XCODE := DEVELOPER_DIR="$$(scripts/select-xcode.sh)" && export DEVELOPER_DIR &&
 
-.PHONY: bootstrap generate lint format build test coverage perf clean
+.PHONY: bootstrap generate lint format build test coverage perf ci clean
 
 bootstrap: ## Install the pinned XcodeGen, SwiftLint, SwiftFormat and actionlint into .tools/bin
 	scripts/bootstrap.sh
@@ -53,7 +57,10 @@ coverage: ## Package tests with coverage, then a per-file line-coverage report
 
 perf: generate ## The Performance test plan (scheme clipAny-Perf)
 	$(WITH_XCODE) xcodebuild -scheme clipAny-Perf -destination '$(DESTINATION)' \
-		-derivedDataPath $(DERIVED_DATA) -testPlan Performance test -quiet
+		-derivedDataPath '$(DERIVED_DATA)' -testPlan Performance test -quiet
+
+ci: ## The exact CI step sequence (scripts/ci-local.sh, same steps as .github/workflows/ci.yml)
+	scripts/ci-local.sh
 
 clean: ## Remove build output (keeps .tools)
 	rm -rf .build $(PACKAGE)/.build clipAny.xcodeproj TestResults.xcresult coverage.lcov coverage-summary.txt

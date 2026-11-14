@@ -1,0 +1,83 @@
+# clipAny CI (architecture §12.2, ADR-0012 §7–8).
+# Every step is `scripts/ci-local.sh --step <name>`, so CI and `make ci` share one
+# step list; `scripts/ci-local.sh --check-parity` keeps this file in step with it.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CI: "true"
+
+jobs:
+  lint:
+    runs-on: macos-14
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache pinned tools
+        uses: actions/cache@v4
+        with:
+          path: .tools
+          key: tools-${{ runner.os }}-${{ hashFiles('scripts/tool-versions.env') }}
+      - name: select-xcode
+        run: scripts/ci-local.sh --step select-xcode
+      - name: bootstrap
+        run: scripts/ci-local.sh --step bootstrap
+      - name: lint
+        run: scripts/ci-local.sh --step lint
+      - name: format-lint
+        run: scripts/ci-local.sh --step format-lint
+
+  build-test:
+    needs: lint
+    runs-on: macos-14
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache pinned tools
+        uses: actions/cache@v4
+        with:
+          path: .tools
+          key: tools-${{ runner.os }}-${{ hashFiles('scripts/tool-versions.env') }}
+      - name: Cache SwiftPM and build output
+        uses: actions/cache@v4
+        with:
+          path: |
+            Packages/ClipAnyKit/.build
+            ~/Library/Caches/org.swift.swiftpm
+            ~/Library/Developer/Xcode/DerivedData/clipAny/SourcePackages
+          key: spm-${{ runner.os }}-${{ hashFiles('Packages/ClipAnyKit/Package.resolved') }}
+          restore-keys: spm-${{ runner.os }}-
+      - name: select-xcode
+        run: scripts/ci-local.sh --step select-xcode
+      - name: bootstrap
+        run: scripts/ci-local.sh --step bootstrap
+      - name: generate
+        run: scripts/ci-local.sh --step generate
+      - name: build
+        run: scripts/ci-local.sh --step build
+      - name: test-unit
+        run: scripts/ci-local.sh --step test-unit
+      - name: coverage
+        run: scripts/ci-local.sh --step coverage
+      - name: module-deps
+        run: scripts/ci-local.sh --step module-deps
+      - name: Upload test results and coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: |
+            TestResults.xcresult
+            coverage.lcov
+          if-no-files-found: warn
