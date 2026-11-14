@@ -247,7 +247,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `HexColorTests.testParsesHashRRGGBB`
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-011 · `SettingsStore` with every §5 key, defaults, clamping and a `CaptureRules` stream
+### - [x] T-011 · `SettingsStore` with every §5 key, defaults, clamping and a `CaptureRules` stream
 - **Module:** Settings · **Covers:** F-35 (AC3), F-01 (interval), F-39 (AC2 rule), NFR-10 (reset support) · **Depends on:** T-010 · **Size:** M
 - **Files:** `Kit/S/ClipSettings/{SettingsStore,SettingsKey,SettingsDefaults,CaptureRules,SettingEnums}.swift`, `Kit/T/ClipSettingsTests/{SettingsDefaultsTests,SettingsClampingTests,SettingsStoreTests}.swift`
 - **Outline:**
@@ -255,9 +255,9 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - Defaults exactly as requirements §5 (ASSUMPTION values included).
   - `CaptureRules.alwaysIgnoredTypes` is a constant that is unioned in and can't be removed.
 - **Definition of Done:**
-  - [ ] Every §5 row has a key and a default.
-  - [ ] F-35 AC3: 0 is stored as 1, and 10,000 as 9,999.
-  - [ ] Tests:
+  - [x] Every §5 row has a key and a default.
+  - [x] F-35 AC3: 0 is stored as 1, and 10,000 as 9,999.
+  - [x] Tests:
     - `SettingsDefaultsTests.testEveryKeyHasDocumentedDefault`
     - `SettingsClampingTests.testHistorySizeClampsZeroToOne`
     - `SettingsClampingTests.testHistorySizeClampsTenThousandTo9999`
@@ -266,7 +266,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `SettingsStoreTests.testCaptureRulesAlwaysContainPrivacyMarkers`
     - `SettingsStoreTests.testCaptureRulesStreamEmitsOnChange`
     - `SettingsStoreTests.testResetToDefaults`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-012 · HistoryStore database setup: GRDB pool, WAL, `secure_delete`, file modes, migrator v1
 - **Module:** HistoryStore · **Covers:** NFR-13, NFR-09, NFR-18, F-65 (mechanism) · **Depends on:** T-010 · **Size:** M
