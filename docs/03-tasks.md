@@ -207,7 +207,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 
 ## M1: P0 core
 
-### - [ ] T-009 · Shared foundations: AppConfig, AppPaths, Log, test clock and temp directory
+### - [x] T-009 · Shared foundations: AppConfig, AppPaths, Log, test clock and temp directory
 - **Module:** Shared · **Covers:** INFRA, NFR-09 · **Depends on:** T-002 · **Size:** M
 - **Files:** `Kit/S/ClipShared/{AppConfig,AppPaths,Log}.swift`, `Kit/S/ClipTestSupport/{ManualClock,TempDataDirectory}.swift`, `Kit/T/ClipSharedTests/{AppConfigTests,AppConfigConsistencyTests,AppPathsTests,LogTests}.swift`, `Kit/T/ClipSharedTests/ManualClockTests.swift`
 - **Outline:**
@@ -216,8 +216,8 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - In DEBUG only, `CLIPANY_DATA_DIR` overrides the path.
   - `ManualClock` implements `Clock` with `advance(by:)`.
 - **Definition of Done:**
-  - [ ] `AppConfig.fallback` is the only Swift literal of `com.clipany.app` and `clipAny` (grep check inside the test).
-  - [ ] Tests:
+  - [x] `AppConfig.fallback` is the only Swift literal of `com.clipany.app` and `clipAny` (grep check inside the test: `AppConfigConsistencyTests.testFallbackIsTheOnlySwiftLiteral` scans `App/Sources` and `Packages/ClipAnyKit/Sources`).
+  - [x] Tests:
     - `AppConfigTests.testFallbackValues`
     - `AppConfigConsistencyTests.testFallbackMatchesProjectYML`
     - `AppPathsTests.testProductionPathIsApplicationSupportClipAny`
@@ -225,7 +225,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `AppPathsTests.testDataDirOverrideIgnoredInRelease`
     - `LogTests.testSubsystemIsBundleIdentifier`
     - `ManualClockTests.testSleepResumesOnAdvance`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-010 · Shared domain model and boundary protocols
 - **Module:** Shared · **Covers:** INFRA (supports F-01…F-68), F-03 (plain-text derivation), EC-04, EC-18 · **Depends on:** T-009 · **Size:** M
