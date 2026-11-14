@@ -11,18 +11,30 @@ extension HistoryStore: ClipRecording {
     /// replaced only when the new one has more types (EC-12).
     @discardableResult
     public func record(_ clip: NewClip, policy: RetentionPolicy) async throws -> RecordOutcome {
+        // Large representations become blob files before the transaction that
+        // references them (ADR-0010).
+        let blobNames = try await writeBlobs(for: clip)
         let faultHook = recordFaultHook
-        let (outcome, doomed) = try await writer.write { database in
-            let upsert = try Self.upsert(clip, in: database)
-            let eviction = try Eviction.evict(in: database, policy: policy, sparing: upsert.id)
-            try faultHook?(database)
-            let id = ItemID(upsert.id)
-            let outcome: RecordOutcome = upsert.merged
-                ? .merged(id, evicted: eviction.ids)
-                : .inserted(id, evicted: eviction.ids)
-            return (outcome, upsert.replacedBlobNames + eviction.blobNames)
+        let result: (RecordOutcome, [String])
+        do {
+            result = try await writer.write { database in
+                let upsert = try Self.upsert(clip, blobNames: blobNames, in: database)
+                let eviction = try Eviction.evict(in: database, policy: policy, sparing: upsert.id)
+                try faultHook?(database)
+                let id = ItemID(upsert.id)
+                let outcome: RecordOutcome = upsert.merged
+                    ? .merged(id, evicted: eviction.ids)
+                    : .inserted(id, evicted: eviction.ids)
+                // Blobs written for representations that were not stored are scrubbed too.
+                let unused = upsert.storedRepresentations ? [] : Array(blobNames.values)
+                return (outcome, upsert.replacedBlobNames + eviction.blobNames + unused)
+            }
+        } catch {
+            await scrubBlobs(Array(blobNames.values))
+            throw error
         }
-        await didRemoveContent(blobNames: doomed, evicted: !outcome.evicted.isEmpty || !doomed.isEmpty)
+        let (outcome, doomed) = result
+        await didRemoveContent(blobNames: doomed, removedItems: !outcome.evicted.isEmpty)
         logger.debug("recorded \(clip.kind.rawValue, privacy: .public) item \(outcome.id.rawValue, privacy: .public)")
         return outcome
     }
@@ -47,7 +59,7 @@ extension HistoryStore: ClipRecording {
         let eviction = try await writer.write { database in
             try Eviction.evict(in: database, policy: policy, sparing: nil)
         }
-        await didRemoveContent(blobNames: eviction.blobNames, evicted: !eviction.ids.isEmpty)
+        await didRemoveContent(blobNames: eviction.blobNames, removedItems: !eviction.ids.isEmpty)
         return eviction.ids
     }
 
@@ -56,10 +68,28 @@ extension HistoryStore: ClipRecording {
     struct Upsert {
         var id: Int64
         var merged: Bool
+        /// Whether `clip`'s representations were written (insert, or a richer merge).
+        var storedRepresentations: Bool
         var replacedBlobNames: [String] = []
     }
 
-    static func upsert(_ clip: NewClip, in database: Database) throws -> Upsert {
+    /// Writes every representation above the inline limit to a blob file; returns
+    /// the blob names by index in `clip.representations`.
+    func writeBlobs(for clip: NewClip) async throws -> [Int: String] {
+        var names: [Int: String] = [:]
+        do {
+            let large = clip.representations.indices.filter { clip.representations[$0].data.count > BlobStore.inlineLimit }
+            for index in large {
+                names[index] = try await blobs.write(clip.representations[index].data)
+            }
+        } catch {
+            await scrubBlobs(Array(names.values))
+            throw error
+        }
+        return names
+    }
+
+    static func upsert(_ clip: NewClip, blobNames: [Int: String], in database: Database) throws -> Upsert {
         let existing = try ItemRecord
             .filter(ItemRecord.Columns.contentHash == clip.contentHash.bytes)
             .fetchOne(database)
@@ -67,8 +97,8 @@ extension HistoryStore: ClipRecording {
             var item = ItemRecord(clip)
             try item.insert(database)
             guard let id = item.id else { throw HistoryStoreError.openFailed("insert returned no row id") }
-            try insertRepresentations(clip.representations, itemID: id, in: database)
-            return Upsert(id: id, merged: false)
+            try insertRepresentations(clip.representations, blobNames: blobNames, itemID: id, in: database)
+            return Upsert(id: id, merged: false, storedRepresentations: true)
         }
 
         item.copyCount += 1
@@ -79,6 +109,7 @@ extension HistoryStore: ClipRecording {
             item.sourceIsRemote = source.isRemoteDevice
         }
         var replaced: [String] = []
+        var stored = false
         let existingCount = try RepresentationRecord.filter(RepresentationRecord.Columns.itemId == id).fetchCount(database)
         if clip.representations.count > existingCount {
             replaced = try String.fetchAll(
@@ -88,7 +119,8 @@ extension HistoryStore: ClipRecording {
                     .filter(RepresentationRecord.Columns.itemId == id && RepresentationRecord.Columns.blobName != nil)
             )
             _ = try RepresentationRecord.filter(RepresentationRecord.Columns.itemId == id).deleteAll(database)
-            try insertRepresentations(clip.representations, itemID: id, in: database)
+            try insertRepresentations(clip.representations, blobNames: blobNames, itemID: id, in: database)
+            stored = true
             item.byteSize = clip.byteSize
             item.thumbnail = clip.thumbnailPNG ?? item.thumbnail
             item.imageWidth = clip.pixelSize?.width ?? item.imageWidth
@@ -97,14 +129,21 @@ extension HistoryStore: ClipRecording {
             item.fileCount = clip.fileCount
         }
         try item.update(database)
-        return Upsert(id: id, merged: true, replacedBlobNames: replaced)
+        return Upsert(id: id, merged: true, storedRepresentations: stored, replacedBlobNames: replaced)
     }
 
     /// Inserts the representations in their original order. `ordinal` is the
-    /// position of the type within its pasteboard item.
-    static func insertRepresentations(_ representations: [Representation], itemID: Int64, in database: Database) throws {
+    /// position of the type within its pasteboard item. A representation with a
+    /// blob name is stored by reference, the others inline.
+    static func insertRepresentations(
+        _ representations: [Representation],
+        blobNames: [Int: String],
+        itemID: Int64,
+        in database: Database
+    ) throws {
         var ordinals: [Int: Int] = [:]
-        for representation in representations {
+        for (index, representation) in representations.enumerated() {
+            let blobName = blobNames[index]
             let ordinal = ordinals[representation.pasteboardItemIndex, default: 0]
             ordinals[representation.pasteboardItemIndex] = ordinal + 1
             var record = RepresentationRecord(
@@ -113,8 +152,8 @@ extension HistoryStore: ClipRecording {
                 pbIndex: representation.pasteboardItemIndex,
                 type: representation.type,
                 ordinal: ordinal,
-                inlineData: representation.data,
-                blobName: nil,
+                inlineData: blobName == nil ? representation.data : nil,
+                blobName: blobName,
                 byteSize: Int64(representation.data.count)
             )
             try record.insert(database)
@@ -138,13 +177,25 @@ extension HistoryStore: ClipRecording {
         let deletion = try await writer.write { database in
             try ItemDeletion.delete(ids, in: database)
         }
-        await didRemoveContent(blobNames: deletion.blobNames, evicted: !deletion.ids.isEmpty)
+        await didRemoveContent(blobNames: deletion.blobNames, removedItems: !deletion.ids.isEmpty)
         return deletion
     }
 
-    /// Runs after a committed transaction that removed content.
-    func didRemoveContent(blobNames _: [String], evicted _: Bool) async {
-        // TODO(T-014): scrub the blob files of removed representations.
+    /// Runs after a committed transaction that removed content: scrubs the blob
+    /// files the removed representations referenced (ADR-0010).
+    func didRemoveContent(blobNames: [String], removedItems _: Bool) async {
+        await scrubBlobs(blobNames)
         // TODO(T-015): schedule the debounced WAL checkpoint.
+    }
+
+    /// Scrubs blob files; failures are logged (a later orphan sweep retries them).
+    func scrubBlobs(_ names: [String]) async {
+        for name in names {
+            do {
+                try await blobs.scrub(name)
+            } catch {
+                logger.error("blob scrub failed: \(String(describing: error), privacy: .public)")
+            }
+        }
     }
 }

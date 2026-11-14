@@ -14,6 +14,8 @@ public final class HistoryStore: Sendable {
     /// `nil` for the in-memory store.
     let paths: AppPaths?
     let clock: any Clock<Duration>
+    /// Representation bytes above 256 KB (ADR-0010).
+    let blobs: BlobStore
     let logger = Log.logger(.store)
     /// Test seam: runs as the last step inside `record`'s transaction. A throw must
     /// roll back the whole record (NFR-18). Always `nil` in production.
@@ -23,11 +25,13 @@ public final class HistoryStore: Sendable {
         writer: any DatabaseWriter,
         paths: AppPaths?,
         clock: any Clock<Duration>,
+        blobs: BlobStore,
         recordFaultHook: (@Sendable (Database) throws -> Void)? = nil
     ) {
         self.writer = writer
         self.paths = paths
         self.clock = clock
+        self.blobs = blobs
         self.recordFaultHook = recordFaultHook
     }
 
@@ -59,21 +63,53 @@ public final class HistoryStore: Sendable {
         }
         try await migrate(pool)
         try assertFilePermissions(paths, fileManager: fileManager)
-        return HistoryStore(writer: pool, paths: paths, clock: clock)
+        let store = HistoryStore(writer: pool, paths: paths, clock: clock, blobs: BlobStore(directory: paths.blobsDirectory))
+        try await store.sweepOrphanBlobs()
+        return store
     }
 
     /// A store in memory, with the same configuration and migrations (tests).
-    public static func inMemory(clock: any Clock<Duration> = ContinuousClock()) throws -> HistoryStore {
-        try inMemory(clock: clock, recordFaultHook: nil)
+    ///
+    /// Blobs (> 256 KB) go to `blobDirectory`, by default a new directory under the
+    /// temporary directory.
+    public static func inMemory(
+        clock: any Clock<Duration> = ContinuousClock(),
+        blobDirectory: URL? = nil
+    ) throws -> HistoryStore {
+        try inMemory(clock: clock, blobs: BlobStore(directory: blobDirectory ?? temporaryBlobDirectory()), recordFaultHook: nil)
     }
 
     static func inMemory(
         clock: any Clock<Duration>,
+        blobs: BlobStore? = nil,
         recordFaultHook: (@Sendable (Database) throws -> Void)?
     ) throws -> HistoryStore {
         let queue = try DatabaseQueue(configuration: DatabaseFactory.configuration())
         try DatabaseFactory.migrator().migrate(queue)
-        return HistoryStore(writer: queue, paths: nil, clock: clock, recordFaultHook: recordFaultHook)
+        return HistoryStore(
+            writer: queue,
+            paths: nil,
+            clock: clock,
+            blobs: blobs ?? BlobStore(directory: temporaryBlobDirectory()),
+            recordFaultHook: recordFaultHook
+        )
+    }
+
+    private static func temporaryBlobDirectory() -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("clipAny-memory-blobs-\(UUID().uuidString)", isDirectory: true)
+    }
+
+    /// Scrubs blob files no row references, and leftover temp files (ADR-0010, NFR-18).
+    @discardableResult
+    func sweepOrphanBlobs() async throws -> Int {
+        let referenced = try await writer.read { database in
+            try Set(String.fetchAll(database, sql: "SELECT blobName FROM representation WHERE blobName IS NOT NULL"))
+        }
+        let removed = try await blobs.sweepOrphans(referenced: referenced)
+        if removed > 0 {
+            logger.info("swept \(removed, privacy: .public) orphan blob files")
+        }
+        return removed
     }
 
     static func migrate(_ writer: any DatabaseWriter) async throws {

@@ -312,14 +312,14 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `HistoryStoreRecordTests.testTouchUpdatesLastCopiedOnly`
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-014 · BlobStore, lazy content loading and thumbnail storage
+### - [x] T-014 · BlobStore, lazy content loading and thumbnail storage
 - **Module:** HistoryStore · **Covers:** F-03 (lazy), F-04, F-05, EC-01, EC-02, NFR-09 · **Depends on:** T-013 · **Size:** M
 - **Files:** `Kit/S/ClipHistory/{BlobStore,HistoryStore+Content}.swift`, `Kit/T/ClipHistoryTests/{BlobStoreTests,HistoryStoreContentTests}.swift`
 - **Outline:**
   - Per ADR-0010: a 256 KB threshold, a temp → fsync → rename write path, `content(for:)` loading inline data or blobs, and summaries that never select blob columns.
   - `sweepOrphans` runs at open.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `BlobStoreTests.testWritesFile0600`
     - `BlobStoreTests.testScrubZeroFillsThenUnlinks`
     - `BlobStoreTests.testSweepOrphansRemovesUnreferencedAndTmp`
@@ -328,7 +328,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `HistoryStoreContentTests.testContentLoadsLazilyNotInSummaries`
     - `HistoryStoreContentTests.testFailedTransactionScrubsWrittenBlob`
     - `HistoryStoreContentTests.testMultiFileRepresentationsKeepItemIndex`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-015 · Delete, clear and scrub (secure deletion core)
 - **Module:** HistoryStore · **Covers:** F-25 (AC1 disk), F-30 (AC1), F-43 (store side), F-65 (AC1 for delete, evict and clear), NFR-13, EC-24 · **Depends on:** T-014 · **Size:** M
