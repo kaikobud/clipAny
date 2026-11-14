@@ -1,0 +1,255 @@
+# clipAny: Traceability Matrix
+
+Stage 2 (architect), attempt 1, 2026-11-14. It links `docs/01-requirements.md` → `docs/03-tasks.md` → tests.
+
+- **Test names** are the planned names from each task's Definition of Done. The executor replaces them with the real names if they differ, and updates **Status**.
+- **Status values:** `Planned` → `In progress` → `Done` (all named tests green) → `Verified` (Gate passed).
+
+## 1. Functional requirements (F-01 … F-68)
+
+| F-ID | Feature | Priority | T-IDs | Test names (planned) | Status |
+|---|---|---|---|---|---|
+| F-01 | Menu bar app & clipboard monitoring | P0 | T-004, T-017, T-021, T-034, T-036, T-038 | `ClipboardMonitorTests.testRecordsNewCopyAfterOneInterval`, `ClipboardMonitorTests.testTwoCopies300msApartAt200msInterval`, `StatusItemControllerTests.testCreatesExactlyOneStatusItem`, `LaunchUITests.testAppLaunchesWithoutDockIconAndOneStatusItem`, `EndToEndUITests.testCopyAppearsInPopupWithin1s`, `AdvancedSettingsModelTests.testCheckIntervalClamped` | Planned |
+| F-02 | Plain-text capture | P0 | T-019, T-020 | `ClipBuilderTests.testPlainTextItem`, `CaptureFilterTests.testEmptyAndWhitespaceTextIgnored` | Planned |
+| F-03 | Rich-text capture (RTF/HTML) | P0 | T-010, T-014, T-020, T-026 | `ClipBuilderTests.testRTFKeepsRTFAndPlain`, `ClipBuilderTests.testHTMLTitleFromPlainText`, `ClipBuilderTests.testPureRTFDerivesPlainTitle`, `HistoryStoreContentTests.testContentLoadsLazilyNotInSummaries`, `ClipContentTests.testPlainTextDerivedFromRTF` | Planned |
+| F-04 | Image capture | P0 | T-014, T-020, T-033 | `ClipBuilderTests.testImageItemHasThumbnailAndPixelSize`, `ClipBuilderTests.testHEICImageKeepsOriginalBytes`, `HistoryStoreContentTests.testLargeRepresentationStoredAsBlob`, `RowModelTests.testImageRowUsesThumbnail` | Planned |
+| F-05 | File-URL capture | P0 | T-014, T-020, T-026, T-084 | `ClipBuilderTests.testThreeFilesOneItemTitlePlusTwo`, `HistoryStoreContentTests.testMultiFileRepresentationsKeepItemIndex`, `PasterTests.testPastePlainKeepsFileURLs`, `PasterTests.testMissingFilesSkipped` | Planned |
+| F-06 | Colours (HEX swatch P1 / native colour P2) | P1 / P2 | T-020, T-067, T-099 | `ClipBuilderTests.testHexTextSetsColorHex`, `HexSwatchTests.testSwatchShownForHexWhenOn`, `HexSwatchTests.testNoSwatchWhenOff`, `ClipBuilderTests.testNSColorPasteboardCreatesColorItemWithHexTitle`, `RowModelTests.testColorItemShowsSwatch` | Planned |
+| F-07 | Saved content-type filter | P1 | T-045 | `CaptureFilterTests.testImagesUncheckedSkipsScreenshot`, `CaptureFilterTests.testFilesUncheckedTextStillRecorded` | Planned |
+| F-08 | Global popup hotkey | P0 | T-027, T-028, T-035, T-038, T-054, T-074 | `HotkeyServiceTests.testDefaultTogglePopupIsShiftCommandC`, `HotkeyServiceTests.testRebindingReplacesOldShortcut`, `ShortcutConflictDetectorTests.testDetectsSpotlightConflictByName`, `GeneralSettingsModelTests.testConflictMessageShownForConflictingShortcut`, `PopupCoordinatorTests.testHotkeyTogglesPopup`, `CyclingControllerTests.testPressAfterReleaseCloses`, `PopupOpenPerformanceTests.testPopupOpensUnder100msMedianWith1000Items` | Planned |
+| F-09 | History cycling | P1 | T-054 | `CyclingControllerTests.testThreePressesSelectThird`, `CyclingControllerTests.testReleaseCommitsSelection`, `CyclingControllerTests.testReleaseCommitsPasteWhenAutoPaste`, `CyclingControllerTests.testPinKeyCNotTriggeredWhileCycling` | Planned |
+| F-10 | "Paste previous item" hotkey | P2 | T-027, T-098 | `HotkeyServiceTests.testPastePreviousUnassignedByDefault`, `PastePreviousTests.testPastesSecondItemAndMakesItFirst`, `PastePreviousTests.testUnassignedDoesNothing` | Planned |
+| F-11 | Popup position | P0 | T-031, T-038, T-055 | `PopupPlacementTests.testCursorTopLeftWithin20pt`, `PopupPlacementTests.testMenuBarIconBelowStatusItem`, `PopupPlacementTests.testWindowCentre`, `PopupPlacementTests.testScreenCentre`, `PopupPlacementTests.testLastPositionRestored`, `PopupControllerTests.testMovedPanelSavesLastOrigin` | Planned |
+| F-12 | Display selection & clamping | P1 | T-031, T-055 | `PopupPlacementTests.testClampedNearRightEdgeStaysOnDisplay1`, `PopupPlacementTests.testScreenCentreActiveScreenFollowsMouse`, `PopupPlacementTests.testSpecificDisplayChoice`, `PopupPlacementTests.testDisconnectedDisplayFallsBackToActive` | Planned |
+| F-13 | Open from menu bar icon | P0 | T-031, T-034, T-038 | `StatusItemControllerTests.testPrimaryClickOpensPopupWithAnchor`, `PopupPlacementTests.testMenuBarIconBelowStatusItem`, `PopupCoordinatorTests.testStatusClickOpensAnchoredPopup` | Planned |
+| F-14 | Type-to-search | P0 | T-016, T-024, T-032, T-033 | `ExactSearchEngineTests.testCaseInsensitiveSubstring`, `ExactSearchEngineTests.testMatchDeepInLongText`, `SearchIndexTests.testEmptyQueryReturnsAll`, `PopupViewModelTests.testTypingFiltersAndSelectsFirst`, `PopupViewModelTests.testClearingQueryRestoresList`, `PopupUITests.testTypeToSearchFiltersList` | Planned |
+| F-15 | Search modes | P1 | T-024, T-048, T-049, T-050 | `ExactSearchEngineTests.testExactDoesNotFuzzyMatch`, `FuzzySearchEngineTests.testHloMatchesHelloWorld`, `RegexSearchEngineTests.testAnchoredPhonePattern`, `RegexSearchEngineTests.testInvalidPatternReturnsEmptyNoCrash`, `MixedSearchEngineTests.testExactStageShortCircuits`, `MixedSearchEngineTests.testRegexStageWhenExactAndFuzzyEmpty`, `MixedSearchEngineTests.testFuzzyStageWhenExactEmpty`, `PopupViewModelSearchTests.testModeSettingSelectsEngine` | Planned |
+| F-16 | Highlight matches | P1 | T-052 | `HighlightStyleTests.testBoldAppliesOnlyToMatchedRange`, `HighlightStyleTests.testColourUsesYellowBackground`, `HighlightStyleTests.testItalicAndUnderline` | Planned |
+| F-17 | Search-field behaviour | P1 | T-053 | `SearchFieldBehaviourTests.testControlWDeletesWord`, `SearchFieldBehaviourTests.testControlUClears`, `SearchFieldBehaviourTests.testDuringSearchVisibilityHidesFieldUntilTyping`, `SearchFieldBehaviourTests.testReturnDuringCompositionDoesNotSelect`, Manual: Japanese IME (AC4) | Planned |
+| F-18 | OCR search in images | P1 | T-061 | `OCRServiceTests.testRecognizesQuarterlyReport`, `CaptureCoordinatorTests.testOCRTextSearchableWithin5s`, `PreviewModelTests.testCopyTextButtonPutsOCRTextOnPasteboard` | Planned |
+| F-19 | List navigation | P0 | T-029, T-032, T-033 | `PopupViewModelTests.testDownTwiceSelectsThird`, `PopupViewModelTests.testUpFromFirstWrapsToLast`, `PopupViewModelTests.testPageDownMovesOnePage`, `LocalShortcutMatcherTests.testArrowAndEmacsNavigation`, `PopupViewModelTests.testFirstItemPreselectedOnOpen` | Planned |
+| F-20 | Quick select ⌘1…⌘9 | P0 | T-029, T-032, T-033 | `LocalShortcutMatcherTests.testCommandDigitsQuickSelect`, `LocalShortcutMatcherTests.testOptionDigitPaste`, `PopupViewModelTests.testQuickSelectOutOfRangeDoesNothing`, `RowModelTests.testShortcutHintOnlyForFirstNine` | Planned |
+| F-21 | Copy selected item | P0 | T-026, T-032, T-038 | `PasterTests.testCopyWritesPasteboardOnly`, `PopupViewModelTests.testReturnSelectsWithPrimaryGesture`, `PopupCoordinatorTests.testReturnCopiesClosesAndMovesToTop` | Planned |
+| F-22 | Paste selected item | P0 | T-026, T-038, T-039, T-098 | `PasterTests.testPasteWhenTrustedPostsCommandV`, `PasterTests.testPasteWhenUntrustedCopiesAndReturnsNeedsAccessibility`, `PopupCoordinatorTests.testOptionReturnPastesWhenTrusted`, `AccessibilityPromptPolicyTests.testOptionReturnUntrustedShowsSheetAndCopiesWithoutPrompt`, `AccessibilityPromptPolicyTests.testGrantAccessClickPromptsExactlyOnce`, `AccessibilityPromptPolicyTests.testPastePreviousUntrustedShowsSheetNoPrompt` | Planned |
+| F-23 | Paste without formatting | P0 | T-017, T-026, T-029, T-035 | `PasterTests.testPastePlainWritesOnlyPlainText`, `PasterTests.testPastePlainKeepsFileURLs`, `ActionResolverTests.testAlwaysPlainMakesPastePlain`, `PasteboardServiceTests.testPlainTextWriteKeepsFileURLs` | Planned |
+| F-24 | Paste automatically | P0 | T-029, T-035, T-038, T-039 | `ActionResolverTests.testRoleSwapWhenAutoPasteOn`, `PopupCoordinatorTests.testAutoPasteSwapsRoles`, `AccessibilityPromptPolicyTests.testEnablingAutoPasteUntrustedShowsExplanationAndPrompts`, `AccessibilityPromptPolicyTests.testFreshInstallLaunchCopySelectDeleteNeverPrompts` | Planned |
+| F-25 | Delete item | P0 | T-015, T-029, T-032, T-035 | `PopupViewModelTests.testDeleteSelectsNextItem`, `HistoryStoreDeleteTests.testDeleteRemovesItemAndRepresentations`, `LocalShortcutMatcherTests.testReboundDeleteCommandBackspace` | Planned |
+| F-26 | Pin / unpin | P0 | T-016, T-029, T-032, T-033, T-035 | `HistoryStorePinTests.testPinMovesToPinnedGroup`, `HistoryStorePinTests.testUnpinReturnsToList`, `LocalShortcutMatcherTests.testOptionPTogglesPin`, `RowModelTests.testPinnedRowHasIndicatorAndKey` | Planned |
+| F-27 | Pin placement | P1 | T-016, T-033, T-056 | `PopupLayoutTests.testPinsTopThenSeparator`, `PopupLayoutTests.testPinsBottomAfterSeparator` | Planned |
+| F-28 | Pin shortcut keys | P1 | T-057, T-058 | `LocalShortcutMatcherTests.testCommandKTriggersPinK`, `PinKeyAssignerTests.testNeverAssignsAVWZ`, `LocalShortcutMatcherTests.testCommandPeriodTriggersPin`, `LocalShortcutMatcherTests.testNoneKeyNotTriggered`, `LocalShortcutMatcherTests.testPlainKGoesToQuery` | Planned |
+| F-29 | Pin rename / edit / reorder | P1 | T-058, T-060 | `PinsSettingsModelTests.testRenameShowsCustomTitleContentUnchanged`, `PreviewEditingTests.testEditPinContentPastesNewText`, `PinsSettingsModelTests.testReorderPersistsAfterReopen` | Planned |
+| F-30 | Pins survive "Clear" | P0 | T-013, T-015, T-040 | `HistoryStoreDeleteTests.testClearUnpinnedKeepsPins`, `HistoryStoreRecordTests.testPinsNeverEvicted`, `ClearHistoryTests.testClearUnpinnedWithConfirmationKeepsPins` | Planned |
+| F-31 | Preview panel | P1 | T-059 | `PreviewModelTests.testTextPreviewShowsAllLinesAndMetadata`, `PreviewModelTests.testImagePreviewShowsDimensionsAndBytes`, `PreviewModelTests.testAutoOpenAfterDelay`, `PreviewModelTests.testAutoOpenOffNeverOpens`, `PreviewModelTests.testControlSpaceToggles` | Planned |
+| F-32 | Source-app tracking & icon | P1 | T-019, T-062 | `SourceAppTests.testFrontmostAppRecorded`, `SourceAppTests.testNSPasteboardSourceOverridesFrontmost`, `RowModelTests.testSourceNameIsSafari`, `RowModelTests.testAppIconShownOnlyWhenEnabled` | Planned |
+| F-33 | Open Preferences | P0 | T-029, T-035, T-038 | `LocalShortcutMatcherTests.testCommandCommaOpensSettings`, `SettingsWindowControllerTests.testShowActivatesAndFocusesWindow`, `PopupCoordinatorTests.testCommandCommaOpensSettings` | Planned |
+| F-34 | Close popup | P0 | T-029, T-030, T-032, T-038 | `PopupPanelTests.testCloseDoesNotChangePasteboard`, `PopupCoordinatorTests.testEscapeClosesWithoutPasteboardChange`, `PopupViewModelTests.testFirstEscClearsQuerySecondCloses` | Planned |
+| F-35 | History size limit | P0 | T-011, T-013, T-036 | `HistoryStoreRecordTests.testEvictsOldestWhenOverLimit`, `HistoryStoreRecordTests.testApplyRetentionLowersTo50`, `StorageSettingsModelTests.testLoweringSizeAppliesRetentionWithin1s`, `SettingsClampingTests.testHistorySizeClampsZeroToOne`, `SettingsClampingTests.testHistorySizeClampsTenThousandTo9999` | Planned |
+| F-36 | Sort order | P1 | T-013, T-051 | `HistoryStoreSortTests.testLastFirstAndCountOrders`, `HistoryStoreSortTests.testEvictionFollowsSortAfterChange`, `HistoryStoreRecordTests.testEvictionFollowsActiveSort` | Planned |
+| F-37 | De-duplication & copy count | P0 | T-013, T-020 | `HistoryStoreRecordTests.testDeduplicatesIdenticalText`, `HistoryStoreRecordTests.testMergeIncrementsCopyCountAndMovesToTop`, `ClipBuilderTests.testSafariURLAndTextProduceOneHash` | Planned |
+| F-38 | Ignore by application | P0 | T-019, T-036 | `CaptureFilterTests.testIgnoredAppNotRecorded`, `CaptureFilterTests.testOtherAppStillRecorded`, `AppBundleResolverTests.testResolvesBundleIDFromHomeApplicationsApp`, `CaptureFilterTests.testOnlyListedAppsMode` | Planned |
+| F-39 | Ignore by pasteboard type | P0 | T-011, T-018, T-019, T-022, T-036 | `PrivacyMarkerTests.testConcealedTypeSkippedBeforeAnyDataRead`, `PrivacyOnDiskTests.testConcealedPayloadNeverWrittenToDisk`, `IgnoreSettingsModelTests.testBuiltInMarkersReadOnly`, `PrivacyMarkerTests.testMarkersNotRemovableFromRules`, `CaptureFilterTests.testIgnoredCustomTypeSkipped` | Planned |
+| F-40 | Ignore by regex | P1 | T-046 | `CaptureFilterTests.testRegexIgnoresMatchingText`, `CaptureFilterTests.testNonMatchingTextRecorded`, `CaptureFilterTests.testInvalidRegexIgnoredAtRuntime`, `IgnoreSettingsModelTests.testInvalidRegexFlagged` | Planned |
+| F-41 | Pause recording / ignore next copy | P0 / P1 | T-019, T-034, T-036, T-047 | `StatusItemControllerTests.testOptionClickTogglesPauseAndDimsIcon`, `CaptureFilterTests.testPausedSkipsAll`, `ClipboardMonitorTests.testIgnoreNextSkipsExactlyOne`, `StatusItemControllerTests.testOptionShiftClickIgnoresNext` | Planned |
+| F-42 | Forget cleared secrets | P0 | T-023 | `ForgetClearedSecretTests.testClearedPasteboardRemovesLastRecordedItemWithin1s`, `ForgetClearedSecretTests.testForgottenItemIsScrubbed` | Planned |
+| F-43 | Clear history | P0 | T-015, T-029, T-036, T-040 | `ClearHistoryTests.testClearUnpinnedWithConfirmationKeepsPins`, `ClearHistoryTests.testClearAllRemovesPins`, `ClearHistoryTests.testNoDialogWhenConfirmOff`, `ClearHistoryTests.testPopupClosesAfterClear`, `LocalShortcutMatcherTests.testClearChords` | Planned |
+| F-44 | Clear on quit | P1 | T-063 | `LifecycleCoordinatorTests.testClearOnQuitKeepsPins`, `LifecycleCoordinatorTests.testClearOnQuitOffKeepsAll` | Planned |
+| F-45 | Clear system clipboard on clear | P1 | T-063 | `ClearHistoryTests.testClearsSystemPasteboardWhenEnabled` | Planned |
+| F-46 | Show/hide menu bar icon | P1 | T-064 | `StatusItemControllerTests.testHideRemovesStatusItemHotkeyStillWorks`, `AppDelegateTests.testReopenOpensSettings` | Planned |
+| F-47 | Menu bar icon style | P1 | T-064 | `StatusItemControllerTests.testStyleChangeAppliesWithoutRelaunch`, `MenuBarIconStyleTests.testAllStylesAreTemplateImages` | Planned |
+| F-48 | Recent copy in menu bar | P1 | T-065 | `RecentCopyTitleTests.testTruncatesTo20WithEllipsis` | Planned |
+| F-49 | Popup size | P1 | T-066 | `PopupSizeTests.testResizedFrameRestored`, `PopupSizeTests.testMinimumHeightThreeRows` | Planned |
+| F-50 | Visible item count / truncation | P1 | T-066 | `RowModelTests.testLongLineTruncatesWithEllipsis`, `RowModelTests.testMultilineShowsFirstLineOnly`, `PopupSizeTests.testMaxVisibleRowsFive`, `PopupSizeTests.testMaxVisibleRowsZeroUsesSavedSize` | Planned |
+| F-51 | Image row height | P1 | T-067 | `RowModelTests.testImageRowHeightCapped`, `RowModelTests.testImageHeightChangeUpdatesLive` | Planned |
+| F-52 | Show special whitespace symbols | P1 | T-067 | `SpecialSymbolsTests.testTabAndEdgeSpacesVisible`, `SpecialSymbolsTests.testToggleAppliesToExistingItems` | Planned |
+| F-53 | Header / footer visibility | P1 | T-068 | `PopupLayoutTests.testFooterHiddenShortcutsStillWork`, `PopupLayoutTests.testHeaderHiddenSearchFieldStillFocused` | Planned |
+| F-54 | Launch at login | P0 | T-037 | `LoginItemControllerTests.testToggleRegistersAndUnregisters`, `LoginItemControllerTests.testDefaultOffNeverAutoRegisters`, Manual: log out and in (AC1) | Planned |
+| F-55 | Automatic updates (Sparkle) | P1 | T-072, T-088 | `UpdateSettingsModelTests.testAutoCheckToggleBindsToUpdater`, `UpdateSettingsModelTests.testCheckNowCallsUpdater`, `SparkleConfigTests.testAutoCheckOffMeansNoScheduledCheck`, `AppcastSignatureTests.testSignatureVerifiesWithPublicKey` | Planned |
+| F-56 | Localization | P1 | T-083 | `LocalizationCatalogTests.testGermanCatalogCoversSettings`, `LocalizationCatalogTests.testMissingTranslationFallsBackToEnglish`, `PseudoLocalizationUITests.testGermanSettingsLabels` | Planned |
+| F-57 | VoiceOver accessibility | P1 | T-082 | `AccessibilityLabelTests.testRowLabelIncludesTitleTypeAndPinned`, `AccessibilityLabelTests.testSearchFieldLabelled`, Manual: VoiceOver script | Planned |
+| F-58 | Create item from search text | P1 | T-069 | `PopupViewModelTests.testReturnWithNoResultsCreatesItem`, `PopupViewModelTests.testCreatedItemIsCopiedToPasteboard` | Planned |
+| F-59 | Notifications | P1 | T-070 | `NotificationServiceTests.testNotifiesOnCopyWhenEnabled`, `NotificationServiceTests.testNoNotificationWhenOff` | Planned |
+| F-60 | Shortcuts.app actions | P1 | T-071 | `IntentsServiceTests.testGetItemAtPosition2ReturnsB`, `IntentsServiceTests.testClearKeepsPins`, `IntentsServiceTests.testGetSelectedWhenOpenAndClosed`, `IntentsServiceTests.testDeleteAtPosition2RemovesFromDisk` | Planned |
+| F-61 | Universal Clipboard control | P1 | T-047 | `CaptureFilterTests.testRemoteClipboardIgnoredWhenToggleOn`, `IgnoreSettingsModelTests.testRemoteToggleAddsAndRemovesType`, Manual: iPhone copy | Planned |
+| F-62 | JSON export / import | P2 | T-097 | `ExportImportTests.testExportsTwelveRecordsWithFields`, `ExportImportTests.testImportRestoresOrderAndPins`, `ExportImportTests.testMalformedFileChangesNothing` | Planned |
+| F-63 | Per-item expiry | P2 | T-091, T-094 | `ExpirySweepTests.testUnpinnedOlderThan7DaysRemovedOnSweep`, `ExpirySweepTests.testPerItemTTLRemovedAfter61Minutes`, `ExpirySweepTests.testExpiredItemScrubbed` | Planned |
+| F-64 | Favorites / snippets group | P2 | T-091, T-096 | `SnippetsTests.testAddSnippetShowsInSection`, `SnippetsTests.testSnippetSurvivesClearAll`, `SnippetsViewTests.testCommandZeroShowsOnlySnippets` | Planned |
+| F-65 | Secure deletion | P2 (mechanism in M1) | T-012, T-015, T-092 | `DatabaseSetupTests.testSecureDeleteIsOnForEveryConnection`, `SecureDeletionTests.testDeletedStringNotFoundInAnyFile`, `SecureDeletionTests.testEvictedStringNotFoundInAnyFile`, `SecureDeletionTests.testClearedStringNotFoundInAnyFile`, `SecureDeletionTests.testWALTruncatedAfterDelete`, `SecureDeletionEndToEndTests.testZZSecretGoneAfterDeleteAndQuit` | Planned |
+| F-66 | Maximum item size | P2 | T-093 | `MaxItemSizeTests.testSixtyMBTextSkippedWithNotice`, `MaxItemSizeTests.testNoticeShownOncePerCopy`, `PopupOpenPerformanceTests.testPopupUnder100msAfterOversizeCopy` | Planned |
+| F-67 | Protected (non-evictable) items | P2 | T-091, T-095 | `HistoryStoreProtectTests.testProtectedSurvivesEviction`, `HistoryStoreProtectTests.testClearKeepsProtected`, `HistoryStoreProtectTests.testClearAllRemovesProtected` | Planned |
+| F-68 | Save image to file | P2 | T-100 | `SaveImageTests.testCommandSWritesPNGWithIdenticalDimensions` | Planned |
+
+**Check:** 68 of 68 F-IDs are present, and each has at least one T-ID.
+
+## 2. Non-functional requirements (NFR-01 … NFR-19)
+
+| NFR-ID | Category | Requirement (short) | T-IDs | Test names (planned) | Status |
+|---|---|---|---|---|---|
+| NFR-01 | Performance | Popup <100 ms @1,000 items | T-033, T-073, **T-074** | `PopupOpenPerformanceTests.testPopupOpensUnder100msMedianWith1000Items` | Planned |
+| NFR-02 | Performance | Search <50 ms p95 per keystroke | T-024, T-073, **T-075** | `SearchPerformanceTests.testExactP95Under50ms`, `SearchPerformanceTests.testFuzzyP95Under50ms`, `SearchPerformanceTests.testRegexP95Under50ms`, `SearchPerformanceTests.testMixedP95Under50ms` | Planned |
+| NFR-03 | Performance | Idle CPU <1% | T-021, **T-076** | `IdleCPUTests.testIdleCPUBelowOnePercent`, `ClipboardMonitorTests.testNoReadWhenChangeCountUnchanged` | Planned |
+| NFR-04 | Performance | RSS <80 MB @1,000 text items | T-073, **T-077** | `MemoryFootprintTests.testRSSUnder80MBWith1000TextItems`, `MemoryFootprintTests.testLargeImageFootprintReturnsAfterClose` | Planned |
+| NFR-05 | Performance | Off-main polling and reads, no hangs >250 ms | T-017, T-021, **T-078** | `ClipboardMonitorTests.testPollingNeverRunsOnMainThread`, `MainThreadResponsivenessTests.testHundredRapidCopiesNoHangOver250ms` | Planned |
+| NFR-06 | Performance | 10 MB copy without hang; index ≤100,000 chars | T-016, T-020, T-024, **T-078** | `LargeCopyTests.test10MBTextRecordedWithoutHang`, `LargeCopyTests.testSearchIndexUsesFirst100kOf10MB`, `SearchIndexTests.testIndexesFirst100kCharacters`, `ClipBuilderTests.testSearchTextCappedAt100kChars` | Planned |
+| NFR-07 | Performance | Long fuzzy query never crashes; fallback to exact | T-048, **T-079** | `FuzzyRobustnessTests.test1000CharQueryFuzzyNoCrash`, `FuzzyRobustnessTests.test1000CharQueryMixedNoCrash`, `FuzzyRobustnessTests.testRandomizedQueriesNeverCrash`, `FuzzySearchEngineTests.testQueryOver64FallsBackToExact` | Planned |
+| NFR-08 | Privacy | No network except Sparkle; no telemetry | **T-042**, T-072 | `NetworkPolicyTests.testNoNetworkAPIsOutsideUpdates`, `DependencyAuditTests.testResolvedPackagesAreAllowlisted`, `SparkleConfigTests.testSystemProfilingDisabled`, `SparkleConfigTests.testAutoCheckOffMeansNoScheduledCheck`, Manual: `nettop` 24 h | Planned |
+| NFR-09 | Privacy | Data only in Application Support/clipAny and the preferences domain | T-009, T-012, **T-043** | `AppPathsTests.testProductionPathIsApplicationSupportClipAny`, `DataLocationTests.testAllFilesWrittenUnderDataDirectory`, `DataLocationTests.testTestsNeverUseProductionPaths`, Manual: `fs_usage` | Planned |
+| NFR-10 | Privacy | Erase all data | T-011, **T-041** | `EraseAllDataTests.testDeletesDataDirectoryAndPreferences`, `EraseAllDataTests.testStopsMonitorAndClosesStoreBeforeDeleting`, `SettingsStoreTests.testResetToDefaults` | Planned |
+| NFR-11 | Privacy | Concealed / transient / auto-generated never on disk | **T-018**, **T-022** | `PrivacyMarkerTests.testConcealedTypeSkippedBeforeAnyDataRead`, `PrivacyOnDiskTests.testConcealedPayloadNeverWrittenToDisk`, `PrivacyOnDiskTests.testTransientPayloadNeverWrittenToDisk`, `PrivacyOnDiskTests.testAutoGeneratedPayloadNeverWrittenToDisk` | Planned |
+| NFR-12 | Security | Hardened Runtime; Accessibility prompt only on 2 user actions | T-025, **T-039**, T-085, T-098 | `AccessibilityPermissionTests.testIsTrustedNeverPrompts`, `AccessibilityPromptPolicyTests.testFreshInstallLaunchCopySelectDeleteNeverPrompts`, `AccessibilityPromptPolicyTests.testGrantAccessClickPromptsExactlyOnce`, `AccessibilityPromptPolicyTests.testEnablingAutoPasteUntrustedShowsExplanationAndPrompts`, `EntitlementsTests.testEntitlementsFileIsEmpty`, `scripts/verify-signature.sh` | Planned |
+| NFR-13 | Security | 0600/0700; deleted content scrubbed | T-012, T-015, **T-043**, T-092 | `FilePermissionTests.testDatabaseFilesAre0600AndDirectory0700`, `FilePermissionTests.testPermissionsReassertedAtLaunch`, `SecureDeletionTests.testDeletedStringNotFoundInAnyFile`, `SecureDeletionEndToEndTests.testZZSecretGoneAfterClearAllAndQuit` | Planned |
+| NFR-14 | Accessibility | VoiceOver labels, keyboard-only, Reduce Motion, Increase Contrast | **T-082** | `AccessibilityAuditUITests.testPopupPassesAudit`, `AccessibilityAuditUITests.testSettingsPassesAudit`, `KeyboardOnlyUITests.testFullFlowWithoutMouse`, `ReduceMotionTests.testPreviewAnimationDisabled`, `IncreaseContrastTests.testHighlightUsesHighContrastColours` | Planned |
+| NFR-15 | Localization | String Catalogs, no hard-coded strings | **T-083** | `LocalizationCatalogTests.testNoStaleOrMissingEntries`, `PseudoLocalizationUITests.testNoUnlocalizedTextInSettings` | Planned |
+| NFR-16 | Compatibility | macOS 14+, arm64 | T-003, T-007, T-086, **T-090** | `BuildSettingsTests.testDeploymentTargetIs14AndArm64Only`, `BuildSettingsTests.testRunningOnMacOS14OrLater`, CI `lipo -archs` step | Planned |
+| NFR-17 | Distribution | Developer ID, notarized, stapled; Sparkle EdDSA over HTTPS | **T-085**, **T-086**, **T-087**, **T-088**, **T-089** | `scripts/verify-signature.sh`, `scripts/notarize.sh` (`spctl`, `stapler validate`), `AppcastSignatureTests.testSignatureVerifiesWithPublicKey`, `AppcastSignatureTests.testAppcastEnclosureIsHTTPS` | Planned |
+| NFR-18 | Reliability | No history loss; transactional writes | T-012, T-013, **T-081** | `HistoryStoreRecordTests.testRecordIsAtomicOnInjectedFailure`, `ReliabilityTests.testKill9DuringRapidCopiesLeavesIntactDatabase`, `WakeReloadTests.testWakeReloadsAndCountUnchanged` | Planned |
+| NFR-19 | Reliability | Status item <1 s, first popup <300 ms @9,999 items | T-038, T-073, **T-080** | `StartupPerformanceTests.testStatusItemUnder1sWith9999Items`, `StartupPerformanceTests.testFirstPopupUnder300ms`, `AppEnvironmentTests.testStatusItemCreatedBeforeStoreOpens` | Planned |
+
+**Check:** 19 of 19 NFR-IDs are present, and each has at least one T-ID. **Bold** marks the dedicated task for that NFR. Every performance budget (NFR-01 to NFR-07, NFR-19) has its own performance-test task: T-074 to T-080.
+
+## 3. Edge cases (EC-01 … EC-32), for information
+
+| EC | T-IDs | EC | T-IDs |
+|---|---|---|---|
+| EC-01 | T-014, T-059, T-078, T-093 | EC-17 | T-019 |
+| EC-02 | T-014, T-077 | EC-18 | T-010, T-020 |
+| EC-03 | T-014, T-084 | EC-19 | T-048, T-079 |
+| EC-04 | T-010, T-042, T-059 | EC-20 | T-047 |
+| EC-05 | T-018, T-022 | EC-21 | T-029, T-053 |
+| EC-06 | T-018, T-022 | EC-22 | T-026 |
+| EC-07 | T-018, T-022 | EC-23 | T-029 |
+| EC-08 | T-023 | EC-24 | T-015, T-092 |
+| EC-09 | T-046, T-047 (mitigations: regex ignore, ignore-next). The limitation is documented in the Ignore tab help text | EC-25 | T-013, T-017, T-021 |
+| EC-10 | T-036 (built-in and default types shown transparently) | EC-26 | T-028 |
+| EC-11 | T-013 | EC-27 | T-030 |
+| EC-12 | T-013, T-020 | EC-28 | T-013 |
+| EC-13 | T-021, T-081 | EC-29 | T-039 |
+| EC-14 | T-031, T-055 | EC-30 | T-032, T-084 |
+| EC-15 | T-030, T-031, T-055 | EC-31 | No task. The v1 default is "not excluded from capture", per requirements. The opt-in setting is deferred past v1. |
+| EC-16 | T-028, T-030 | EC-32 | T-017 |
+
+## 4. Task → requirement map (no orphan tasks)
+
+| T-ID | Milestone | Covers |
+|---|---|---|
+| T-001 | M0 | INFRA (repository skeleton) |
+| T-002 | M0 | INFRA (SwiftPM package) |
+| T-003 | M0 | INFRA, NFR-16 |
+| T-004 | M0 | INFRA, F-01 |
+| T-005 | M0 | INFRA (lint guards for NFR-08, NFR-12, NFR-15) |
+| T-006 | M0 | INFRA (tool bootstrap) |
+| T-007 | M0 | INFRA, NFR-16 |
+| T-008 | M0 | INFRA (coverage) |
+| T-009 | M1 | INFRA, NFR-09 |
+| T-010 | M1 | INFRA, F-03, EC-04, EC-18 |
+| T-011 | M1 | F-35, F-01, F-39, NFR-10 |
+| T-012 | M1 | NFR-13, NFR-09, NFR-18, F-65 |
+| T-013 | M1 | F-37, F-35, F-30, F-36, NFR-18 |
+| T-014 | M1 | F-03, F-04, F-05, NFR-09 |
+| T-015 | M1 | F-25, F-30, F-43, F-65, NFR-13 |
+| T-016 | M1 | F-26, F-27, F-14, NFR-06 |
+| T-017 | M1 | F-01, F-23, NFR-05 |
+| T-018 | M1 | NFR-11, F-39 |
+| T-019 | M1 | F-38, F-39, F-02, F-41, F-32 |
+| T-020 | M1 | F-02, F-03, F-04, F-05, F-06, F-37, NFR-06 |
+| T-021 | M1 | F-01, NFR-05, NFR-03 |
+| T-022 | M1 | NFR-11, F-39 |
+| T-023 | M1 | F-42 |
+| T-024 | M1 | F-14, F-15, NFR-06, NFR-02 |
+| T-025 | M1 | NFR-12 |
+| T-026 | M1 | F-21, F-22, F-23, F-03, F-05 |
+| T-027 | M1 | F-08, F-10 |
+| T-028 | M1 | F-08 |
+| T-029 | M1 | F-19, F-20, F-23, F-24, F-25, F-26, F-33, F-34, F-43 |
+| T-030 | M1 | F-34 |
+| T-031 | M1 | F-11, F-12, F-13 |
+| T-032 | M1 | F-14, F-19, F-20, F-21, F-25, F-26, F-34 |
+| T-033 | M1 | F-14, F-19, F-20, F-26, F-27, F-04, NFR-01 |
+| T-034 | M1 | F-13, F-41, F-01 |
+| T-035 | M1 | F-08, F-23, F-24, F-25, F-26, F-33 |
+| T-036 | M1 | F-35, F-38, F-39, F-41, F-43, F-01 |
+| T-037 | M1 | F-54 |
+| T-038 | M1 | F-01, F-08, F-11, F-13, F-21, F-22, F-24, F-33, F-34, NFR-19 |
+| T-039 | M1 | NFR-12, F-22, F-24 |
+| T-040 | M1 | F-43, F-30 |
+| T-041 | M1 | NFR-10 |
+| T-042 | M1 | NFR-08 |
+| T-043 | M1 | NFR-09, NFR-13 |
+| T-044 | M1 | INFRA (coverage gate, migration fixture) |
+| T-045 | M2 | F-07 |
+| T-046 | M2 | F-40 |
+| T-047 | M2 | F-41, F-61 |
+| T-048 | M2 | F-15, NFR-07 |
+| T-049 | M2 | F-15 |
+| T-050 | M2 | F-15 |
+| T-051 | M2 | F-36 |
+| T-052 | M2 | F-16 |
+| T-053 | M2 | F-17 |
+| T-054 | M2 | F-09, F-08 |
+| T-055 | M2 | F-12, F-11 |
+| T-056 | M2 | F-27 |
+| T-057 | M2 | F-28 |
+| T-058 | M2 | F-29, F-28 |
+| T-059 | M2 | F-31 |
+| T-060 | M2 | F-29 |
+| T-061 | M2 | F-18 |
+| T-062 | M2 | F-32 |
+| T-063 | M2 | F-44, F-45 |
+| T-064 | M2 | F-46, F-47 |
+| T-065 | M2 | F-48 |
+| T-066 | M2 | F-49, F-50 |
+| T-067 | M2 | F-51, F-52, F-06 |
+| T-068 | M2 | F-53 |
+| T-069 | M2 | F-58 |
+| T-070 | M2 | F-59 |
+| T-071 | M2 | F-60 |
+| T-072 | M2 | F-55, NFR-08 |
+| T-073 | M3 | NFR-01, NFR-02, NFR-04, NFR-19 |
+| T-074 | M3 | NFR-01, F-08 |
+| T-075 | M3 | NFR-02 |
+| T-076 | M3 | NFR-03 |
+| T-077 | M3 | NFR-04 |
+| T-078 | M3 | NFR-05, NFR-06 |
+| T-079 | M3 | NFR-07 |
+| T-080 | M3 | NFR-19 |
+| T-081 | M3 | NFR-18 |
+| T-082 | M3 | F-57, NFR-14 |
+| T-083 | M3 | F-56, NFR-15 |
+| T-084 | M3 | F-05 (EC-03, EC-30) |
+| T-085 | M4 | NFR-12, NFR-17 |
+| T-086 | M4 | NFR-17, NFR-16 |
+| T-087 | M4 | NFR-17 |
+| T-088 | M4 | NFR-17, F-55 |
+| T-089 | M4 | NFR-17 |
+| T-090 | M4 | NFR-16 |
+| T-091 | M5 | INFRA, F-63, F-64, F-67 |
+| T-092 | M5 | F-65, NFR-13 |
+| T-093 | M5 | F-66 |
+| T-094 | M5 | F-63 |
+| T-095 | M5 | F-67 |
+| T-096 | M5 | F-64 |
+| T-097 | M5 | F-62 |
+| T-098 | M5 | F-10, F-22, NFR-12 |
+| T-099 | M5 | F-06 |
+| T-100 | M5 | F-68 |
+
+**Check:** 100 of 100 T-IDs map to at least one F-ID, NFR-ID or INFRA. No orphan tasks.
+
+## 5. Self-check record
+
+1. **F-ID coverage:** F-01 … F-68 all present in §1, each with ≥1 T-ID. ✔
+2. **NFR coverage:** NFR-01 … NFR-19 all present in §2, each with ≥1 T-ID. ✔
+3. **No orphan tasks:** T-001 … T-100 all present in §4 with a reason. ✔
+4. **Dependency graph:**
+   - Every `Depends on` in `docs/03-tasks.md` names a strictly lower T-ID, so the order T-001 → T-100 is topological and acyclic.
+   - M0 has no prerequisites outside M0, and T-001 has none.
+   - Cross-milestone edges only point to earlier milestones.
+   - Checked order: M0 (T-001–T-008) → M1 (T-009–T-044) → M2 (T-045–T-072) → M3 (T-073–T-084) → M4 (T-085–T-090) → M5 (T-091–T-100). ✔
+5. **Swift 6 boundaries:** architecture §5. Every value crossing an actor or main-actor boundary is `Sendable`. Non-Sendable framework objects are confined to one isolation domain. No `@unchecked Sendable` is planned. ✔
+6. **Coordinator checks:**
+   - Storage ADR weighs F-65 / NFR-13 (ADR-0001). ✔
+   - CI on `macos-14` with a macOS 14 deployment target (ADR-0012). ✔
+   - M0 tasks are small and concrete. ✔
+   - Accessibility prompt rule has its own task and tests (T-039, ADR-0014). ✔
+   - Privacy tasks with named tests: T-018, T-022, T-041, T-042, T-043. ✔
+   - Each performance budget has a performance-test task: T-074–T-080. ✔
+   - Tasks are S/M/L with test-named DoDs. ✔

@@ -1,0 +1,1761 @@
+# clipAny: Task Backlog
+
+Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `docs/02-architecture.md`, `docs/adr/`.
+
+## Conventions
+
+- **IDs:** T-001…T-100 in execution order. **Every dependency points to a lower ID**, so the numeric order is a valid topological order (see §Dependency check at the end).
+- **Paths:**
+  - `Kit/` = `Packages/ClipAnyKit/`
+  - `Kit/S/<T>` = `Packages/ClipAnyKit/Sources/<T>/`
+  - `Kit/T/<T>Tests` = `Packages/ClipAnyKit/Tests/<T>Tests/`
+  - App-hosted tests live in `Tests/ClipAnyAppTests/`, `Tests/ClipAnyPerfTests/` and `Tests/ClipAnyUITests/`.
+- **Test names** use `<Suite>.test<Behaviour>` (Swift Testing `@Test func testX()`; XCTest `func testX()`). The names listed are the **minimum**. The executor may add more.
+- **Sizes:**
+  - S: up to about half a session
+  - M: one focused session
+  - L: a full long session
+  - Nothing is larger than L.
+- **Gates line**, present in every DoD: `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green.
+  - "Build + test green" means `swift test` for the package and `xcodebuild test -testPlan Unit` both pass.
+  - Once T-007 exists, that is checked by `CLIPANY_ALLOW_ANY_XCODE=1 make ci` (the same step sequence as `macos-14` CI).
+- **Status:** the `- [ ]` box on each task's first line. Tick it when every DoD box is ticked.
+- `AC n` refers to acceptance criterion n of that F-ID in requirements §3.
+
+## Milestone summary
+
+| Milestone | Tasks | Count |
+|---|---|---|
+| M0 Scaffold and CI | T-001 – T-008 | 8 |
+| M1 P0 core | T-009 – T-044 | 36 |
+| M2 P1 parity | T-045 – T-072 | 28 |
+| M3 Polish, perf, a11y, l10n | T-073 – T-084 | 12 |
+| M4 Release pipeline | T-085 – T-090 | 6 |
+| M5 P2 extras | T-091 – T-100 | 10 |
+| **Total** | | **100** |
+
+---
+
+## M0: Scaffold and CI (no prerequisites outside M0)
+
+### - [ ] T-001 · Repository skeleton and ignore rules
+- **Module:** INFRA · **Covers:** INFRA · **Depends on:** none · **Size:** S
+- **Files:** `.gitignore`, `.editorconfig`, `App/Sources/`, `App/Resources/`, `Packages/ClipAnyKit/`, `Tests/{ClipAnyAppTests,ClipAnyPerfTests,ClipAnyUITests,TestPlans}/`, `scripts/check-skeleton.sh`, `.github/workflows/`
+- **Outline:**
+  - Create the folder tree from architecture §2.1, with `.gitkeep` files where a folder is empty.
+  - `.gitignore`: `*.xcodeproj/`, `*.xcworkspace/` (except the package's), `.build/`, `.swiftpm/`, `DerivedData/`, `.tools/`, `*.xcresult`, `coverage*`, `build/`, `*.dmg`, `*.zip`.
+  - `.editorconfig`: 4 spaces, LF line endings.
+- **Definition of Done:**
+  - [ ] The tree matches architecture §2.1.
+  - [ ] `scripts/check-skeleton.sh` exits 0 and lists every required directory.
+  - [ ] `git status` after `xcodegen generate` (later) shows no `.xcodeproj`.
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green (n/a code; scripts run)
+
+### - [ ] T-002 · Local SwiftPM package `ClipAnyKit` with all module targets
+- **Module:** INFRA · **Covers:** INFRA · **Depends on:** T-001 · **Size:** M
+- **Files:** `Kit/Package.swift`, `Kit/Package.resolved`, `Kit/S/<each target>/<Target>.swift` (a placeholder `public enum <Target>Module {}`), `Kit/T/<each>Tests/<Target>SmokeTests.swift`, `Kit/Tests/ClipPerfKitTests/PerfKitSmokeTests.swift`
+- **Outline:**
+  - `swift-tools-version: 6.0`, `platforms: [.macOS(.v14)]`, `swiftLanguageModes: [.v6]`.
+  - Targets and their dependencies exactly as in the ADR-0002 table.
+  - Packages: KeyboardShortcuts `from: "2.0.0"`, Sparkle `from: "2.6.0"`, GRDB `from: "7.0.0"`, all `upToNextMajor`.
+  - One product `ClipAnyKit` with every non-test target. `ClipTestSupport` is not in the product.
+- **Definition of Done:**
+  - [ ] `swift build` and `swift test --package-path Packages/ClipAnyKit` pass on Xcode 16.x and on the host toolchain.
+  - [ ] `Package.resolved` is committed.
+  - [ ] Tests exist and pass:
+    - `ClipSharedSmokeTests.testModuleLoads`, plus one `…SmokeTests.testModuleLoads` per library target (12)
+    - `PerfKitSmokeTests.testHarnessRuns` (XCTest)
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-003 · XcodeGen `project.yml` (app, test targets, schemes, test plans)
+- **Module:** INFRA · **Covers:** INFRA, NFR-16 · **Depends on:** T-002 · **Size:** M
+- **Files:** `project.yml`, `App/Info.plist`, `App/clipAny.entitlements` (empty dict), `Tests/TestPlans/{Unit,Performance,Manual}.xctestplan`, `Tests/ClipAnyAppTests/BuildSettingsTests.swift`
+- **Outline:**
+  - `settings.base`:
+    - `APP_BUNDLE_ID: com.clipany.app`
+    - `APP_PRODUCT_NAME: clipAny`
+    - `MACOSX_DEPLOYMENT_TARGET: "14.0"`
+    - `ARCHS: arm64`
+    - `SWIFT_VERSION: "6.0"`
+    - `SWIFT_STRICT_CONCURRENCY: complete`
+    - `ENABLE_HARDENED_RUNTIME: YES`
+    - `DEVELOPMENT_TEAM: $(CLIPANY_TEAM_ID)`
+    - `CODE_SIGN_IDENTITY[config=Debug]: "-"`
+    - `CLIPANY_APPCAST_URL` and `CLIPANY_SPARKLE_PUBLIC_KEY` placeholders
+  - Target `clipAny` (application) depends on the `ClipAnyKit` local package product.
+  - `ClipAnyAppTests` (hosted, Swift Testing), `ClipAnyPerfTests` (hosted, XCTest) and `ClipAnyUITests`.
+  - Schemes `clipAny` (Unit plan) and `clipAny-Perf` (Performance plan). The Unit plan enables Main Thread Checker.
+  - `Info.plist`: `LSUIElement = YES`, `CFBundleIdentifier = $(PRODUCT_BUNDLE_IDENTIFIER)`, `LSMinimumSystemVersion = $(MACOSX_DEPLOYMENT_TARGET)`.
+- **Definition of Done:**
+  - [ ] `xcodegen generate` succeeds. `xcodebuild -list` shows both schemes.
+  - [ ] `xcodebuild build -scheme clipAny` succeeds.
+  - [ ] The bundle id and product name appear **only** as `APP_BUNDLE_ID` / `APP_PRODUCT_NAME` in `project.yml`, and nowhere else in YAML or plists.
+  - [ ] Tests: `BuildSettingsTests.testDeploymentTargetIs14AndArm64Only`, `BuildSettingsTests.testBundleIdentifierComesFromAppBundleID`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-004 · An app that launches as a menu bar agent
+- **Module:** App · **Covers:** INFRA, F-01 (AC2 baseline) · **Depends on:** T-003 · **Size:** M
+- **Files:** `App/Sources/main.swift`, `App/Sources/AppDelegate.swift`, `App/Sources/AppEnvironment.swift` (stub), `App/Resources/Assets.xcassets` (placeholder template glyph), `Tests/ClipAnyAppTests/{AppLaunchTests,InfoPlistTests}.swift`, `Tests/ClipAnyUITests/LaunchUITests.swift`
+- **Outline:**
+  - `main.swift` per ADR-0009 (`MainActor.assumeIsolated`, `.accessory` policy).
+  - `AppDelegate` creates an `NSStatusItem` with a template image and a menu containing "Quit clipAny". This temporary status item is replaced by `ClipMenuBar` in T-034.
+  - No Dock icon.
+- **Definition of Done:**
+  - [ ] Launching shows exactly one status item and no Dock icon (F-01 AC2 baseline).
+  - [ ] Quit from the menu terminates the app.
+  - [ ] Tests:
+    - `AppLaunchTests.testActivationPolicyIsAccessory`
+    - `InfoPlistTests.testLSUIElementIsTrue`
+    - `LaunchUITests.testAppLaunchesWithoutDockIconAndOneStatusItem`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-005 · SwiftLint and SwiftFormat configs with project custom rules
+- **Module:** INFRA · **Covers:** INFRA (enables NFR-08, NFR-12, NFR-15 guards) · **Depends on:** T-001 · **Size:** S
+- **Files:** `.swiftlint.yml`, `.swiftformat`, `scripts/lint.sh`, `scripts/lint-fixtures/*.swift`, `scripts/test-lint-rules.sh`
+- **Outline:**
+  - SwiftLint opt-in rules: `force_unwrapping`, `force_try`, `force_cast`, `implicitly_unwrapped_optional`, `fatal_error_message`, `discouraged_optional_boolean`.
+  - Custom rules (regex):
+    - `no_print`: `print(`, `debugPrint(`, `NSLog(`
+    - `no_global_key_monitor`: `addGlobalMonitorForEvents`, `CGEvent.tapCreate`
+    - `ax_prompt_single_site`: `AXIsProcessTrustedWithOptions|kAXTrustedCheckOptionPrompt` outside `ClipPermissions/AccessibilityPrompter.swift`
+    - `no_network_outside_updates`: `URLSession|NWConnection|WKWebView|URLRequest` outside `ClipUpdates`
+    - `no_html_attributed_string`: `.html` document type
+    - `no_userdefaults_standard`: outside `ClipSettings` and `App/`
+  - Excluded paths: `.build`, `DerivedData`, `*.xcodeproj`, `scripts/lint-fixtures`.
+  - SwiftFormat: `--swiftversion 6.0`, indent 4, `--maxwidth 140`, consistent with SwiftLint `line_length`.
+- **Definition of Done:**
+  - [ ] `scripts/lint.sh` passes on the repository.
+  - [ ] `scripts/test-lint-rules.sh` lints each fixture and asserts that each custom rule fires once: `no_print`, `no_global_key_monitor`, `ax_prompt_single_site`, `no_network_outside_updates`, `no_html_attributed_string`, `no_userdefaults_standard`.
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-006 · Pinned tool bootstrap (including actionlint), Xcode selection with a local override, Makefile
+- **Module:** INFRA · **Covers:** INFRA · **Depends on:** T-003, T-005 · **Size:** S
+- **Files:** `scripts/bootstrap.sh`, `scripts/tool-versions.env` (versions and SHA-256 for XcodeGen, SwiftLint, SwiftFormat and **actionlint**), `scripts/select-xcode.sh`, `Makefile`
+- **Outline:**
+  - `bootstrap.sh` downloads the pinned release artefacts of **XcodeGen, SwiftLint, SwiftFormat and actionlint** into `.tools/bin` and verifies each SHA-256 against `tool-versions.env`.
+  - `select-xcode.sh`, per ADR-0012 §3:
+    - **With `CI=true`:** select the newest `/Applications/Xcode_16*.app`, or fail clearly if there is none.
+    - **Locally, with `CLIPANY_ALLOW_ANY_XCODE=1`:** accept the currently selected Xcode (the host's 27.x) and print a "not the CI toolchain" warning.
+    - The override is ignored when `CI=true`.
+    - **Locally, without the override and on a non-16 Xcode:** exit non-zero with a message explaining the override.
+    - Every run prints `xcodebuild -version` and `swift --version`.
+  - Makefile targets: `bootstrap generate lint format build test coverage perf clean`. The `ci` target is added in T-007.
+- **Definition of Done:**
+  - [ ] `make bootstrap generate lint build test` works from a clean clone (locally with `CLIPANY_ALLOW_ANY_XCODE=1`).
+  - [ ] `.tools/bin/actionlint -version` prints the version pinned in `tool-versions.env`.
+  - [ ] A tampered checksum makes `bootstrap.sh` exit non-zero (self-check: `scripts/bootstrap.sh --verify-only`).
+  - [ ] `scripts/select-xcode.sh --self-test` asserts four cases with a stubbed `xcodebuild -version`:
+    - (a) `CI=true` and only Xcode 27 present → exit ≠ 0;
+    - (b) `CI=true` with `CLIPANY_ALLOW_ANY_XCODE=1` and only Xcode 27 → exit ≠ 0, because the override is ignored in CI;
+    - (c) local, Xcode 27, no override → exit ≠ 0, and the message names `CLIPANY_ALLOW_ANY_XCODE`;
+    - (d) local, Xcode 27, `CLIPANY_ALLOW_ANY_XCODE=1` → exit 0 with a warning.
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-007 · CI workflow on `macos-14` with one shared step script, local `make ci`, and the module-dependency check
+- **Module:** INFRA · **Covers:** INFRA, NFR-16 · **Depends on:** T-004, T-006 · **Size:** M
+- **Files:** `.github/workflows/ci.yml`, `scripts/ci-local.sh`, `Makefile` (`ci` target), `scripts/check-module-deps.sh`, `scripts/allowed-module-deps.json`
+- **Outline:**
+  - `scripts/ci-local.sh` is the single source of the step sequence (architecture §12.2, ADR-0012 §7):
+    1. `select-xcode`
+    2. `bootstrap`
+    3. `generate`
+    4. `lint`
+    5. `format-lint`
+    6. `build`
+    7. `test-unit`
+    8. `coverage`
+    9. `module-deps`
+  - Options:
+    - `--step <name>` runs one step;
+    - no arguments runs all steps in order and stops at the first failure with a non-zero exit;
+    - `--list-steps` prints the order;
+    - `--check-parity` compares the order with `ci.yml`;
+    - `--self-test` runs the seeded-violation check (see DoD).
+  - Step `build`: `swift build` and `xcodebuild build`, with warnings-as-errors when `CI=true`.
+  - Step `test-unit`: `swift test --enable-code-coverage` and `xcodebuild test -scheme clipAny -testPlan Unit -resultBundlePath TestResults.xcresult`.
+  - Step `coverage`: exports `coverage.lcov` with `xcrun llvm-cov export`. T-008 adds the summary and gate to this same step.
+  - Step `module-deps`: `check-module-deps.sh` compares `swift package describe --type json` with `allowed-module-deps.json`.
+  - `ci.yml`:
+    - Jobs `lint` → `build-test`. Every `run:` is `scripts/ci-local.sh --step <name>`, in the same order.
+    - Caches for SPM and `.tools`, with `CI=true`.
+    - Uploads the `.xcresult` and `coverage.lcov`.
+    - `concurrency` cancels superseded runs.
+  - `make ci` runs `scripts/ci-local.sh`.
+- **Definition of Done (all checks run locally; no GitHub remote needed):**
+  - [ ] `.tools/bin/actionlint .github/workflows/ci.yml` exits 0.
+  - [ ] `scripts/ci-local.sh --check-parity` exits 0. The `--step` names in `ci.yml`, in order, equal `scripts/ci-local.sh --list-steps`.
+  - [ ] `CLIPANY_ALLOW_ANY_XCODE=1 make ci` exits 0 on the host and prints all nine step names in order.
+  - [ ] `scripts/ci-local.sh --self-test` copies the repository to a temporary directory and seeds a lint violation (`print("x")` in a `Kit/Sources` file). It asserts that `ci-local.sh` exits non-zero at the `lint` step, then deletes the copy.
+  - [ ] `scripts/check-module-deps.sh --self-test` adds a forbidden edge (`ClipPopupUI → ClipHistory`) to a temp copy of the JSON and exits non-zero.
+  - [ ] "CI green on the first push to a GitHub remote, and red on a throwaway PR with a lint violation" is recorded as a manual item for the T-089 release checklist.
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-008 · Coverage report and gate script (report-only in M0)
+- **Module:** INFRA · **Covers:** INFRA · **Depends on:** T-007 · **Size:** S
+- **Files:** `scripts/coverage-gate.sh`, `.github/workflows/ci.yml` (step)
+- **Outline:**
+  - Run `xcrun llvm-cov export -format=lcov` and `llvm-cov report` on `.build/debug/codecov/default.profdata`.
+  - Aggregate line coverage per target directory and write `coverage-summary.txt`.
+  - `COVERAGE_ENFORCE=0|1` with a threshold of 80 for `ClipMonitor`, `ClipHistory`, `ClipSearch` and `ClipPaster`.
+- **Definition of Done:**
+  - [ ] CI uploads `coverage.lcov` and `coverage-summary.txt`.
+  - [ ] `scripts/coverage-gate.sh --self-test` exits non-zero on a fixture summary showing 79% with `COVERAGE_ENFORCE=1`.
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+---
+
+## M1: P0 core
+
+### - [ ] T-009 · Shared foundations: AppConfig, AppPaths, Log, test clock and temp directory
+- **Module:** Shared · **Covers:** INFRA, NFR-09 · **Depends on:** T-002 · **Size:** M
+- **Files:** `Kit/S/ClipShared/{AppConfig,AppPaths,Log}.swift`, `Kit/S/ClipTestSupport/{ManualClock,TempDataDirectory}.swift`, `Kit/T/ClipSharedTests/{AppConfigTests,AppConfigConsistencyTests,AppPathsTests,LogTests}.swift`, `Kit/T/ClipSharedTests/ManualClockTests.swift`
+- **Outline:**
+  - Signatures per architecture §3.1.
+  - `AppPaths.production` creates `~/Library/Application Support/<productName>/` with mode 0700 and sets `isExcludedFromBackup`.
+  - In DEBUG only, `CLIPANY_DATA_DIR` overrides the path.
+  - `ManualClock` implements `Clock` with `advance(by:)`.
+- **Definition of Done:**
+  - [ ] `AppConfig.fallback` is the only Swift literal of `com.clipany.app` and `clipAny` (grep check inside the test).
+  - [ ] Tests:
+    - `AppConfigTests.testFallbackValues`
+    - `AppConfigConsistencyTests.testFallbackMatchesProjectYML`
+    - `AppPathsTests.testProductionPathIsApplicationSupportClipAny`
+    - `AppPathsTests.testCreatesDirectoryWith0700`
+    - `AppPathsTests.testDataDirOverrideIgnoredInRelease`
+    - `LogTests.testSubsystemIsBundleIdentifier`
+    - `ManualClockTests.testSleepResumesOnAdvance`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-010 · Shared domain model and boundary protocols
+- **Module:** Shared · **Covers:** INFRA (supports F-01…F-68), F-03 (plain-text derivation), EC-04, EC-18 · **Depends on:** T-009 · **Size:** M
+- **Files:** `Kit/S/ClipShared/{Models,Protocols,PinKey,TitleSanitizer,HexColor,ClipContent+Derived}.swift`, `Kit/T/ClipSharedTests/{PinKeyTests,ClipContentTests,TitleSanitizerTests,HexColorTests}.swift`
+- **Outline:**
+  - Every type and protocol in architecture §3.1, all `Sendable`.
+  - `TitleSanitizer`: first line, U+FFFC removed, at most 1,000 characters.
+  - `ClipContent.plainText` derives text from `.string`, otherwise from RTF (`NSAttributedString(rtf:)`), otherwise from HTML by stripping tags (no network, EC-04).
+- **Definition of Done:**
+  - [ ] Compiles with strict concurrency and no `@unchecked Sendable`.
+  - [ ] Tests:
+    - `PinKeyTests.testDisallowsAVWZAndDigits`
+    - `PinKeyTests.testAllowsDocumentedSymbols`
+    - `ClipContentTests.testPlainTextDerivedFromRTF`
+    - `ClipContentTests.testPlainTextFromHTMLWithoutNetwork`
+    - `ClipContentTests.testFileURLsParsedInOrder`
+    - `TitleSanitizerTests.testFirstLineOnly`
+    - `TitleSanitizerTests.testHundredObjectReplacementCharactersStripped` (EC-18)
+    - `HexColorTests.testParsesHashRRGGBB`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-011 · `SettingsStore` with every §5 key, defaults, clamping and a `CaptureRules` stream
+- **Module:** Settings · **Covers:** F-35 (AC3), F-01 (interval), F-39 (AC2 rule), NFR-10 (reset support) · **Depends on:** T-010 · **Size:** M
+- **Files:** `Kit/S/ClipSettings/{SettingsStore,SettingsKey,SettingsDefaults,CaptureRules,SettingEnums}.swift`, `Kit/T/ClipSettingsTests/{SettingsDefaultsTests,SettingsClampingTests,SettingsStoreTests}.swift`
+- **Outline:**
+  - Per ADR-0013 and architecture §3.2.
+  - Defaults exactly as requirements §5 (ASSUMPTION values included).
+  - `CaptureRules.alwaysIgnoredTypes` is a constant that is unioned in and can't be removed.
+- **Definition of Done:**
+  - [ ] Every §5 row has a key and a default.
+  - [ ] F-35 AC3: 0 is stored as 1, and 10,000 as 9,999.
+  - [ ] Tests:
+    - `SettingsDefaultsTests.testEveryKeyHasDocumentedDefault`
+    - `SettingsClampingTests.testHistorySizeClampsZeroToOne`
+    - `SettingsClampingTests.testHistorySizeClampsTenThousandTo9999`
+    - `SettingsClampingTests.testCheckIntervalClampedTo100Through2000`
+    - `SettingsClampingTests.testAllRangedSettingsClamp`
+    - `SettingsStoreTests.testCaptureRulesAlwaysContainPrivacyMarkers`
+    - `SettingsStoreTests.testCaptureRulesStreamEmitsOnChange`
+    - `SettingsStoreTests.testResetToDefaults`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-012 · HistoryStore database setup: GRDB pool, WAL, `secure_delete`, file modes, migrator v1
+- **Module:** HistoryStore · **Covers:** NFR-13, NFR-09, NFR-18, F-65 (mechanism) · **Depends on:** T-010 · **Size:** M
+- **Files:** `Kit/S/ClipHistory/{DatabaseFactory,Migrations,ItemRecord,RepresentationRecord,HistoryStore}.swift`, `Kit/T/ClipHistoryTests/{DatabaseSetupTests,FilePermissionTests}.swift`
+- **Outline:**
+  - Per ADR-0001 and architecture §4.1.
+  - `prepareDatabase` sets `secure_delete=ON` and `foreign_keys=ON`.
+  - `openOnDisk` creates `history.sqlite` and applies `chmod 0600` to the db, `-wal` and `-shm`.
+  - `inMemory()` for tests.
+  - Refuses migration identifiers it doesn't know (a downgrade).
+- **Definition of Done:**
+  - [ ] Tests:
+    - `DatabaseSetupTests.testSecureDeleteIsOnForEveryConnection` (reader and writer)
+    - `DatabaseSetupTests.testForeignKeysOn`
+    - `DatabaseSetupTests.testJournalModeIsWAL`
+    - `DatabaseSetupTests.testMigratorAppliesV1Schema`
+    - `DatabaseSetupTests.testRefusesFutureMigration`
+    - `DatabaseSetupTests.testDataDirectoryExcludedFromBackup`
+    - `FilePermissionTests.testDatabaseFilesAre0600AndDirectory0700`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-013 · Record, de-duplicate and evict, in one transaction
+- **Module:** HistoryStore · **Covers:** F-37, F-35 (AC1), F-30 (AC2), F-36 (AC2 store side), EC-11, EC-12, EC-25, EC-28, NFR-18 · **Depends on:** T-012 · **Size:** L
+- **Files:** `Kit/S/ClipHistory/{HistoryStore+Record,Eviction}.swift`, `Kit/T/ClipHistoryTests/HistoryStoreRecordTests.swift`
+- **Outline:**
+  - `record(_:policy:)` upserts on `contentHash`: insert, or `copyCount+1` and `lastCopiedAt` plus a richer-set replacement (architecture §4.3). It then evicts per §4.4, all inside one `write {}`.
+  - `touch` updates `lastCopiedAt` only (I-02).
+  - `applyRetention` handles a lowered limit.
+- **Definition of Done:**
+  - [ ] F-37 AC1, F-35 AC1, F-30 AC2, F-36 AC2 (store), EC-28 and I-03 hold.
+  - [ ] Tests:
+    - `HistoryStoreRecordTests.testInsertsNewText`
+    - `HistoryStoreRecordTests.testDeduplicatesIdenticalText`
+    - `HistoryStoreRecordTests.testMergeIncrementsCopyCountAndMovesToTop`
+    - `HistoryStoreRecordTests.testMergeKeepsRicherRepresentationSet`
+    - `HistoryStoreRecordTests.testEvictsOldestWhenOverLimit`
+    - `HistoryStoreRecordTests.testPinsNeverEvicted`
+    - `HistoryStoreRecordTests.testSizeOneWithFivePinsTwentyCopiesNoCrash`
+    - `HistoryStoreRecordTests.testEvictionFollowsActiveSort`
+    - `HistoryStoreRecordTests.testNewItemNeverEvicted`
+    - `HistoryStoreRecordTests.testApplyRetentionLowersTo50`
+    - `HistoryStoreRecordTests.testRecordIsAtomicOnInjectedFailure`
+    - `HistoryStoreRecordTests.testTouchUpdatesLastCopiedOnly`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-014 · BlobStore, lazy content loading and thumbnail storage
+- **Module:** HistoryStore · **Covers:** F-03 (lazy), F-04, F-05, EC-01, EC-02, NFR-09 · **Depends on:** T-013 · **Size:** M
+- **Files:** `Kit/S/ClipHistory/{BlobStore,HistoryStore+Content}.swift`, `Kit/T/ClipHistoryTests/{BlobStoreTests,HistoryStoreContentTests}.swift`
+- **Outline:**
+  - Per ADR-0010: a 256 KB threshold, a temp → fsync → rename write path, `content(for:)` loading inline data or blobs, and summaries that never select blob columns.
+  - `sweepOrphans` runs at open.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `BlobStoreTests.testWritesFile0600`
+    - `BlobStoreTests.testScrubZeroFillsThenUnlinks`
+    - `BlobStoreTests.testSweepOrphansRemovesUnreferencedAndTmp`
+    - `HistoryStoreContentTests.testLargeRepresentationStoredAsBlob`
+    - `HistoryStoreContentTests.testSmallRepresentationInline`
+    - `HistoryStoreContentTests.testContentLoadsLazilyNotInSummaries`
+    - `HistoryStoreContentTests.testFailedTransactionScrubsWrittenBlob`
+    - `HistoryStoreContentTests.testMultiFileRepresentationsKeepItemIndex`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-015 · Delete, clear and scrub (secure deletion core)
+- **Module:** HistoryStore · **Covers:** F-25 (AC1 disk), F-30 (AC1), F-43 (store side), F-65 (AC1 for delete, evict and clear), NFR-13, EC-24 · **Depends on:** T-014 · **Size:** M
+- **Files:** `Kit/S/ClipHistory/{HistoryStore+Delete,CheckpointScheduler}.swift`, `Kit/T/ClipHistoryTests/{HistoryStoreDeleteTests,SecureDeletionTests}.swift`
+- **Outline:**
+  - `delete`, `clear(.unpinned|.all)` and `forget` share one path: collect the `blobName`s, delete the rows (cascade), commit, scrub the blobs, then schedule `wal_checkpoint(TRUNCATE)` with a 1 s debounce through the injected `Clock`.
+  - `close()` checkpoints immediately.
+- **Definition of Done:**
+  - [ ] F-65 AC1 holds for delete, eviction and clear: after `close()`, a byte search of every file in the temp data dir finds no "ZZ-SECRET-123".
+  - [ ] Tests:
+    - `HistoryStoreDeleteTests.testDeleteRemovesItemAndRepresentations`
+    - `HistoryStoreDeleteTests.testClearUnpinnedKeepsPins`
+    - `HistoryStoreDeleteTests.testClearAllRemovesEverything`
+    - `SecureDeletionTests.testDeletedStringNotFoundInAnyFile`
+    - `SecureDeletionTests.testEvictedStringNotFoundInAnyFile`
+    - `SecureDeletionTests.testClearedStringNotFoundInAnyFile`
+    - `SecureDeletionTests.testWALTruncatedAfterDelete`
+    - `SecureDeletionTests.testDeletedBlobBytesNotFound`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-016 · Summary observation stream, search documents, and pin/unpin
+- **Module:** HistoryStore · **Covers:** F-26, F-27 (Top default), F-14 (docs), NFR-06 (cap) · **Depends on:** T-013 · **Size:** M
+- **Files:** `Kit/S/ClipHistory/{HistoryStore+Observation,HistoryStore+Pins,HistoryStore+Search}.swift`, `Kit/T/ClipHistoryTests/{HistoryStoreObservationTests,HistoryStorePinTests}.swift`
+- **Outline:**
+  - `summaryChanges(sort:)` wraps a `ValueObservation` into an `AsyncThrowingStream`.
+  - `setPinned` assigns `pinOrder = max + 1`. Pin keys come in T-057; v1 passes `nil`.
+  - `searchDocuments()` caps text at 100,000 characters.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `HistoryStoreObservationTests.testSummaryChangesEmitsOnRecord`
+    - `HistoryStoreObservationTests.testSummariesExcludeBlobColumns`
+    - `HistoryStorePinTests.testPinMovesToPinnedGroup` (F-26 AC1)
+    - `HistoryStorePinTests.testUnpinReturnsToList` (F-26 AC2)
+    - `HistoryStorePinTests.testPinsOrderedByPinOrder`
+    - `HistoryStorePinTests.testSearchDocumentsCapTextAt100k`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-017 · `PasteboardService` actor, `SystemPasteboard` adapter and `FakePasteboard`
+- **Module:** ClipboardMonitor · **Covers:** F-01, F-23 (AC2 write mode), NFR-05, EC-25, EC-32 · **Depends on:** T-010 · **Size:** M
+- **Files:** `Kit/S/ClipMonitor/{RawPasteboard,SystemPasteboard,PasteboardService,SnapshotResult}.swift`, `Kit/S/ClipTestSupport/FakePasteboard.swift`, `Kit/T/ClipMonitorTests/{PasteboardServiceTests,SystemPasteboardTests}.swift`
+- **Outline:**
+  - Per ADR-0011.
+  - The adapter is created inside the actor from a `@Sendable` factory.
+  - Each snapshot reads everything in one pass, retries once on a `changeCount` move and gives up after two.
+  - A ring of self-written change counts.
+  - `FakePasteboard` counts data reads and can schedule a change mid-read.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `PasteboardServiceTests.testSnapshotReadsAllTypesOfAllItems`
+    - `PasteboardServiceTests.testRetriesOnceWhenChangeCountMovesMidRead` (EC-32)
+    - `PasteboardServiceTests.testGivesUpAfterTwoUnstableReads` (EC-32)
+    - `PasteboardServiceTests.testWriteRecordsSelfChangeCount` (EC-25)
+    - `PasteboardServiceTests.testPlainTextWriteKeepsFileURLs` (F-23 AC2)
+    - `PasteboardServiceTests.testClearContents`
+    - `SystemPasteboardTests.testRoundTripOnPrivatePasteboard` (uses `NSPasteboard(name:)` with a unique name)
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-018 · Privacy marker filter: concealed, transient and auto-generated, skipped before any data read
+- **Module:** ClipboardMonitor · **Covers:** NFR-11, F-39 (AC1, AC2), EC-05, EC-06, EC-07 · **Depends on:** T-017 · **Size:** S
+- **Files:** `Kit/S/ClipMonitor/PasteboardService+Privacy.swift`, `Kit/S/ClipMonitor/CaptureFilter.swift` (marker stage), `Kit/T/ClipMonitorTests/PrivacyMarkerTests.swift`
+- **Outline:**
+  - `snapshot` reads `types` for every item first. If any item carries one of `CaptureRules.alwaysIgnoredTypes`, it returns `.skippedPrivate(marker)` with **zero** `data(…)` calls.
+  - No content is held in memory and nothing is logged beyond the marker name.
+- **Definition of Done:**
+  - [ ] NFR-11 holds at the read layer.
+  - [ ] Tests:
+    - `PrivacyMarkerTests.testConcealedTypeSkippedBeforeAnyDataRead` (asserts `FakePasteboard.dataReadCount == 0`)
+    - `PrivacyMarkerTests.testTransientTypeSkipped`
+    - `PrivacyMarkerTests.testAutoGeneratedTypeSkipped`
+    - `PrivacyMarkerTests.testMarkerOnSecondPasteboardItemStillSkips`
+    - `PrivacyMarkerTests.testMarkersNotRemovableFromRules`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-019 · Capture rules P0: ignore by app, ignore by type, empty text, pause; source-app tracking
+- **Module:** ClipboardMonitor · **Covers:** F-38, F-39 (AC3), F-02 (AC2), F-41 (AC1 rule), F-32 (AC1, AC3 recording), EC-17 · **Depends on:** T-018, T-011 · **Size:** M
+- **Files:** `Kit/S/ClipMonitor/{CaptureFilter,FrontmostAppTracker,RuntimeCaptureState}.swift`, `Kit/T/ClipMonitorTests/{CaptureFilterTests,SourceAppTests}.swift`
+- **Outline:**
+  - `CaptureFilter.evaluate` runs the stages in order: markers → app filter (ignore listed / only listed) → custom types → content-type filter (stub, completed in T-045) → paused or ignore-next → empty or whitespace text.
+  - `FrontmostAppTracker` is `@MainActor` and publishes through `OSAllocatedUnfairLock`.
+  - `org.nspasteboard.source` overrides the frontmost app.
+- **Definition of Done:**
+  - [ ] F-38 AC1 and AC3, F-39 AC3, F-02 AC2, F-41 AC1 (filter) and F-32 AC1 and AC3 hold.
+  - [ ] Tests:
+    - `CaptureFilterTests.testIgnoredAppNotRecorded`
+    - `CaptureFilterTests.testOtherAppStillRecorded`
+    - `CaptureFilterTests.testOnlyListedAppsMode`
+    - `CaptureFilterTests.testIgnoredCustomTypeSkipped`
+    - `CaptureFilterTests.testEmptyAndWhitespaceTextIgnored`
+    - `CaptureFilterTests.testPausedSkipsAll`
+    - `SourceAppTests.testFrontmostAppRecorded`
+    - `SourceAppTests.testNSPasteboardSourceOverridesFrontmost`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-020 · `ClipBuilder`: text, RTF, HTML, image, file and colour-hex → `NewClip`
+- **Module:** ClipboardMonitor · **Covers:** F-02 (AC1), F-03, F-04, F-05 (AC1), F-37 (AC2 hash), F-06 (hex detection), NFR-06, EC-12, EC-18 · **Depends on:** T-010 · **Size:** L
+- **Files:** `Kit/S/ClipMonitor/{ClipBuilder,ContentHasher,Thumbnailer,KindClassifier}.swift`, `Kit/T/ClipMonitorTests/ClipBuilderTests.swift`, `Kit/T/ClipMonitorTests/Fixtures/{bold.rtf,page.html,shot.png,photo.heic}`
+- **Outline:**
+  - Classify the kind (file > image > richText > text > colour).
+  - Title via `TitleSanitizer`. Files use the first name plus " +N".
+  - `searchText` is a prefix of at most 100,000 characters.
+  - SHA-256 hash per architecture §4.3.
+  - Thumbnail via `CGImageSourceCreateThumbnailAtIndex` (max 400 px) and pixel size via ImageIO.
+  - `colorHex` for text matching `^#?[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$`.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `ClipBuilderTests.testPlainTextItem` (F-02 AC1)
+    - `ClipBuilderTests.testRTFKeepsRTFAndPlain` (F-03 AC1)
+    - `ClipBuilderTests.testHTMLTitleFromPlainText` (F-03 AC2)
+    - `ClipBuilderTests.testPureRTFDerivesPlainTitle`
+    - `ClipBuilderTests.testImageItemHasThumbnailAndPixelSize` (F-04 AC1)
+    - `ClipBuilderTests.testHEICImageKeepsOriginalBytes` (F-04 AC2)
+    - `ClipBuilderTests.testThreeFilesOneItemTitlePlusTwo` (F-05 AC1)
+    - `ClipBuilderTests.testSafariURLAndTextProduceOneHash` (F-37 AC2)
+    - `ClipBuilderTests.testSearchTextCappedAt100kChars` (NFR-06)
+    - `ClipBuilderTests.testHundredObjectReplacementCharsDoNotHang` (EC-18)
+    - `ClipBuilderTests.testHexTextSetsColorHex`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-021 · `ClipboardMonitor` polling loop and the capture pipeline into the store
+- **Module:** ClipboardMonitor · **Covers:** F-01 (AC1, AC3), NFR-05, NFR-03 (design), EC-13, EC-25 · **Depends on:** T-017, T-019, T-020, T-013 · **Size:** M
+- **Files:** `Kit/S/ClipMonitor/{ClipboardMonitor,MonitorEvent}.swift`, `Kit/T/ClipMonitorTests/{ClipboardMonitorTests,CaptureIntegrationTests}.swift`
+- **Outline:**
+  - Per ADR-0011: the `clock.sleep(for:tolerance:)` loop, `tick()`, self-write → `touch`, pause/resume plus an immediate tick, and `update(rules:)` restarting on an interval change.
+  - Events go out through an `AsyncStream`.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `ClipboardMonitorTests.testRecordsNewCopyAfterOneInterval` (F-01 AC1)
+    - `ClipboardMonitorTests.testTwoCopies300msApartAt200msInterval` (F-01 AC3)
+    - `ClipboardMonitorTests.testNoReadWhenChangeCountUnchanged`
+    - `ClipboardMonitorTests.testSelfWriteTouchesInsteadOfRecording` (EC-25)
+    - `ClipboardMonitorTests.testPauseOnSleepResumeChecksImmediately` (EC-13)
+    - `ClipboardMonitorTests.testIntervalChangeRestartsLoop`
+    - `ClipboardMonitorTests.testPollingNeverRunsOnMainThread` (NFR-05)
+    - `CaptureIntegrationTests.testCopyToOnDiskStoreEndToEnd`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-022 · Privacy end-to-end: marked copies never touch disk
+- **Module:** ClipboardMonitor + HistoryStore · **Covers:** NFR-11, F-39 (AC1), EC-05, EC-06, EC-07 · **Depends on:** T-021, T-015 · **Size:** S
+- **Files:** `Kit/T/ClipMonitorTests/PrivacyOnDiskTests.swift`
+- **Outline:**
+  - Integration on a temp on-disk store with the real monitor and `FakePasteboard`:
+    1. Copy a unique payload with each marker.
+    2. Close the store.
+    3. Byte-search every file in the data dir, including `-wal` and `blobs/`.
+  - Also check that no `MonitorEvent` carries content.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `PrivacyOnDiskTests.testConcealedPayloadNeverWrittenToDisk`
+    - `PrivacyOnDiskTests.testTransientPayloadNeverWrittenToDisk`
+    - `PrivacyOnDiskTests.testAutoGeneratedPayloadNeverWrittenToDisk`
+    - `PrivacyOnDiskTests.testTransientThenFinalCopyCreatesOneItem` (EC-06)
+    - `PrivacyOnDiskTests.testSkippedEventCarriesNoContent`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-023 · Forget cleared secrets
+- **Module:** ClipboardMonitor · **Covers:** F-42, EC-08 · **Depends on:** T-021 · **Size:** S
+- **Files:** `Kit/S/ClipMonitor/ClipboardMonitor+Forget.swift`, `Kit/T/ClipMonitorTests/ForgetClearedSecretTests.swift`
+- **Outline:**
+  - Per I-10: if `changeCount` advanced, the types are empty, the change isn't a self-write, and the last recorded item came from the immediately preceding external `changeCount`, then `forget(id)` (a scrubbing delete) and emit `.forgotten`.
+- **Definition of Done:**
+  - [ ] F-42 AC1 holds within 1 s with the default interval (ManualClock).
+  - [ ] Tests:
+    - `ForgetClearedSecretTests.testClearedPasteboardRemovesLastRecordedItemWithin1s`
+    - `ForgetClearedSecretTests.testClearAfterAnotherCopyDoesNotRemoveOlderItem`
+    - `ForgetClearedSecretTests.testOwnClearDoesNotForget`
+    - `ForgetClearedSecretTests.testForgottenItemIsScrubbed`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-024 · Search core: `SearchEngine`, `SearchIndex` actor and the Exact engine with highlights
+- **Module:** Search · **Covers:** F-14, F-15 (AC1), NFR-06, NFR-02 (design) · **Depends on:** T-010 · **Size:** M
+- **Files:** `Kit/S/ClipSearch/{SearchEngine,SearchHit,SearchIndex,ExactSearchEngine,HighlightRanges}.swift`, `Kit/T/ClipSearchTests/{ExactSearchEngineTests,SearchIndexTests}.swift`
+- **Outline:**
+  - Per ADR-0005.
+  - UTF-16 highlight ranges into the title.
+  - Cancellation checks every 64 docs.
+  - Incremental narrowing.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `ExactSearchEngineTests.testCaseInsensitiveSubstring` (F-14 AC1)
+    - `ExactSearchEngineTests.testMatchDeepInLongText` (F-14 AC2)
+    - `ExactSearchEngineTests.testExactDoesNotFuzzyMatch` (F-15 AC1)
+    - `ExactSearchEngineTests.testHighlightsAllOccurrencesInTitle`
+    - `ExactSearchEngineTests.testMatchesOCRText`
+    - `SearchIndexTests.testEmptyQueryReturnsAll` (F-14 AC3)
+    - `SearchIndexTests.testIndexesFirst100kCharacters` (NFR-06)
+    - `SearchIndexTests.testUpsertAndRemove`
+    - `SearchIndexTests.testNewKeystrokeCancelsPrevious`
+    - `SearchIndexTests.testIncrementalNarrowing`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-025 · Permissions: a non-prompting trust check and the single prompt site
+- **Module:** Permissions · **Covers:** NFR-12 · **Depends on:** T-010 · **Size:** S
+- **Files:** `Kit/S/ClipPermissions/{AccessibilityPermission,AccessibilityPrompter,NotificationPermission}.swift`, `Kit/S/ClipTestSupport/SpyAccessibilityPermission.swift`, `Kit/T/ClipPermissionsTests/{AccessibilityPermissionTests,AccessibilityPrompterTests}.swift`
+- **Outline:**
+  - Per ADR-0014.
+  - The AX C functions are injected as closures (`isTrustedFn`, `promptFn`) so tests can verify which is called.
+  - `trustChanges(pollEvery:timeout:)` uses the injected `Clock`.
+- **Definition of Done:**
+  - [ ] Lint `ax_prompt_single_site` passes. The only call site is `AccessibilityPrompter.swift`.
+  - [ ] Tests:
+    - `AccessibilityPermissionTests.testIsTrustedNeverPrompts`
+    - `AccessibilityPrompterTests.testPromptPassesPromptOptionTrue`
+    - `AccessibilityPermissionTests.testTrustChangesStreamEmitsOnFlip`
+    - `AccessibilityPermissionTests.testTrustPollingStopsAtTimeout`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-026 · Paster: copy, paste and plain paste, with a layout-aware ⌘V
+- **Module:** Paster · **Covers:** F-21, F-22 (AC1, AC2 copy part), F-23 (AC1, AC2), F-03 (AC1 paste), F-05 (AC2), EC-22 · **Depends on:** T-017, T-025 · **Size:** L
+- **Files:** `Kit/S/ClipPaster/{Paster,KeyEventPoster,KeyCodeResolver,PasteOutcome}.swift`, `Kit/S/ClipTestSupport/{FakeKeyEventPoster,FakeKeyCodeResolver}.swift`, `Kit/T/ClipPasterTests/{PasterTests,KeyCodeResolverTests}.swift`
+- **Outline:**
+  - Per architecture §3.7.
+  - Trust is checked **before** creating any CGEvent.
+  - The flags are exactly `.maskCommand`.
+  - `KeyCodeResolver` uses `UCKeyTranslate` over the current layout with the ⌘ modifier to find the key that types "v" (EC-22). The layout data is injectable for tests.
+  - The post delay is cancellable.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `PasterTests.testCopyWritesPasteboardOnly` (F-21)
+    - `PasterTests.testPasteWhenTrustedPostsCommandV` (F-22 AC1)
+    - `PasterTests.testPasteWhenUntrustedCopiesAndReturnsNeedsAccessibility` (F-22 AC2)
+    - `PasterTests.testUntrustedCreatesNoEvent`
+    - `PasterTests.testPastePlainWritesOnlyPlainText` (F-23 AC1)
+    - `PasterTests.testPastePlainKeepsFileURLs` (F-23 AC2)
+    - `PasterTests.testFlagsAreExactlyCommand`
+    - `PasterTests.testPostDelayCancellable`
+    - `KeyCodeResolverTests.testQWERTYReturnsANSIV`
+    - `KeyCodeResolverTests.testDvorakQwertyCommandUsesQwertyV` (EC-22)
+    - `KeyCodeResolverTests.testAZERTYFindsV`
+  - [ ] Coverage of `ClipPaster` is ≥80%.
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-027 · Hotkeys: global popup hotkey service
+- **Module:** Hotkeys · **Covers:** F-08 (AC1–AC3), F-10 (AC2 default) · **Depends on:** T-011 · **Size:** M
+- **Files:** `Kit/S/ClipHotkeys/{ShortcutNames,HotkeyService,HotkeyEvent}.swift`, `Kit/T/ClipHotkeysTests/HotkeyServiceTests.swift`
+- **Outline:**
+  - Per ADR-0007.
+  - `KeyboardShortcuts.Name.togglePopup` (default ⇧⌘C), `pastePrevious` (nil), `deleteItem` (⌥⌫), `pinItem` (⌥P), `togglePreview` (⌃Space).
+  - Only the global names get handlers.
+  - Events are bridged to an `AsyncStream`.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `HotkeyServiceTests.testDefaultTogglePopupIsShiftCommandC` (F-08)
+    - `HotkeyServiceTests.testKeyDownEmitsToggleEvent`
+    - `HotkeyServiceTests.testRebindingReplacesOldShortcut` (F-08 AC3)
+    - `HotkeyServiceTests.testPastePreviousUnassignedByDefault` (F-10 AC2)
+    - `HotkeyServiceTests.testLocalNamesNotRegisteredGlobally`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-028 · Shortcut conflict detection
+- **Module:** Hotkeys · **Covers:** F-08 (AC4), EC-16, EC-26 · **Depends on:** T-027 · **Size:** M
+- **Files:** `Kit/S/ClipHotkeys/{ShortcutConflictDetector,SymbolicHotkeyNames}.swift`, `Kit/T/ClipHotkeysTests/ShortcutConflictDetectorTests.swift`
+- **Outline:**
+  - Per ADR-0007 §5. The `CopySymbolicHotKeys` source is injectable.
+  - A localized map of known symbolic IDs.
+  - Detection of registration failures.
+  - The ⌥-only character warning.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `ShortcutConflictDetectorTests.testDetectsSpotlightConflictByName` (F-08 AC4)
+    - `ShortcutConflictDetectorTests.testUnknownSymbolicIDUsesGenericName`
+    - `ShortcutConflictDetectorTests.testRegistrationFailureReported` (EC-26)
+    - `ShortcutConflictDetectorTests.testOptionOnlyCharacterWarning` (EC-16)
+    - `ShortcutConflictDetectorTests.testNoConflictForUnusedShortcut`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-029 · `LocalShortcutMatcher` (popup keys) and `ActionResolver` (role swap)
+- **Module:** Hotkeys + Shared · **Covers:** F-19, F-20 (AC1, AC2), F-23 (AC3), F-24 (AC1, AC2), F-25 (AC2), F-26, F-33, F-34, F-43 (chords), EC-21, EC-23 · **Depends on:** T-027 · **Size:** M
+- **Files:** `Kit/S/ClipHotkeys/{LocalShortcutMatcher,KeyPress,PopupCommand,LocalBindings}.swift`, `Kit/S/ClipShared/ActionResolver.swift`, `Kit/T/ClipHotkeysTests/LocalShortcutMatcherTests.swift`, `Kit/T/ClipSharedTests/ActionResolverTests.swift`
+- **Outline:**
+  - A pure mapping per ADR-0007 §2.
+  - Caps Lock is stripped.
+  - Marked text bypasses ↩ and the arrows.
+  - Customisable delete, pin and preview come from `LocalBindings`.
+  - `ActionResolver` per architecture §3.1.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `LocalShortcutMatcherTests.testArrowAndEmacsNavigation` (F-19 AC3)
+    - `LocalShortcutMatcherTests.testPageUpPageDown`
+    - `LocalShortcutMatcherTests.testCommandDigitsQuickSelect` (F-20 AC1)
+    - `LocalShortcutMatcherTests.testOptionDigitPaste` (F-20 AC2)
+    - `LocalShortcutMatcherTests.testOptionShiftDigitPlain`
+    - `LocalShortcutMatcherTests.testReturnVariants`
+    - `LocalShortcutMatcherTests.testDefaultDeleteIsOptionBackspace`
+    - `LocalShortcutMatcherTests.testReboundDeleteCommandBackspace` (F-25 AC2)
+    - `LocalShortcutMatcherTests.testOptionPTogglesPin` (F-26)
+    - `LocalShortcutMatcherTests.testCommandCommaOpensSettings` (F-33)
+    - `LocalShortcutMatcherTests.testEscape` (F-34)
+    - `LocalShortcutMatcherTests.testClearChords` (F-43)
+    - `LocalShortcutMatcherTests.testCapsLockIgnored` (EC-23)
+    - `LocalShortcutMatcherTests.testMarkedTextBypassesReturnAndArrows` (EC-21)
+    - `ActionResolverTests.testDefaultRoles`
+    - `ActionResolverTests.testRoleSwapWhenAutoPasteOn` (F-24 AC1, AC2)
+    - `ActionResolverTests.testAlwaysPlainMakesPastePlain` (F-23 AC3)
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-030 · `PopupPanel`: non-activating `NSPanel`
+- **Module:** PopupUI · **Covers:** F-34 (AC1), EC-15, EC-16, EC-27 · **Depends on:** T-010 · **Size:** M
+- **Files:** `Kit/S/ClipPopupUI/{PopupPanel,PreviousAppTracker}.swift`, `Tests/ClipAnyAppTests/PopupPanelTests.swift`
+- **Outline:**
+  - Per ADR-0006: style mask, level `.popUpMenu`, collection behaviour, `canBecomeKey`, key-event funnel into an injectable handler, and a resign-key rule that ignores our own child or settings windows.
+  - Restores `previousApp` on close only if clipAny is active.
+- **Definition of Done:**
+  - [ ] Tests (app-hosted):
+    - `PopupPanelTests.testPanelIsNonActivatingAndCanBecomeKey`
+    - `PopupPanelTests.testCollectionBehaviorJoinsAllSpacesAndFullScreen` (EC-15)
+    - `PopupPanelTests.testLevelIsPopUpMenu` (EC-27)
+    - `PopupPanelTests.testDoesNotCloseWhenOwnChildPanelBecomesKey` (EC-16)
+    - `PopupPanelTests.testCloseDoesNotChangePasteboard` (F-34 AC1)
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-031 · Popup placement calculator with clamping
+- **Module:** PopupUI · **Covers:** F-11 (AC1–AC4), F-12 (AC2 clamping), F-13 (anchor), EC-14, EC-15 · **Depends on:** T-030 · **Size:** M
+- **Files:** `Kit/S/ClipPopupUI/{PopupPlacement,ScreenProvider,FrontWindowProvider}.swift`, `Kit/T/ClipPopupUITests/PopupPlacementTests.swift`
+- **Outline:**
+  - A pure `PopupPlacement.frame` per architecture §8.
+  - `FrontWindowProvider` reads `kCGWindowBounds` for the previous app's PID at layer 0, converting coordinates.
+  - Screen and mouse come from the injectable `ScreenProviding`.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `PopupPlacementTests.testCursorTopLeftWithin20pt` (F-11 AC1)
+    - `PopupPlacementTests.testMenuBarIconBelowStatusItem` (F-11 AC2, F-13 AC1)
+    - `PopupPlacementTests.testWindowCentre` (F-11 AC3)
+    - `PopupPlacementTests.testScreenCentre` (F-11 AC4)
+    - `PopupPlacementTests.testMenuBarFallsBackToCursorWhenHidden` (EC-15)
+    - `PopupPlacementTests.testClampedNearRightEdgeStaysOnDisplay1` (F-12 AC2, EC-14)
+    - `PopupPlacementTests.testDisplayAboveMain` (EC-14)
+    - `PopupPlacementTests.testCGWindowBoundsConversion`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-032 · `PopupViewModel`: list, query, selection and commands
+- **Module:** PopupUI · **Covers:** F-14, F-19, F-20 (AC1–AC3), F-21, F-25 (AC1), F-26, F-34 (AC2), EC-30 · **Depends on:** T-024, T-029 · **Size:** L
+- **Files:** `Kit/S/ClipPopupUI/{PopupViewModel,RowModel,PopupActions}.swift`, `Kit/S/ClipTestSupport/FakeHistory.swift`, `Kit/T/ClipPopupUITests/PopupViewModelTests.swift`
+- **Outline:**
+  - `@MainActor @Observable`. Consumes `summaryChanges`. The query goes to `SearchServing`, with the previous search task cancelled.
+  - Rows are grouped by pin placement.
+  - Selection is tracked by `ItemID`: wrap-around, page size from visible rows, first row preselected on open.
+  - `handle(_:)` dispatches to `HistoryEditing` or `PopupActions`.
+  - Esc behaviour per I-04.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `PopupViewModelTests.testFirstItemPreselectedOnOpen`
+    - `PopupViewModelTests.testTypingFiltersAndSelectsFirst` (F-14 AC1)
+    - `PopupViewModelTests.testClearingQueryRestoresList` (F-14 AC3)
+    - `PopupViewModelTests.testDownTwiceSelectsThird` (F-19 AC1)
+    - `PopupViewModelTests.testUpFromFirstWrapsToLast` (F-19 AC2)
+    - `PopupViewModelTests.testPageDownMovesOnePage` (F-19 AC3)
+    - `PopupViewModelTests.testQuickSelectCallsActionWithGesture` (F-20 AC1, AC2)
+    - `PopupViewModelTests.testQuickSelectOutOfRangeDoesNothing` (F-20 AC3)
+    - `PopupViewModelTests.testReturnSelectsWithPrimaryGesture` (F-21)
+    - `PopupViewModelTests.testDeleteSelectsNextItem` (F-25 AC1)
+    - `PopupViewModelTests.testTogglePinCallsEditor` (F-26)
+    - `PopupViewModelTests.testFirstEscClearsQuerySecondCloses` (F-34 AC2)
+    - `PopupViewModelTests.testLiveUpdateKeepsSelectionOnSameItem` (EC-30)
+    - `PopupViewModelTests.testNoResultsState`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-033 · Popup SwiftUI views: list, rows, search field, header and footer
+- **Module:** PopupUI · **Covers:** F-14, F-19, F-20 (AC4), F-26 (AC1 indicator), F-27 (AC1 default Top), F-04 (AC1 row), NFR-01 (lazy rendering) · **Depends on:** T-032, T-030 · **Size:** L
+- **Files:** `Kit/S/ClipPopupUI/Views/{PopupRootView,HistoryListView,HistoryRowView,SearchFieldView,HeaderView,FooterView}.swift`, `Kit/T/ClipPopupUITests/{RowModelTests,PopupLayoutTests}.swift`, `Tests/ClipAnyUITests/PopupUITests.swift`
+- **Outline:**
+  - `ScrollViewReader` + `LazyVStack` (keeps the selection visible).
+  - Rows show the title, a ⌘n hint for 1–9, a thumbnail ≤ image height, a pin glyph and key, and a separator between groups.
+  - `SearchFieldView` is an `NSViewRepresentable` wrapping `NSSearchField` and exposing `hasMarkedText`.
+  - Footer: Clear, Settings, About, Quit.
+  - Every string is in `Localizable.xcstrings`.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `RowModelTests.testShortcutHintOnlyForFirstNine` (F-20 AC4)
+    - `RowModelTests.testPinnedRowHasIndicatorAndKey` (F-26 AC1)
+    - `RowModelTests.testImageRowUsesThumbnail` (F-04 AC1)
+    - `PopupLayoutTests.testPinsTopThenSeparator` (F-27 AC1)
+    - `PopupUITests.testTypeToSearchFiltersList` (F-14 AC1)
+    - `PopupUITests.testArrowNavigationAndReturnCopies` (F-19 AC1, F-21 AC1)
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-034 · MenuBar status item: click opens the popup, ⌥-click pauses
+- **Module:** MenuBar · **Covers:** F-13, F-41 (AC1), F-01 (AC2) · **Depends on:** T-011 · **Size:** M
+- **Files:** `Kit/S/ClipMenuBar/{StatusItemController,MenuBarIconStyle,StatusItemActions}.swift`, `App/Resources/Assets.xcassets/MenuBar*` (4 template glyphs), `Kit/T/ClipMenuBarTests/StatusItemControllerTests.swift`
+- **Outline:**
+  - The button action reads `NSApp.currentEvent?.modifierFlags`: a plain click calls `statusItemPrimaryClick(anchor:)`, ⌥ calls `statusItemOptionClick`, ⌥⇧ calls `statusItemOptionShiftClick`.
+  - Right-click opens a menu with Settings and Quit.
+  - Paused state sets `button.appearsDisabled = true`.
+  - The temporary status item from T-004 is removed.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `StatusItemControllerTests.testCreatesExactlyOneStatusItem` (F-01 AC2)
+    - `StatusItemControllerTests.testPrimaryClickOpensPopupWithAnchor` (F-13 AC1)
+    - `StatusItemControllerTests.testOptionClickTogglesPauseAndDimsIcon` (F-41 AC1)
+    - `StatusItemControllerTests.testIconIsTemplate`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-035 · Settings window shell and the General tab (P0 controls)
+- **Module:** Settings (UI) · **Covers:** F-08 (AC3, AC4 UI), F-23 (setting), F-24 (toggle UI), F-25 (AC2 recorder), F-26 (recorder), F-33 · **Depends on:** T-011, T-027, T-028 · **Size:** M
+- **Files:** `Kit/S/ClipSettingsUI/{SettingsWindowController,SettingsRootView,GeneralTab,GeneralSettingsModel,ShortcutRecorderRow}.swift`, `Kit/T/ClipSettingsUITests/GeneralSettingsModelTests.swift`, `Tests/ClipAnyAppTests/SettingsWindowControllerTests.swift`, `Tests/ClipAnyUITests/SettingsUITests.swift`
+- **Outline:**
+  - Per ADR-0009: a `TabView` with General, Storage, Appearance, Pins, Ignore and Advanced (placeholders where empty).
+  - General has the popup-shortcut recorder with the conflict message, delete/pin/preview recorders, Paste automatically (the prompt flow is wired in T-039) and Always paste without formatting.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `SettingsWindowControllerTests.testShowActivatesAndFocusesWindow` (F-33 AC1)
+    - `GeneralSettingsModelTests.testAutoPasteToggleWritesSetting`
+    - `GeneralSettingsModelTests.testAlwaysPlainToggleWritesSetting`
+    - `GeneralSettingsModelTests.testConflictMessageShownForConflictingShortcut` (F-08 AC4)
+    - `SettingsUITests.testGeneralTabShowsShortcutRecorders`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-036 · Settings: Storage, Ignore and Advanced tabs (P0 controls)
+- **Module:** Settings (UI) · **Covers:** F-35 (AC2, AC3 UI), F-38 (AC2 picker), F-39 (AC2, AC3 UI), F-41 (pause mirror), F-43 (confirm setting), F-01 (interval UI) · **Depends on:** T-035 · **Size:** M
+- **Files:** `Kit/S/ClipSettingsUI/{StorageTab,IgnoreTab,AdvancedTab,StorageSettingsModel,IgnoreSettingsModel,AdvancedSettingsModel,AppBundleResolver}.swift`, `Kit/T/ClipSettingsUITests/{StorageSettingsModelTests,IgnoreSettingsModelTests,AdvancedSettingsModelTests,AppBundleResolverTests}.swift`
+- **Outline:**
+  - Storage: history size field with stepper (clamped), database size label.
+  - Ignore:
+    - an apps list with an `NSOpenPanel` limited to `.app`, starting at `/Applications`, able to navigate to `~/Applications`;
+    - a mode radio;
+    - types with the three read-only built-ins and editable defaults per requirements §5.
+  - Advanced: pause, confirm before clearing, check interval.
+  - A history-size change calls `applyRetention` through the `SettingsMaintenanceActions` protocol (F-35 AC2).
+- **Definition of Done:**
+  - [ ] Tests:
+    - `StorageSettingsModelTests.testHistorySizeFieldClamps` (F-35 AC3)
+    - `StorageSettingsModelTests.testLoweringSizeAppliesRetentionWithin1s` (F-35 AC2)
+    - `IgnoreSettingsModelTests.testBuiltInMarkersReadOnly` (F-39 AC2)
+    - `IgnoreSettingsModelTests.testAddCustomType` (F-39 AC3)
+    - `IgnoreSettingsModelTests.testDefaultEditableTypesPresent`
+    - `AppBundleResolverTests.testResolvesBundleIDFromHomeApplicationsApp` (F-38 AC2)
+    - `AdvancedSettingsModelTests.testPauseMirrorsMenuBar` (F-41)
+    - `AdvancedSettingsModelTests.testCheckIntervalClamped` (F-01)
+    - `AdvancedSettingsModelTests.testConfirmBeforeClearingDefaultOn` (F-43)
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-037 · Launch at login (`SMAppService`)
+- **Module:** Settings · **Covers:** F-54 · **Depends on:** T-035 · **Size:** S
+- **Files:** `Kit/S/ClipSettings/{LoginItemController,LoginItemStatus}.swift`, `Kit/S/ClipTestSupport/FakeLoginItemController.swift`, `Kit/S/ClipSettingsUI/GeneralTab.swift` (toggle), `Kit/T/ClipSettingsTests/LoginItemControllerTests.swift`
+- **Outline:**
+  - Per ADR-0008.
+  - `refresh()` runs when the Settings window becomes key.
+  - The requires-approval row has an "Open Login Items" button.
+- **Definition of Done:**
+  - [ ] F-54 AC1 is verified manually on a signed build. Release checklist item: "log out and in, clipAny running and listed".
+  - [ ] Tests:
+    - `LoginItemControllerTests.testToggleRegistersAndUnregisters`
+    - `LoginItemControllerTests.testRequiresApprovalStateShown`
+    - `LoginItemControllerTests.testDefaultOffNeverAutoRegisters`
+    - `LoginItemControllerTests.testRefreshReflectsExternalChange`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-038 · App composition: hotkey and status item → popup, actions → Paster and store, ⌘, → Settings
+- **Module:** App · **Covers:** F-01 (AC1), F-08 (AC1, AC2), F-11, F-13, F-21, F-22 (AC1), F-24 (AC1, AC2), F-33, F-34 (AC1), NFR-19 (start order) · **Depends on:** T-021, T-026, T-031, T-033, T-034, T-035, T-015, T-016 · **Size:** L
+- **Files:** `App/Sources/{AppEnvironment,AppDelegate,CaptureCoordinator,PopupCoordinator,LifecycleCoordinator}.swift`, `Kit/S/ClipPopupUI/PopupController.swift`, `Tests/ClipAnyAppTests/{AppEnvironmentTests,PopupCoordinatorTests}.swift`, `Tests/ClipAnyUITests/EndToEndUITests.swift`
+- **Outline:**
+  - Build the graph per architecture §3.12, in start order.
+  - `PopupController.toggle`.
+  - `PopupCoordinator.select`: load content → close the panel → `paster.perform` → handle the outcome (the sheet hook is a stub until T-039).
+  - `CaptureCoordinator` forwards events to the index.
+  - Sleep and wake are forwarded.
+  - DEBUG launch args `-ClipAnyUITestMode YES` and `CLIPANY_DATA_DIR` for UI tests.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `AppEnvironmentTests.testBuildsGraphWithFakes`
+    - `AppEnvironmentTests.testStatusItemCreatedBeforeStoreOpens`
+    - `PopupCoordinatorTests.testHotkeyTogglesPopup` (F-08 AC1, AC2)
+    - `PopupCoordinatorTests.testStatusClickOpensAnchoredPopup` (F-13 AC1)
+    - `PopupCoordinatorTests.testReturnCopiesClosesAndMovesToTop` (F-21 AC1)
+    - `PopupCoordinatorTests.testOptionReturnPastesWhenTrusted` (F-22 AC1)
+    - `PopupCoordinatorTests.testAutoPasteSwapsRoles` (F-24 AC1, AC2)
+    - `PopupCoordinatorTests.testCommandCommaOpensSettings` (F-33 AC1)
+    - `PopupCoordinatorTests.testEscapeClosesWithoutPasteboardChange` (F-34 AC1)
+    - `EndToEndUITests.testCopyAppearsInPopupWithin1s` (F-01 AC1)
+  - [ ] Manual (Manual plan): ⇧⌘C over a full-screen app opens the popup (F-08 AC1).
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-039 · Accessibility prompt rule: explainer sheet, "Grant access…", auto-paste enable flow, revocation
+- **Module:** App + Permissions + Settings (UI) · **Covers:** NFR-12, F-22 (AC2), F-24 (AC3, AC4), EC-29 · **Depends on:** T-038 · **Size:** M
+- **Files:** `App/Sources/AccessibilityExplainerWindow.swift`, `Kit/S/ClipSettingsUI/GeneralSettingsModel.swift` (auto-paste on → explanation + `requestSystemPrompt(.userEnabledAutoPaste)`), `App/Sources/PopupCoordinator.swift` (outcome → sheet), `Tests/ClipAnyAppTests/AccessibilityPromptPolicyTests.swift`, `Tests/ClipAnyUITests/AccessibilityExplainerUITests.swift`, `Tests/TestPlans/Manual.xctestplan` (TCC scenario)
+- **Outline:**
+  - Per ADR-0014.
+  - The sheet has "Grant access…" and "Not now" and polls trust.
+  - A DEBUG launch arg `-ClipAnyFakeAccessibility untrusted|trusted` injects `SpyAccessibilityPermission` for UI tests.
+  - The policy tests drive the real composition root with the spy.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `AccessibilityPromptPolicyTests.testFreshInstallLaunchCopySelectDeleteNeverPrompts` (F-24 AC4, NFR-12)
+    - `AccessibilityPromptPolicyTests.testOptionReturnUntrustedShowsSheetAndCopiesWithoutPrompt` (F-22 AC2)
+    - `AccessibilityPromptPolicyTests.testOptionDigitAndPlainPasteUntrustedShowSameSheet` (F-22 AC2)
+    - `AccessibilityPromptPolicyTests.testGrantAccessClickPromptsExactlyOnce` (F-22 AC2)
+    - `AccessibilityPromptPolicyTests.testEnablingAutoPasteUntrustedShowsExplanationAndPrompts` (F-24 AC3)
+    - `AccessibilityPromptPolicyTests.testRevokedWithAutoPasteShowsSheetOnReturn` (EC-29)
+    - `AccessibilityPromptPolicyTests.testExplainerUpdatesWhenTrustGranted`
+    - `AccessibilityExplainerUITests.testPasteWithoutPermissionShowsSheet`
+  - [ ] Manual (Manual plan): `tccutil reset Accessibility com.clipany.app`, then launch, copy, ↩, ⌥↩ → no TCC prompt. Clicking "Grant access…" → TCC prompt appears.
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-040 · Clear history flows (unpinned and all; confirmation)
+- **Module:** App + PopupUI · **Covers:** F-43, F-30 (AC1) · **Depends on:** T-038 · **Size:** M
+- **Files:** `App/Sources/PopupCoordinator+Clear.swift`, `Kit/S/ClipPopupUI/Views/FooterView.swift`, `Kit/S/ClipMenuBar/StatusItemController.swift` (menu items), `Tests/ClipAnyAppTests/ClearHistoryTests.swift`
+- **Outline:**
+  - ⌥⌘⌫ → `.unpinned` and ⇧⌥⌘⌫ → `.all`, from the popup, the footer and the status menu.
+  - An `NSAlert` confirmation when the setting is on.
+  - The popup closes afterwards.
+  - The search index is resynchronised.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `ClearHistoryTests.testClearUnpinnedWithConfirmationKeepsPins` (F-43 AC1, F-30 AC1)
+    - `ClearHistoryTests.testClearAllRemovesPins` (F-43 AC2)
+    - `ClearHistoryTests.testNoDialogWhenConfirmOff` (F-43 AC3)
+    - `ClearHistoryTests.testPopupClosesAfterClear` (F-43 AC4)
+    - `ClearHistoryTests.testFooterAndMenuClearUseSamePath`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-041 · Erase all data
+- **Module:** App + Settings (UI) · **Covers:** NFR-10 · **Depends on:** T-036, T-038 · **Size:** M
+- **Files:** `App/Sources/EraseAllDataService.swift`, `Kit/S/ClipSettingsUI/AdvancedTab.swift` (button and confirmation), `Tests/ClipAnyAppTests/EraseAllDataTests.swift`
+- **Outline:**
+  1. Stop the monitor and hotkeys.
+  2. `store.close()`.
+  3. Scrub the blobs and the database files (zero-fill), then remove the directory.
+  4. `removePersistentDomain(forName:)`.
+  5. Relaunch through `NSWorkspace.openApplication` with `createsNewApplicationInstance`, then terminate.
+  - The relauncher is injectable for tests.
+- **Definition of Done:**
+  - [ ] NFR-10 holds: afterwards the directory is absent, and the test defaults suite has no keys.
+  - [ ] Tests:
+    - `EraseAllDataTests.testDeletesDataDirectoryAndPreferences`
+    - `EraseAllDataTests.testStopsMonitorAndClosesStoreBeforeDeleting`
+    - `EraseAllDataTests.testRelaunchRequested`
+    - `EraseAllDataTests.testCancelLeavesEverythingIntact`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-042 · Network and dependency policy (no network except Sparkle)
+- **Module:** INFRA + Shared · **Covers:** NFR-08, EC-04 · **Depends on:** T-009 · **Size:** S
+- **Files:** `Kit/T/ClipSharedTests/{NetworkPolicyTests,DependencyAuditTests}.swift`, `App/Info.plist` (add `SUEnableSystemProfiling = NO`; the other SU* keys come in T-072), `Tests/ClipAnyAppTests/SparkleConfigTests.swift` (extended in T-072)
+- **Outline:**
+  - Source scan via `#filePath`-relative traversal of `Kit/Sources` and `App/Sources`.
+  - `Package.resolved` allowlist.
+  - Info.plist check that `SUEnableSystemProfiling` is false.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `NetworkPolicyTests.testNoNetworkAPIsOutsideUpdates`
+    - `NetworkPolicyTests.testNoHTMLAttributedStringInit` (EC-04)
+    - `DependencyAuditTests.testResolvedPackagesAreAllowlisted`
+    - `SparkleConfigTests.testSystemProfilingDisabled`
+  - [ ] Manual (release checklist): `nettop -p <pid>` over 24 h with auto-check off shows 0 connections (NFR-08).
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-043 · Data location and file permissions
+- **Module:** HistoryStore + App · **Covers:** NFR-09, NFR-13 · **Depends on:** T-021, T-014 · **Size:** S
+- **Files:** `Kit/T/ClipHistoryTests/{DataLocationTests,FilePermissionTests}.swift` (extends), `Kit/S/ClipHistory/HistoryStore.swift` (re-assert modes on open)
+- **Outline:**
+  - Record 100 copies, including images, into `AppPaths.rooted(at: tmp/root/data)`. Enumerate `tmp/root` and assert that every file is under `data/`.
+  - Re-assert 0600/0700 at open.
+  - Assert that the test process never resolves `AppPaths.production`.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `DataLocationTests.testAllFilesWrittenUnderDataDirectory`
+    - `DataLocationTests.testTestsNeverUseProductionPaths`
+    - `FilePermissionTests.testPermissionsReassertedAtLaunch`
+    - `FilePermissionTests.testBlobFilesAre0600`
+  - [ ] Manual (release checklist): `fs_usage -w -f filesys clipAny` during 100 copies shows writes only under the data directory and the preferences plist (NFR-09).
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-044 · M1 close: coverage gate on, v1 fixture database committed
+- **Module:** INFRA · **Covers:** INFRA · **Depends on:** T-008, T-015, T-016, T-022, T-023, T-024, T-026 · **Size:** S
+- **Files:** `.github/workflows/ci.yml` (`COVERAGE_ENFORCE=1`), `Kit/Tests/Fixtures/history-v1.sqlite`, `Kit/T/ClipHistoryTests/MigrationTests.swift`, `Kit/S/ClipTestSupport/FixtureDatabaseBuilder.swift`
+- **Outline:**
+  - Turn on the gate.
+  - Generate the v1 fixture (20 items, 2 pins, 1 image blob reference without the blob) with a builder and commit it.
+- **Definition of Done:**
+  - [ ] CI is red if `ClipMonitor`, `ClipHistory`, `ClipSearch` or `ClipPaster` drops under 80% line coverage. Each is currently ≥80%, as shown in `coverage-summary.txt`.
+  - [ ] Tests: `MigrationTests.testV1FixtureOpensAndListsItems`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+---
+
+## M2: P1 parity
+
+### - [ ] T-045 · Saved content-type filter (Text, Images, Files)
+- **Module:** ClipboardMonitor + Settings (UI) · **Covers:** F-07 · **Depends on:** T-021, T-036 · **Size:** S
+- **Files:** `Kit/S/ClipMonitor/CaptureFilter.swift`, `Kit/S/ClipSettingsUI/StorageTab.swift`, `Kit/T/ClipMonitorTests/CaptureFilterTests.swift`
+- **Outline:** Kind-based stage after the builder classifies the kind. Three checkboxes in the Storage tab.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `CaptureFilterTests.testImagesUncheckedSkipsScreenshot` (F-07 AC1)
+    - `CaptureFilterTests.testFilesUncheckedTextStillRecorded` (F-07 AC2)
+    - `CaptureFilterTests.testAllUncheckedRecordsNothing`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-046 · Ignore by regular expression
+- **Module:** ClipboardMonitor + Settings (UI) · **Covers:** F-40 · **Depends on:** T-021, T-036 · **Size:** M
+- **Files:** `Kit/S/ClipMonitor/RegexIgnoreStage.swift`, `Kit/S/ClipSettingsUI/IgnoreTab.swift` (regex list with validation), `Kit/T/ClipMonitorTests/CaptureFilterTests.swift`, `Kit/T/ClipSettingsUITests/IgnoreSettingsModelTests.swift`
+- **Outline:**
+  - Compile the patterns once per rules update inside the monitor actor and skip invalid ones (logged).
+  - Match against the first 100,000 characters of the plain text.
+  - Settings shows an inline error for an invalid pattern.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `CaptureFilterTests.testRegexIgnoresMatchingText` (F-40 AC1)
+    - `CaptureFilterTests.testNonMatchingTextRecorded` (F-40 AC1)
+    - `CaptureFilterTests.testInvalidRegexIgnoredAtRuntime` (F-40 AC2)
+    - `IgnoreSettingsModelTests.testInvalidRegexFlagged` (F-40 AC2)
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-047 · Ignore next copy (⌥⇧-click) and Universal Clipboard control
+- **Module:** ClipboardMonitor + MenuBar + Settings (UI) · **Covers:** F-41 (AC2), F-61, EC-20 · **Depends on:** T-034, T-036, T-021 · **Size:** M
+- **Files:** `Kit/S/ClipMonitor/{ClipboardMonitor,CaptureFilter}.swift`, `Kit/S/ClipMenuBar/StatusItemController.swift`, `Kit/S/ClipSettingsUI/IgnoreTab.swift`, `Kit/T/ClipMonitorTests/{ClipboardMonitorTests,CaptureFilterTests,SourceAppTests}.swift`, `Kit/T/ClipMenuBarTests/StatusItemControllerTests.swift`, `Kit/T/ClipSettingsUITests/IgnoreSettingsModelTests.swift`
+- **Outline:**
+  - `ignoreNextCopy()` sets a one-shot flag consumed by the next external change.
+  - `com.apple.is-remote-clipboard` sets the source to "Other device" (`isRemoteDevice = true`).
+  - The toggle adds or removes the type in the rules.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `ClipboardMonitorTests.testIgnoreNextSkipsExactlyOne` (F-41 AC2)
+    - `StatusItemControllerTests.testOptionShiftClickIgnoresNext` (F-41 AC2)
+    - `CaptureFilterTests.testRemoteClipboardIgnoredWhenToggleOn` (F-61 AC1)
+    - `SourceAppTests.testRemoteCopySourceIsOtherDevice` (EC-20)
+    - `IgnoreSettingsModelTests.testRemoteToggleAddsAndRemovesType`
+  - [ ] Manual: copy on an iPhone with the toggle on → no item (F-61 AC1).
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-048 · Fuzzy search engine (fzf v1 style)
+- **Module:** Search · **Covers:** F-15 (AC2, AC7 fuzzy stage), NFR-07 (fallback), EC-19 · **Depends on:** T-024 · **Size:** M
+- **Files:** `Kit/S/ClipSearch/FuzzySearchEngine.swift`, `Kit/T/ClipSearchTests/FuzzySearchEngineTests.swift`
+- **Outline:** Per ADR-0005: forward and backward scan, scoring, highlights, a 64-scalar limit falling back to Exact, and no allocation per character pair.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `FuzzySearchEngineTests.testHloMatchesHelloWorld` (F-15 AC2)
+    - `FuzzySearchEngineTests.testHlwdMatchesHelloWorldNotHelp` (F-15 AC7)
+    - `FuzzySearchEngineTests.testScoresConsecutiveAndBoundaryHigher`
+    - `FuzzySearchEngineTests.testHighlightsMatchedCharacters`
+    - `FuzzySearchEngineTests.testCaseInsensitive`
+    - `FuzzySearchEngineTests.testQueryOver64FallsBackToExact` (NFR-07)
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-049 · Regex and Mixed search engines
+- **Module:** Search · **Covers:** F-15 (AC3–AC7) · **Depends on:** T-048 · **Size:** M
+- **Files:** `Kit/S/ClipSearch/{RegexSearchEngine,MixedSearchEngine}.swift`, `Kit/T/ClipSearchTests/{RegexSearchEngineTests,MixedSearchEngineTests}.swift`
+- **Outline:**
+  - `NSRegularExpression` compiled inside the call, with `.caseInsensitive` and no `anchorsMatchLines`.
+  - Mixed composes the three engines with short-circuiting.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `RegexSearchEngineTests.testAnchoredPhonePattern` (F-15 AC3)
+    - `RegexSearchEngineTests.testInvalidPatternReturnsEmptyNoCrash` (F-15 AC4)
+    - `RegexSearchEngineTests.testCaseInsensitive`
+    - `MixedSearchEngineTests.testExactStageShortCircuits` (F-15 AC5)
+    - `MixedSearchEngineTests.testRegexStageWhenExactAndFuzzyEmpty` (F-15 AC6)
+    - `MixedSearchEngineTests.testFuzzyStageWhenExactEmpty` (F-15 AC7)
+    - `MixedSearchEngineTests.testLaterStagesNotRunAfterHit` (spy engines)
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-050 · Search-mode setting and wiring into the view model
+- **Module:** PopupUI + Settings (UI) · **Covers:** F-15 · **Depends on:** T-049, T-038 · **Size:** S
+- **Files:** `Kit/S/ClipPopupUI/PopupViewModel+Search.swift`, `Kit/S/ClipSettingsUI/GeneralTab.swift` (Search mode menu), `Kit/T/ClipPopupUITests/PopupViewModelSearchTests.swift`
+- **Outline:** The mode comes from settings. Ordering per I-08. The "no results" state is shown for an invalid regex.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `PopupViewModelSearchTests.testDefaultModeExact`
+    - `PopupViewModelSearchTests.testModeSettingSelectsEngine` (F-15)
+    - `PopupViewModelSearchTests.testInvalidRegexShowsNoResultsState` (F-15 AC4)
+    - `PopupViewModelSearchTests.testFuzzyOrdersByScoreWithinGroups`
+    - `PopupViewModelSearchTests.testResultsKeepPinGrouping`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-051 · Sort order (Last copied, First copied, Number of copies)
+- **Module:** HistoryStore + PopupUI + Settings (UI) · **Covers:** F-36 · **Depends on:** T-038 · **Size:** S
+- **Files:** `Kit/S/ClipHistory/HistoryStore+Observation.swift` (sort SQL), `Kit/S/ClipSettingsUI/StorageTab.swift`, `Kit/T/ClipHistoryTests/HistoryStoreSortTests.swift`, `Kit/T/ClipPopupUITests/PopupViewModelTests.swift`
+- **Outline:** The `ORDER BY` per sort uses the indexes in §4.1. A setting change re-subscribes the observation.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `HistoryStoreSortTests.testLastFirstAndCountOrders` (F-36 AC1)
+    - `HistoryStoreSortTests.testEvictionFollowsSortAfterChange` (F-36 AC2)
+    - `PopupViewModelTests.testSortChangeReordersLive`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-052 · Highlight styles
+- **Module:** PopupUI + Settings (UI) · **Covers:** F-16 · **Depends on:** T-050 · **Size:** S
+- **Files:** `Kit/S/ClipPopupUI/HighlightRenderer.swift`, `Kit/S/ClipSettingsUI/AppearanceTab.swift` (Highlight menu), `Kit/T/ClipPopupUITests/HighlightStyleTests.swift`
+- **Outline:** `AttributedString` runs from the ranges: bold, italic, underline, or colour (yellow background with a black foreground).
+- **Definition of Done:**
+  - [ ] Tests:
+    - `HighlightStyleTests.testBoldAppliesOnlyToMatchedRange` (F-16 AC1)
+    - `HighlightStyleTests.testColourUsesYellowBackground` (F-16 AC2)
+    - `HighlightStyleTests.testItalicAndUnderline`
+    - `HighlightStyleTests.testRangesClampedToTitle`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-053 · Search-field behaviour: visibility, Emacs keys, ⌘V, IME
+- **Module:** PopupUI · **Covers:** F-17, EC-21 · **Depends on:** T-038 · **Size:** L
+- **Files:** `Kit/S/ClipPopupUI/Views/SearchFieldView.swift`, `Kit/S/ClipPopupUI/SearchFieldCoordinator.swift`, `Kit/S/ClipSettingsUI/AppearanceTab.swift` (Show search field), `Kit/T/ClipPopupUITests/SearchFieldBehaviourTests.swift`, `Tests/ClipAnyUITests/SearchFieldUITests.swift`
+- **Outline:**
+  - `doCommand(by:)` maps `deleteWordBackward:` (⌃W), `deleteBackward:` (⌃H), a custom ⌃U clear and ⌘⌫ clear.
+  - ⌘V pastes into the field.
+  - "During search" visibility shows the field on the first printable key and routes that key in.
+  - `hasMarkedText` gates ↩ and query updates (EC-21).
+- **Definition of Done:**
+  - [ ] Tests:
+    - `SearchFieldBehaviourTests.testControlWDeletesWord` (F-17 AC1)
+    - `SearchFieldBehaviourTests.testControlUClears` (F-17 AC2)
+    - `SearchFieldBehaviourTests.testControlHDeletesChar`
+    - `SearchFieldBehaviourTests.testCommandBackspaceClears`
+    - `SearchFieldBehaviourTests.testCommandVPastesIntoField`
+    - `SearchFieldBehaviourTests.testDuringSearchVisibilityHidesFieldUntilTyping` (F-17 AC3)
+    - `SearchFieldBehaviourTests.testReturnDuringCompositionDoesNotSelect` (EC-21)
+    - `SearchFieldBehaviourTests.testSearchUsesCommittedTextOnly` (EC-21)
+    - `SearchFieldUITests.testTypingAWithHiddenFieldShowsFieldWithA`
+  - [ ] Manual: Japanese IME conversion is committed into the query and the popup stays open (F-17 AC4).
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-054 · History cycling
+- **Module:** Hotkeys + App · **Covers:** F-09, F-08 (AC2 interplay) · **Depends on:** T-038 · **Size:** M
+- **Files:** `Kit/S/ClipHotkeys/CyclingController.swift`, `App/Sources/PopupCoordinator+Cycling.swift`, `Kit/S/ClipSettingsUI/GeneralTab.swift` (toggle), `Kit/T/ClipHotkeysTests/CyclingControllerTests.swift`
+- **Outline:**
+  - Per ADR-0007 §3 and I-06.
+  - `flagsChanged` from the panel, plus a 30 ms `NSEvent.modifierFlags` poll during a hold only (injected modifier source and `Clock`).
+- **Definition of Done:**
+  - [ ] Tests:
+    - `CyclingControllerTests.testThreePressesSelectThird` (F-09 AC1)
+    - `CyclingControllerTests.testReleaseCommitsSelection` (F-09 AC2)
+    - `CyclingControllerTests.testReleaseCommitsPasteWhenAutoPaste` (F-09 AC2)
+    - `CyclingControllerTests.testPinKeyCNotTriggeredWhileCycling` (F-09 AC3)
+    - `CyclingControllerTests.testSinglePressReleaseKeepsOpen`
+    - `CyclingControllerTests.testPressAfterReleaseCloses` (F-08 AC2)
+    - `CyclingControllerTests.testDisabledSettingTreatsPressAsToggle`
+    - `CyclingControllerTests.testModifierPollingOnlyDuringHold`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-055 · Display selection and last position
+- **Module:** PopupUI + Settings (UI) · **Covers:** F-12, F-11 (AC5), EC-14, EC-15 · **Depends on:** T-038 · **Size:** M
+- **Files:** `Kit/S/ClipPopupUI/{PopupPlacement,PopupController}.swift`, `Kit/S/ClipSettingsUI/AppearanceTab.swift` (Popup at, Screen), `Kit/T/ClipPopupUITests/PopupPlacementTests.swift`, `Tests/ClipAnyAppTests/PopupControllerTests.swift`
+- **Outline:**
+  - `ScreenChoice.active` or `.display(CGDirectDisplayID)`, with a fallback when the display is missing.
+  - `windowDidMove` saves `lastPopupOrigin`.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `PopupPlacementTests.testScreenCentreActiveScreenFollowsMouse` (F-12 AC1)
+    - `PopupPlacementTests.testSpecificDisplayChoice`
+    - `PopupPlacementTests.testDisconnectedDisplayFallsBackToActive`
+    - `PopupPlacementTests.testLastPositionRestored` (F-11 AC5)
+    - `PopupControllerTests.testMovedPanelSavesLastOrigin` (F-11 AC5)
+  - [ ] Manual: two displays, mouse on display 2 → the popup is centred on display 2 (F-12 AC1).
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-056 · Pin placement (Top or Bottom)
+- **Module:** PopupUI + Settings (UI) · **Covers:** F-27 · **Depends on:** T-038 · **Size:** S
+- **Files:** `Kit/S/ClipPopupUI/PopupViewModel.swift` (grouping), `Kit/S/ClipSettingsUI/AppearanceTab.swift`, `Kit/T/ClipPopupUITests/PopupLayoutTests.swift`
+- **Outline:** The grouping honours `pinPlacement`, and a change applies while the popup is open.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `PopupLayoutTests.testPinsTopThenSeparator` (F-27 AC1)
+    - `PopupLayoutTests.testPinsBottomAfterSeparator` (F-27 AC2)
+    - `PopupLayoutTests.testPlacementChangeAppliesLive`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-057 · Pin shortcut keys
+- **Module:** HistoryStore + Hotkeys + PopupUI · **Covers:** F-28 · **Depends on:** T-056 · **Size:** M
+- **Files:** `Kit/S/ClipHistory/PinKeyAssigner.swift`, `Kit/S/ClipHotkeys/LocalShortcutMatcher.swift` (pin chords), `Kit/T/ClipHistoryTests/{PinKeyAssignerTests,HistoryStorePinTests}.swift`, `Kit/T/ClipHotkeysTests/LocalShortcutMatcherTests.swift`
+- **Outline:**
+  - Pinning assigns a random unused key from `PinKey.allowed` (the RNG is injectable), stored under the unique partial index.
+  - The matcher fires only on exactly ⌘ + key (I-07).
+- **Definition of Done:**
+  - [ ] Tests:
+    - `PinKeyAssignerTests.testAssignsRandomUnusedAllowedKey`
+    - `PinKeyAssignerTests.testNeverAssignsAVWZ` (F-28 AC2)
+    - `PinKeyAssignerTests.testExhaustedKeysAssignNone`
+    - `HistoryStorePinTests.testPinKeyUniqueness`
+    - `LocalShortcutMatcherTests.testCommandKTriggersPinK` (F-28 AC1)
+    - `LocalShortcutMatcherTests.testCommandPeriodTriggersPin` (F-28 AC3)
+    - `LocalShortcutMatcherTests.testNoneKeyNotTriggered` (F-28 AC4)
+    - `LocalShortcutMatcherTests.testPlainKGoesToQuery` (F-28 AC5)
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-058 · Pins tab: rename, key editing and drag-to-reorder
+- **Module:** Settings (UI) + HistoryStore · **Covers:** F-29 (AC1, AC3), F-28 (AC2 UI) · **Depends on:** T-057 · **Size:** M
+- **Files:** `Kit/S/ClipSettingsUI/{PinsTab,PinsSettingsModel}.swift`, `Kit/S/ClipHistory/HistoryStore+Pins.swift` (`movePin`, `setCustomTitle`), `Kit/T/ClipSettingsUITests/PinsSettingsModelTests.swift`
+- **Outline:**
+  - A table with title, key (a picker of allowed and unused keys plus None) and a content preview.
+  - `.onMove` → `movePin`.
+  - `customTitle` overrides the row title.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `PinsSettingsModelTests.testRenameShowsCustomTitleContentUnchanged` (F-29 AC1)
+    - `PinsSettingsModelTests.testReorderPersistsAfterReopen` (F-29 AC3, on-disk store reopened)
+    - `PinsSettingsModelTests.testKeyPickerExcludesDisallowedAndUsed` (F-28 AC2)
+    - `PinsSettingsModelTests.testRemoveKey`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-059 · Preview panel
+- **Module:** PopupUI · **Covers:** F-31, EC-01 (lazy), EC-04 · **Depends on:** T-038 · **Size:** L
+- **Files:** `Kit/S/ClipPopupUI/{PreviewPanel,PreviewModel}.swift`, `Kit/S/ClipPopupUI/Views/PreviewView.swift`, `Kit/S/ClipSettingsUI/AppearanceTab.swift` (auto-open, delay), `Kit/T/ClipPopupUITests/PreviewModelTests.swift`, `Tests/ClipAnyAppTests/PreviewPanelTests.swift`
+- **Outline:**
+  - Per architecture §8.
+  - Content is loaded with `content(for:)` off main.
+  - Text is capped at 2 MB for display.
+  - RTF is rendered through `NSAttributedString(rtf:)`. HTML is shown as plain text (I-05).
+  - Images are downsampled through ImageIO.
+  - Metadata grid.
+  - The auto-open timer uses the `Clock` and resets on selection change (I-09).
+  - The child panel goes on the side that fits.
+  - Reduce Motion disables the slide animation.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `PreviewModelTests.testTextPreviewShowsAllLinesAndMetadata` (F-31 AC1)
+    - `PreviewModelTests.testImagePreviewShowsDimensionsAndBytes` (F-31 AC2)
+    - `PreviewModelTests.testAutoOpenAfterDelay` (F-31 AC3)
+    - `PreviewModelTests.testAutoOpenOffNeverOpens` (F-31 AC3)
+    - `PreviewModelTests.testControlSpaceToggles` (F-31 AC4)
+    - `PreviewModelTests.testHTMLShownAsPlainTextNoNetwork` (EC-04)
+    - `PreviewModelTests.testLargeTextShowsFirst2MB` (EC-01)
+    - `PreviewPanelTests.testChildPanelPlacedOnFittingSide`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-060 · Edit pin content in the preview
+- **Module:** PopupUI + HistoryStore · **Covers:** F-29 (AC2) · **Depends on:** T-059, T-058 · **Size:** S
+- **Files:** `Kit/S/ClipPopupUI/Views/PreviewView.swift` (Edit/Save for text pins), `Kit/S/ClipHistory/HistoryStore+Edit.swift` (`replaceText`: new representations, new hash, search doc), `Kit/T/ClipPopupUITests/PreviewEditingTests.swift`
+- **Outline:**
+  - `replaceText` swaps the representations for `public.utf8-plain-text` only, recomputes the hash (a merge on collision is refused with a message) and updates the index.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `PreviewEditingTests.testEditPinContentPastesNewText` (F-29 AC2)
+    - `PreviewEditingTests.testEditUpdatesHashAndSearchIndex`
+    - `PreviewEditingTests.testEditOnlyForTextPins`
+    - `PreviewEditingTests.testEditCollidingWithExistingItemRefused`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-061 · OCR text search in images
+- **Module:** ClipboardMonitor + App + PopupUI · **Covers:** F-18 · **Depends on:** T-059, T-021, T-024 · **Size:** M
+- **Files:** `Kit/S/ClipMonitor/OCRService.swift`, `App/Sources/CaptureCoordinator+OCR.swift`, `Kit/S/ClipPopupUI/Views/PreviewView.swift` ("Copy text"), `Kit/T/ClipMonitorTests/OCRServiceTests.swift`, `Tests/ClipAnyAppTests/CaptureCoordinatorTests.swift`, `Kit/T/ClipMonitorTests/Fixtures/quarterly-report.png`
+- **Outline:**
+  - `VNRecognizeTextRequest` with `.accurate` and `automaticallyDetectsLanguage = true` (macOS 13+).
+  - Utility-priority task. Images over 20 megapixels are skipped (requirements Q12).
+  - The result goes to `setOCRText` and then to an index upsert.
+  - The task is cancelled when the item is deleted.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `OCRServiceTests.testRecognizesQuarterlyReport` (F-18 AC1)
+    - `CaptureCoordinatorTests.testOCRTextSearchableWithin5s` (F-18 AC1)
+    - `CaptureCoordinatorTests.testSkipsImagesOver20MP`
+    - `CaptureCoordinatorTests.testOCRCancelledWhenItemDeleted`
+    - `PreviewModelTests.testCopyTextButtonPutsOCRTextOnPasteboard` (F-18 AC2)
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-062 · Source-app icon in rows and in preview metadata
+- **Module:** PopupUI + Settings (UI) · **Covers:** F-32 (AC1, AC2) · **Depends on:** T-038 · **Size:** S
+- **Files:** `Kit/S/ClipPopupUI/AppIconCache.swift`, `Kit/S/ClipPopupUI/Views/HistoryRowView.swift`, `Kit/S/ClipSettingsUI/AppearanceTab.swift` (Show app icons), `Kit/T/ClipPopupUITests/{RowModelTests,AppIconCacheTests}.swift`
+- **Outline:** `NSWorkspace.icon(forFile:)` via `urlForApplication(withBundleIdentifier:)`, cached per bundle id. Off by default.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `RowModelTests.testSourceNameIsSafari` (F-32 AC1)
+    - `RowModelTests.testAppIconShownOnlyWhenEnabled` (F-32 AC2)
+    - `AppIconCacheTests.testIconLoadedOncePerBundleID`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-063 · Clear on quit and clear the system clipboard on clear
+- **Module:** App + Settings (UI) · **Covers:** F-44, F-45 · **Depends on:** T-040 · **Size:** S
+- **Files:** `App/Sources/LifecycleCoordinator.swift` (`applicationShouldTerminate` → clear unpinned → checkpoint → reply), `App/Sources/PopupCoordinator+Clear.swift`, `Kit/S/ClipSettingsUI/AdvancedTab.swift`, `Tests/ClipAnyAppTests/{LifecycleCoordinatorTests,ClearHistoryTests}.swift`
+- **Outline:**
+  - Clear on quit uses `.terminateLater` and replies after the store finishes.
+  - F-45 calls `pasteboard.clearContents()`, which is recorded as a self-write so F-42 doesn't trigger.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `LifecycleCoordinatorTests.testClearOnQuitKeepsPins` (F-44 AC1)
+    - `LifecycleCoordinatorTests.testClearOnQuitOffKeepsAll` (F-44 AC2)
+    - `ClearHistoryTests.testClearsSystemPasteboardWhenEnabled` (F-45 AC1)
+    - `ClearHistoryTests.testOwnClearNotTreatedAsForget`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-064 · Show or hide the menu bar icon, and icon styles
+- **Module:** MenuBar + App + Settings (UI) · **Covers:** F-46, F-47 · **Depends on:** T-038 · **Size:** M
+- **Files:** `Kit/S/ClipMenuBar/{StatusItemController,MenuBarIconStyle}.swift`, `App/Sources/AppDelegate.swift` (`applicationShouldHandleReopen` → Settings), `Kit/S/ClipSettingsUI/AppearanceTab.swift`, `Kit/T/ClipMenuBarTests/{StatusItemControllerTests,MenuBarIconStyleTests}.swift`, `Tests/ClipAnyAppTests/AppDelegateTests.swift`
+- **Outline:**
+  - `statusItem.isVisible` follows the setting.
+  - Four template glyphs, with `isTemplate = true` asserted.
+  - A style change swaps `button.image` immediately.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `StatusItemControllerTests.testHideRemovesStatusItemHotkeyStillWorks` (F-46 AC1)
+    - `AppDelegateTests.testReopenOpensSettings` (F-46 AC2)
+    - `StatusItemControllerTests.testStyleChangeAppliesWithoutRelaunch` (F-47 AC1)
+    - `MenuBarIconStyleTests.testAllStylesAreTemplateImages` (F-47 AC2)
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-065 · Recent copy shown in the menu bar
+- **Module:** MenuBar + App · **Covers:** F-48 · **Depends on:** T-064 · **Size:** S
+- **Files:** `Kit/S/ClipMenuBar/RecentCopyTitle.swift`, `App/Sources/CaptureCoordinator.swift`, `Kit/S/ClipSettingsUI/AppearanceTab.swift`, `Kit/T/ClipMenuBarTests/RecentCopyTitleTests.swift`
+- **Outline:**
+  - The title is set from the newest text item's sanitised title, truncated to N characters plus "…".
+  - Images, files and colours show no text.
+  - It updates on `.recorded`, `.merged` and `.touched`.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `RecentCopyTitleTests.testTruncatesTo20WithEllipsis` (F-48 AC1)
+    - `RecentCopyTitleTests.testLengthSettingRespected`
+    - `RecentCopyTitleTests.testOffShowsIconOnly`
+    - `RecentCopyTitleTests.testNonTextItemShowsNoText`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-066 · Popup size, maximum visible rows and truncation
+- **Module:** PopupUI + Settings (UI) · **Covers:** F-49, F-50 · **Depends on:** T-038 · **Size:** M
+- **Files:** `Kit/S/ClipPopupUI/{PopupController,PopupSizing}.swift`, `Kit/S/ClipPopupUI/Views/HistoryRowView.swift`, `Kit/S/ClipSettingsUI/AppearanceTab.swift`, `Kit/T/ClipPopupUITests/{PopupSizeTests,RowModelTests}.swift`, `Tests/ClipAnyUITests/PopupUITests.swift`
+- **Outline:**
+  - `windowDidEndLiveResize` persists the frame.
+  - `minSize` is 3 rows.
+  - `maxVisibleRows` sets the height.
+  - Rows use `.lineLimit(1)` with `.truncationMode(.tail)`, first line only.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `PopupSizeTests.testResizedFrameRestored` (F-49 AC1)
+    - `PopupSizeTests.testMinimumHeightThreeRows` (F-49 AC2)
+    - `RowModelTests.testLongLineTruncatesWithEllipsis` (F-50 AC1)
+    - `RowModelTests.testMultilineShowsFirstLineOnly` (F-50 AC2)
+    - `PopupSizeTests.testMaxVisibleRowsFive` (F-50 AC3)
+    - `PopupSizeTests.testMaxVisibleRowsZeroUsesSavedSize` (F-50 AC4)
+    - `PopupUITests.testDownKeyScrollsToKeepSelectionVisible` (F-50 AC3)
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-067 · Row rendering options: image height, special symbols, HEX swatch
+- **Module:** PopupUI + Settings (UI) · **Covers:** F-51, F-52, F-06 (AC1, AC2) · **Depends on:** T-038 · **Size:** M
+- **Files:** `Kit/S/ClipPopupUI/{SpecialSymbols,RowModel}.swift`, `Kit/S/ClipPopupUI/Views/{HistoryRowView,ColorSwatchView}.swift`, `Kit/S/ClipSettingsUI/AppearanceTab.swift`, `Kit/T/ClipPopupUITests/{RowModelTests,SpecialSymbolsTests,HexSwatchTests}.swift`
+- **Outline:**
+  - The symbol mapping is one UTF-16 unit for one symbol, applied at render time, so existing items are affected too.
+  - The swatch reads `colorHex`.
+  - Image height comes from settings and re-renders live.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `RowModelTests.testImageRowHeightCapped` (F-51 AC1)
+    - `RowModelTests.testImageHeightChangeUpdatesLive` (F-51 AC2)
+    - `SpecialSymbolsTests.testTabAndEdgeSpacesVisible` (F-52 AC1)
+    - `SpecialSymbolsTests.testToggleAppliesToExistingItems` (F-52 AC2)
+    - `SpecialSymbolsTests.testHighlightsSurviveSymbolMapping`
+    - `HexSwatchTests.testSwatchShownForHexWhenOn` (F-06 AC1)
+    - `HexSwatchTests.testNoSwatchWhenOff` (F-06 AC2)
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-068 · Header and footer visibility
+- **Module:** PopupUI + Settings (UI) · **Covers:** F-53 · **Depends on:** T-053 · **Size:** S
+- **Files:** `Kit/S/ClipPopupUI/Views/PopupRootView.swift`, `Kit/S/ClipSettingsUI/AppearanceTab.swift`, `Kit/T/ClipPopupUITests/PopupLayoutTests.swift`
+- **Outline:** Conditional header and footer. The matcher is unaffected, so the shortcuts still work.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `PopupLayoutTests.testFooterHiddenShortcutsStillWork` (F-53 AC1)
+    - `PopupLayoutTests.testHeaderHiddenSearchFieldStillFocused` (F-53 AC2)
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-069 · Create an item from search text
+- **Module:** PopupUI + HistoryStore · **Covers:** F-58 · **Depends on:** T-038 · **Size:** S
+- **Files:** `Kit/S/ClipPopupUI/PopupViewModel.swift`, `Kit/S/ClipHistory/HistoryStore+Edit.swift` (`insertManualText`), `Kit/T/ClipPopupUITests/PopupViewModelTests.swift`
+- **Outline:** ↩ with zero results and a non-blank query → `insertManualText` → select → copy (through the normal action).
+- **Definition of Done:**
+  - [ ] Tests:
+    - `PopupViewModelTests.testReturnWithNoResultsCreatesItem` (F-58 AC1)
+    - `PopupViewModelTests.testCreatedItemIsCopiedToPasteboard` (F-58 AC1)
+    - `PopupViewModelTests.testWhitespaceQueryDoesNothing`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-070 · Notifications on copy and select
+- **Module:** Permissions + App + Settings (UI) · **Covers:** F-59 · **Depends on:** T-038 · **Size:** S
+- **Files:** `Kit/S/ClipPermissions/NotificationPermission.swift`, `App/Sources/NotificationService.swift`, `Kit/S/ClipSettingsUI/GeneralTab.swift`, `Tests/ClipAnyAppTests/NotificationServiceTests.swift`
+- **Outline:**
+  - Authorization is requested only when the toggle turns on.
+  - The body is the title truncated to 60 characters, or the kind name for images and files.
+  - Sound follows the system default.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `NotificationServiceTests.testNotifiesOnCopyWhenEnabled` (F-59 AC1)
+    - `NotificationServiceTests.testNoNotificationWhenOff` (F-59 AC1)
+    - `NotificationServiceTests.testAuthorizationRequestedOnlyWhenEnabled`
+    - `NotificationServiceTests.testNotifiesOnSelect`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-071 · Shortcuts.app actions (App Intents)
+- **Module:** App · **Covers:** F-60 · **Depends on:** T-038 · **Size:** M
+- **Files:** `App/Sources/Intents/{GetItemIntent,GetSelectedItemIntent,DeleteItemIntent,ClearHistoryIntent,ClipAnyShortcuts}.swift`, `App/Sources/IntentsService.swift`, `Tests/ClipAnyAppTests/IntentsServiceTests.swift`
+- **Outline:**
+  - The intents are thin and call `IntentsService` (`@MainActor`) through `AppEnvironment.current`.
+  - Position is 1-based in display order.
+  - "Selected" means the popup selection if the popup is open, else item 1 (I-13).
+  - Delete scrubs.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `IntentsServiceTests.testGetItemAtPosition2ReturnsB` (F-60 AC1)
+    - `IntentsServiceTests.testClearKeepsPins` (F-60 AC2)
+    - `IntentsServiceTests.testGetSelectedWhenOpenAndClosed` (F-60 AC3)
+    - `IntentsServiceTests.testDeleteAtPosition2RemovesFromDisk` (F-60 AC4)
+    - `IntentsServiceTests.testOutOfRangePositionThrowsLocalizedError`
+  - [ ] Manual: each action appears in Shortcuts.app and runs.
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-072 · Automatic updates (Sparkle)
+- **Module:** Updates + Settings (UI) · **Covers:** F-55, NFR-08 · **Depends on:** T-035 · **Size:** M
+- **Files:** `Kit/S/ClipUpdates/SparkleUpdateController.swift`, `App/Info.plist` (SU* keys from build settings), `Kit/S/ClipSettingsUI/GeneralTab.swift` ("Check for updates automatically", "Check now"), `Kit/T/ClipSettingsUITests/UpdateSettingsModelTests.swift`, `Tests/ClipAnyAppTests/SparkleConfigTests.swift`
+- **Outline:**
+  - Per architecture §3.11.
+  - The feed URL is HTTPS.
+  - The toggle binds to `updater.automaticallyChecksForUpdates`.
+  - When the toggle is off, the updater is never asked to check except by "Check now".
+- **Definition of Done:**
+  - [ ] Tests:
+    - `UpdateSettingsModelTests.testAutoCheckToggleBindsToUpdater` (F-55)
+    - `UpdateSettingsModelTests.testCheckNowCallsUpdater` (F-55 AC1 path)
+    - `SparkleConfigTests.testFeedURLIsHTTPS`
+    - `SparkleConfigTests.testCheckIntervalIs24h`
+    - `SparkleConfigTests.testAutoCheckOffMeansNoScheduledCheck` (F-55 AC2, NFR-08)
+  - [ ] Manual (release checklist): with a newer test appcast, "Check now" offers the update (F-55 AC1).
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+---
+
+## M3: Polish, performance, accessibility and localization
+
+### - [ ] T-073 · Performance fixtures and signposts
+- **Module:** Shared + ClipTestSupport + App · **Covers:** NFR-01, NFR-02, NFR-04, NFR-19 (infrastructure) · **Depends on:** T-038, T-014 · **Size:** M
+- **Files:** `Kit/S/ClipTestSupport/PerfFixtures.swift`, `Kit/S/ClipShared/Signposts.swift`, `Kit/T/ClipSharedTests/{PerfFixturesTests,SignpostTests}.swift`, `Tests/ClipAnyPerfTests/PerfBudget.swift` (reads `PERF_BUDGET_MULTIPLIER`)
+- **Outline:**
+  - Deterministic fixture generators (architecture §10).
+  - `OSSignposter` intervals `popupOpen`, `searchKeystroke`, `record`, `launchToStatusItem` and `launchToFirstPopup`.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `PerfFixturesTests.testStandardFixtureComposition` (900 text + 100 images)
+    - `PerfFixturesTests.testColdStartFixture9999`
+    - `SignpostTests.testIntervalsEmitted`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-074 · Performance test NFR-01: popup opens in <100 ms with 1,000 items
+- **Module:** App (perf) · **Covers:** NFR-01, F-08 (AC1 timing) · **Depends on:** T-073 · **Size:** M
+- **Files:** `Tests/ClipAnyPerfTests/PopupOpenPerformanceTests.swift`
+- **Outline:**
+  - Load the standard fixture into a temp store, then warm up once.
+  - 50 iterations: `PopupController.open` until the first `CATransaction` commit, then `close`.
+  - Assert median < 100 ms × multiplier.
+  - Also report through `measure(metrics: [XCTClockMetric()])`.
+- **Definition of Done:**
+  - [ ] Test `PopupOpenPerformanceTests.testPopupOpensUnder100msMedianWith1000Items` passes at multiplier 1.0 on an M1 and at 1.5 on CI.
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-075 · Performance test NFR-02: search p95 <50 ms per keystroke
+- **Module:** Search (perf) · **Covers:** NFR-02 · **Depends on:** T-073, T-050 · **Size:** M
+- **Files:** `Kit/Tests/ClipPerfKitTests/SearchPerformanceTests.swift`
+- **Outline:** Type a 10-character query one character at a time against the 1,000-item fixture, collect per-keystroke durations over 20 repetitions, and compute p95 for each mode.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `SearchPerformanceTests.testExactP95Under50ms`
+    - `SearchPerformanceTests.testFuzzyP95Under50ms`
+    - `SearchPerformanceTests.testRegexP95Under50ms`
+    - `SearchPerformanceTests.testMixedP95Under50ms`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-076 · Performance test NFR-03: idle CPU <1%
+- **Module:** App (perf) · **Covers:** NFR-03 · **Depends on:** T-073 · **Size:** M
+- **Files:** `Tests/ClipAnyPerfTests/IdleCPUTests.swift`, `.github/workflows/ci.yml` (nightly job)
+- **Outline:**
+  - App-hosted. The monitor polls the real pasteboard at 500 ms with the popup closed.
+  - Sample `task_info(TASK_THREAD_TIMES_INFO)` and `getrusage` CPU time over `IDLE_CPU_SECONDS` (60 on PRs, 600 nightly).
+  - Assert CPU time / wall time < 1% × multiplier.
+- **Definition of Done:**
+  - [ ] Test `IdleCPUTests.testIdleCPUBelowOnePercent` passes (60 s in the CI perf job, 600 s nightly).
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-077 · Performance test NFR-04: RSS <80 MB with 1,000 text items
+- **Module:** App (perf) · **Covers:** NFR-04, EC-02 · **Depends on:** T-073 · **Size:** M
+- **Files:** `Tests/ClipAnyPerfTests/MemoryFootprintTests.swift`, `Kit/S/ClipPopupUI/ThumbnailCache.swift` (cost limit, purge on close)
+- **Outline:**
+  - Load 1,000 text items, open and close the popup, wait 2 s, and read `task_vm_info.phys_footprint`.
+  - EC-02: record an 8K image, open its preview, close it, and assert the footprint ≤ budget + 20 MB.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `MemoryFootprintTests.testRSSUnder80MBWith1000TextItems` (NFR-04)
+    - `MemoryFootprintTests.testLargeImageFootprintReturnsAfterClose` (EC-02)
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-078 · Performance tests NFR-05 and NFR-06: no main-thread hangs, 10 MB copy
+- **Module:** ClipboardMonitor + App (perf) · **Covers:** NFR-05, NFR-06, EC-01 · **Depends on:** T-073 · **Size:** M
+- **Files:** `Tests/ClipAnyPerfTests/{MainThreadResponsivenessTests,LargeCopyTests}.swift`, `Kit/S/ClipTestSupport/MainThreadHeartbeat.swift`
+- **Outline:**
+  - A main-actor heartbeat (a 10 ms `Task` loop) records the maximum gap while:
+    - 100 rapid copies go to a private pasteboard through the monitor with a 100 ms interval;
+    - a 10 MB text copy is recorded.
+  - Assert the maximum gap < 250 ms. The Main Thread Checker is enabled in the scheme.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `MainThreadResponsivenessTests.testHundredRapidCopiesNoHangOver250ms` (NFR-05)
+    - `LargeCopyTests.test10MBTextRecordedWithoutHang` (NFR-06, EC-01)
+    - `LargeCopyTests.testSearchIndexUsesFirst100kOf10MB` (NFR-06)
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-079 · Robustness test NFR-07: long fuzzy queries
+- **Module:** Search (perf) · **Covers:** NFR-07, EC-19 · **Depends on:** T-048, T-073 · **Size:** S
+- **Files:** `Kit/Tests/ClipPerfKitTests/FuzzyRobustnessTests.swift`
+- **Outline:**
+  - A 1,000-character query in Fuzzy and Mixed modes against the standard fixture (T-073).
+  - 10,000 seeded random queries (lengths 1–2,000, including astral-plane scalars).
+  - Assert no crash, fallback to exact semantics, and each run under 50 ms × multiplier.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `FuzzyRobustnessTests.test1000CharQueryFuzzyNoCrash`
+    - `FuzzyRobustnessTests.test1000CharQueryMixedNoCrash`
+    - `FuzzyRobustnessTests.testRandomizedQueriesNeverCrash`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-080 · Performance test NFR-19: cold start with 9,999 items and 100 images
+- **Module:** App (perf) · **Covers:** NFR-19 · **Depends on:** T-073 · **Size:** M
+- **Files:** `Tests/ClipAnyPerfTests/StartupPerformanceTests.swift`, `Tests/ClipAnyUITests/LaunchPerformanceUITests.swift`
+- **Outline:**
+  - Pre-seed `CLIPANY_DATA_DIR` with the cold-start fixture.
+  - Launch and read the signposts `launchToStatusItem` and `launchToFirstPopup` (the popup is opened through a DEBUG launch arg `-ClipAnyOpenPopupOnLaunch`).
+  - Also run `XCTApplicationLaunchMetric`.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `StartupPerformanceTests.testStatusItemUnder1sWith9999Items`
+    - `StartupPerformanceTests.testFirstPopupUnder300ms`
+    - `LaunchPerformanceUITests.testLaunchMetric`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-081 · Reliability NFR-18: crash, kill -9 and sleep/wake
+- **Module:** HistoryStore + App · **Covers:** NFR-18, EC-13 · **Depends on:** T-021, T-015 · **Size:** M
+- **Files:** `Kit/Package.swift` (add the test-only executable target `StoreStressHelper`, not in any product), `scripts/allowed-module-deps.json` (allow `StoreStressHelper → ClipHistory, ClipShared`), `Kit/Sources/StoreStressHelper/main.swift`, `Kit/T/ClipHistoryTests/ReliabilityTests.swift`, `Tests/ClipAnyAppTests/WakeReloadTests.swift`
+- **Outline:**
+  - The helper process records 100 rapid copies into a temp store. The test sends `SIGKILL` at a random point, reopens the store and runs `integrity_check`. It asserts the count equals the number of committed records and that the orphan sweep removes partial blobs.
+  - Wake: simulate `didWake`, and the view model reloads with the count unchanged.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `ReliabilityTests.testKill9DuringRapidCopiesLeavesIntactDatabase`
+    - `ReliabilityTests.testReopenAfterCrashSweepsOrphanBlobs`
+    - `WakeReloadTests.testWakeReloadsAndCountUnchanged` (EC-13)
+  - [ ] `scripts/check-module-deps.sh` still passes.
+  - [ ] Manual (release checklist): lock overnight, then the count is unchanged.
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-082 · Accessibility: VoiceOver labels, keyboard-only use, Reduce Motion, Increase Contrast, audits
+- **Module:** PopupUI + Settings (UI) + MenuBar · **Covers:** F-57, NFR-14 · **Depends on:** T-059, T-066, T-067, T-068, T-072, T-058 · **Size:** L
+- **Files:** `Kit/S/ClipPopupUI/Views/*` (`.accessibilityLabel`, `.accessibilityValue`, `.accessibilityAddTraits`), `Kit/S/ClipSettingsUI/*`, `Kit/T/ClipPopupUITests/{AccessibilityLabelTests,ReduceMotionTests,IncreaseContrastTests}.swift`, `Tests/ClipAnyUITests/{AccessibilityAuditUITests,KeyboardOnlyUITests}.swift`
+- **Outline:**
+  - Row label: "<title>, <kind>, pinned" or "unpinned".
+  - The search field is labelled and announced on open (`NSAccessibility.post(.focusedUIElementChanged)`).
+  - Preview and status item are labelled.
+  - High-contrast highlight colours when `accessibilityDisplayShouldIncreaseContrast` is on.
+  - Reduce Motion handling as in T-059.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `AccessibilityLabelTests.testRowLabelIncludesTitleTypeAndPinned` (F-57 AC1)
+    - `AccessibilityLabelTests.testSearchFieldLabelled` (F-57 AC1)
+    - `AccessibilityAuditUITests.testPopupPassesAudit` (NFR-14, `performAccessibilityAudit`)
+    - `AccessibilityAuditUITests.testSettingsPassesAudit` (NFR-14)
+    - `KeyboardOnlyUITests.testFullFlowWithoutMouse` (NFR-14)
+    - `ReduceMotionTests.testPreviewAnimationDisabled`
+    - `IncreaseContrastTests.testHighlightUsesHighContrastColours`
+  - [ ] Manual: the VoiceOver script for F-57 AC1 is in the release checklist.
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-083 · Localization: String Catalogs, German, fallback, pseudo-localisation
+- **Module:** all UI modules + App · **Covers:** F-56, NFR-15 · **Depends on:** T-082 · **Size:** M
+- **Files:** `Kit/S/<UI targets>/Resources/Localizable.xcstrings`, `App/Resources/Localizable.xcstrings`, `Package.swift` (`defaultLocalization: "en"`, resources), `.swiftlint.yml` (`no_hardcoded_ui_strings`: `Text("…")` / `Button("…")` literals without `LocalizedStringKey` comments), `Kit/T/ClipSharedTests/LocalizationCatalogTests.swift`, `Tests/ClipAnyUITests/PseudoLocalizationUITests.swift`
+- **Outline:**
+  - Every user-facing string goes through `String(localized:bundle: .module)` or `LocalizedStringKey` with a bundle.
+  - Add a German (`de`) translation for every Settings string.
+  - The test scans the catalogs for `stale` or `new` states and for missing English values.
+  - The UI test runs with `-AppleLanguages (de)` and with `-NSDoubleLocalizedStrings YES`.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `LocalizationCatalogTests.testNoStaleOrMissingEntries` (NFR-15)
+    - `LocalizationCatalogTests.testGermanCatalogCoversSettings` (F-56 AC1)
+    - `LocalizationCatalogTests.testMissingTranslationFallsBackToEnglish` (F-56 AC2)
+    - `PseudoLocalizationUITests.testNoUnlocalizedTextInSettings` (NFR-15)
+    - `PseudoLocalizationUITests.testGermanSettingsLabels` (F-56 AC1)
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-084 · Edge-case polish: missing files, live updates
+- **Module:** PopupUI + Paster · **Covers:** EC-03, EC-30, F-05 (robustness) · **Depends on:** T-059, T-032 · **Size:** S
+- **Files:** `Kit/S/ClipPopupUI/RowModel.swift` ("missing" badge), `Kit/S/ClipPaster/Paster.swift` (skip missing URLs), `Kit/T/ClipPopupUITests/{RowModelTests,PopupViewModelTests}.swift`, `Kit/T/ClipPasterTests/PasterTests.swift`
+- **Outline:**
+  - `FileManager.fileExists` is checked lazily for visible file rows and at paste time.
+  - An all-missing item pastes nothing and shows a notice.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `RowModelTests.testMissingFileBadge` (EC-03)
+    - `PasterTests.testMissingFilesSkipped` (EC-03)
+    - `PasterTests.testAllMissingShowsNotice`
+    - `PopupViewModelTests.testCopiesArrivingWhileOpenKeepSelection` (EC-30)
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+---
+
+## M4: Release pipeline
+
+### - [ ] T-085 · Signing configuration and Hardened Runtime verification
+- **Module:** INFRA · **Covers:** NFR-12 (runtime flag), NFR-17 · **Depends on:** T-007, T-004 · **Size:** S
+- **Files:** `scripts/verify-signature.sh`, `project.yml` (Release signing: `CODE_SIGN_STYLE: Manual`, `CODE_SIGN_IDENTITY: "Developer ID Application"`, `OTHER_CODE_SIGN_FLAGS: --timestamp`), `Tests/ClipAnyAppTests/EntitlementsTests.swift`
+- **Outline:**
+  - The script asserts:
+    - `codesign --verify --deep --strict`
+    - the runtime flag
+    - an empty entitlements set
+    - Team ID = `$CLIPANY_TEAM_ID`
+    - `lipo -info` = arm64
+  - It has an `--adhoc` mode for CI without certificates.
+- **Definition of Done:**
+  - [ ] `scripts/verify-signature.sh --adhoc build/clipAny.app` passes in CI.
+  - [ ] Test `EntitlementsTests.testEntitlementsFileIsEmpty` passes.
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-086 · Release build: archive, export, ZIP and DMG
+- **Module:** INFRA · **Covers:** NFR-17, NFR-16 · **Depends on:** T-085 · **Size:** M
+- **Files:** `scripts/build-release.sh`, `scripts/ExportOptions.plist` (`method: developer-id`, `teamID: TEAM_ID_PLACEHOLDER`), `scripts/dmg-background.png` (optional)
+- **Outline:**
+  - Steps 2 and 4 of architecture §12.3.
+  - A `--dry-run` mode archives ad-hoc and packages unsigned artefacts for CI smoke testing.
+- **Definition of Done:**
+  - [ ] `scripts/build-release.sh --dry-run 0.0.0` produces `clipAny-0.0.0.zip` and `.dmg` in CI.
+  - [ ] `lipo -info` on the binary shows only arm64.
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-087 · Notarization and stapling
+- **Module:** INFRA · **Covers:** NFR-17 · **Depends on:** T-086 · **Size:** M
+- **Files:** `scripts/notarize.sh`
+- **Outline:**
+  - `notarytool submit --wait` with an App Store Connect API key from the environment.
+  - Parse the JSON status and fetch the log on failure.
+  - `stapler staple` and `stapler validate`.
+  - `spctl -a -vv` (app) and `spctl -a -vv -t install` (DMG).
+  - `--check-env` mode for validation without credentials.
+- **Definition of Done:**
+  - [ ] `scripts/notarize.sh --check-env` fails clearly when the variables are missing and passes when they're present (placeholders).
+  - [ ] Release checklist: `spctl` reports "Notarized Developer ID" and `stapler validate` passes (NFR-17).
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-088 · Sparkle appcast and EdDSA signing pipeline
+- **Module:** INFRA + Updates · **Covers:** NFR-17, F-55 · **Depends on:** T-087, T-072 · **Size:** M
+- **Files:** `scripts/make-appcast.sh`, `Tests/ClipAnyAppTests/AppcastSignatureTests.swift`, `Tests/ClipAnyAppTests/Fixtures/{test-ed25519.pub,signed-sample.zip,appcast-sample.xml}`
+- **Outline:**
+  - Use Sparkle's `bin/sign_update` and `generate_appcast` from the resolved package artefacts.
+  - Enclosure URLs are HTTPS.
+  - Publish to `gh-pages`.
+  - The test verifies a fixture signature with `Curve25519.Signing.PublicKey` (CryptoKit) to prove the format.
+- **Definition of Done:**
+  - [ ] `scripts/make-appcast.sh --self-test` creates a throwaway key pair, signs a sample, and the produced appcast contains `sparkle:edSignature` and HTTPS URLs.
+  - [ ] Tests: `AppcastSignatureTests.testSignatureVerifiesWithPublicKey`, `AppcastSignatureTests.testAppcastEnclosureIsHTTPS`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-089 · Release workflow and release checklist
+- **Module:** INFRA · **Covers:** NFR-17 (plus the manual checks for F-54, NFR-03, NFR-08, NFR-09, NFR-12, NFR-16, NFR-18) · **Depends on:** T-088 · **Size:** M
+- **Files:** `.github/workflows/release.yml`, `docs/release-checklist.md`
+- **Outline:**
+  - Triggered on a `v*` tag.
+  - A temporary keychain import, then build-release → verify-signature → notarize → make-appcast → `gh release create`.
+  - Secrets per architecture §12.3.
+  - The checklist lists every Manual item from T-007, T-037, T-038, T-039, T-042, T-043, T-047, T-053, T-055, T-071, T-072, T-081 and T-082, plus the real-budget (multiplier 1.0) perf runs from T-074 to T-080 on an M1.
+  - **Manual CI item from T-007:** "After a GitHub remote is created (a human decision), the first push to `main` runs `ci.yml` green on `macos-14` with Xcode 16 / Swift 6.0.x, as shown in the job log. A throwaway PR with a seeded lint violation turns it red."
+- **Definition of Done:**
+  - [ ] A `workflow_dispatch` dry run with `dry_run: true` succeeds without secrets (it skips signing and notarization).
+  - [ ] The checklist exists and every manual item has an owner field. It includes the "CI green on the first push to a GitHub remote" item.
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-090 · Compatibility checks for macOS 14 and arm64
+- **Module:** INFRA · **Covers:** NFR-16 · **Depends on:** T-007 · **Size:** S
+- **Files:** `.github/workflows/ci.yml` (a `lipo` step after build), `Tests/ClipAnyAppTests/BuildSettingsTests.swift`
+- **Outline:**
+  - CI on `macos-14` covers "tests pass on macOS 14".
+  - The release checklist covers "tests pass on the current macOS" (a local run on the host).
+  - `lipo -archs` equals `arm64`.
+- **Definition of Done:**
+  - [ ] Tests: `BuildSettingsTests.testDeploymentTargetIs14AndArm64Only`, `BuildSettingsTests.testRunningOnMacOS14OrLater`
+  - [ ] The CI step `lipo -archs` prints exactly `arm64`.
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+---
+
+## M5: P2 extras
+
+### - [ ] T-091 · Schema migration v2 (expiry, protected, collection)
+- **Module:** HistoryStore + Shared · **Covers:** INFRA, F-63, F-64, F-67 (schema) · **Depends on:** T-044, T-016 · **Size:** S
+- **Files:** `Kit/S/ClipHistory/Migrations.swift` (`v2_p2Extras`), `Kit/S/ClipHistory/ItemRecord.swift`, `Kit/T/ClipHistoryTests/MigrationTests.swift`
+- **Outline:** Architecture §4.2. `ClipSummary` gets real values. Eviction and clear predicates are updated per §4.4.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `MigrationTests.testV1FixtureMigratesToV2PreservingData`
+    - `MigrationTests.testV2DefaultsForExistingRows`
+    - `MigrationTests.testSecureDeleteStillOnAfterMigration`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-092 · Secure deletion end to end on every deletion path
+- **Module:** HistoryStore + App · **Covers:** F-65, NFR-13, EC-24 · **Depends on:** T-091, T-040 · **Size:** M
+- **Files:** `Tests/ClipAnyAppTests/SecureDeletionEndToEndTests.swift`, `Kit/T/ClipHistoryTests/SecureDeletionTests.swift` (extends), `Kit/S/ClipSettingsUI/AdvancedTab.swift` ("About secure deletion" note, I-01)
+- **Outline:**
+  - Drive the real composition root over a temp data dir:
+    1. Copy "ZZ-SECRET-123", via a text item and via an image whose blob contains the marker bytes.
+    2. Delete / evict / clear / clear all / forget.
+    3. Run the quit path (checkpoint, close).
+    4. Byte-search every file.
+- **Definition of Done:**
+  - [ ] F-65 AC1 holds for delete, eviction, clear and clear all.
+  - [ ] Tests:
+    - `SecureDeletionEndToEndTests.testZZSecretGoneAfterDeleteAndQuit`
+    - `SecureDeletionEndToEndTests.testZZSecretGoneAfterEvictionAndQuit`
+    - `SecureDeletionEndToEndTests.testZZSecretGoneAfterClearAndQuit`
+    - `SecureDeletionEndToEndTests.testZZSecretGoneAfterClearAllAndQuit`
+    - `SecureDeletionTests.testForgottenStringNotFoundInAnyFile`
+    - `SecureDeletionTests.testDeletedImageBlobNotFound`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-093 · Maximum item size (skip or truncate, with a notice)
+- **Module:** ClipboardMonitor + App + Settings (UI) · **Covers:** F-66, EC-01 · **Depends on:** T-021, T-036 · **Size:** M
+- **Files:** `Kit/S/ClipMonitor/{PasteboardService,CaptureFilter}.swift` (size check per representation before building), `App/Sources/CaptureCoordinator.swift` (one-time notice per change), `Kit/S/ClipSettingsUI/StorageTab.swift`, `Kit/T/ClipMonitorTests/MaxItemSizeTests.swift`, `Tests/ClipAnyPerfTests/PopupOpenPerformanceTests.swift`
+- **Outline:**
+  - Sum the representation sizes while reading. Stop reading once the limit is exceeded in Skip mode.
+  - Truncate mode applies to text only (I-14).
+  - The notice is a transient banner in the popup and a notification if F-59 is on.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `MaxItemSizeTests.testSixtyMBTextSkippedWithNotice` (F-66 AC1)
+    - `MaxItemSizeTests.testNoticeShownOncePerCopy` (F-66 AC1)
+    - `MaxItemSizeTests.testTruncateModeTruncatesText`
+    - `MaxItemSizeTests.testImagesOverLimitSkippedEvenInTruncate`
+    - `MaxItemSizeTests.testReadingStopsOnceLimitExceeded`
+    - `PopupOpenPerformanceTests.testPopupUnder100msAfterOversizeCopy` (F-66 AC1)
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-094 · Per-item expiry and the global "older than N days" rule
+- **Module:** HistoryStore + App + PopupUI + Settings (UI) · **Covers:** F-63 · **Depends on:** T-092 · **Size:** M
+- **Files:** `Kit/S/ClipHistory/ExpirySweeper.swift`, `App/Sources/LifecycleCoordinator.swift` (sweep on launch and hourly through the `Clock`), `Kit/S/ClipPopupUI/Views/PreviewView.swift` ("Expire after…" menu: 1 h, 1 day, 7 days, never), `Kit/S/ClipSettingsUI/StorageTab.swift`, `Kit/T/ClipHistoryTests/ExpirySweepTests.swift`
+- **Outline:**
+  - The sweep deletes unpinned history items with `lastCopiedAt < now - N days` when the rule is on, and any item with `expiresAt < now`, through the scrubbing delete path.
+  - A timer fires at the next `expiresAt`, so per-item TTLs aren't limited to the hourly cadence.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `ExpirySweepTests.testUnpinnedOlderThan7DaysRemovedOnSweep` (F-63 AC1)
+    - `ExpirySweepTests.testSweepRunsOnLaunchAndHourly` (F-63 AC1)
+    - `ExpirySweepTests.testPerItemTTLRemovedAfter61Minutes` (F-63 AC2)
+    - `ExpirySweepTests.testExpiredItemScrubbed` (F-63 AC2, F-65)
+    - `ExpirySweepTests.testPinsNeverExpireByGlobalRule`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-095 · Protected (non-evictable) items
+- **Module:** HistoryStore + Hotkeys + PopupUI · **Covers:** F-67 · **Depends on:** T-091, T-032 · **Size:** S
+- **Files:** `Kit/S/ClipHistory/HistoryStore+Protect.swift`, `Kit/S/ClipHotkeys/{ShortcutNames,LocalShortcutMatcher}.swift` (⌥L), `Kit/S/ClipPopupUI/Views/HistoryRowView.swift` (lock glyph), `Kit/T/ClipHistoryTests/HistoryStoreProtectTests.swift`, `Kit/T/ClipHotkeysTests/LocalShortcutMatcherTests.swift`
+- **Outline:** `isProtected` is excluded from eviction and from `clear(.unpinned)`, and removed by `clear(.all)`.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `HistoryStoreProtectTests.testProtectedSurvivesEviction` (F-67 AC1)
+    - `HistoryStoreProtectTests.testClearKeepsProtected` (F-67 AC2)
+    - `HistoryStoreProtectTests.testClearAllRemovesProtected` (F-67 AC2)
+    - `LocalShortcutMatcherTests.testOptionLTogglesProtect`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-096 · Snippets group
+- **Module:** HistoryStore + PopupUI + Settings (UI) + Hotkeys · **Covers:** F-64 · **Depends on:** T-091, T-033 · **Size:** L
+- **Files:** `Kit/S/ClipHistory/HistoryStore+Snippets.swift`, `Kit/S/ClipPopupUI/{PopupViewModel,Views/SnippetsSection}.swift`, `Kit/S/ClipSettingsUI/PinsTab.swift` (Snippets table), `Kit/S/ClipHotkeys/LocalShortcutMatcher.swift` (⌘0), `Kit/T/ClipHistoryTests/SnippetsTests.swift`, `Kit/T/ClipPopupUITests/SnippetsViewTests.swift`
+- **Outline:**
+  - `collection = 'snippet'` items are created from Settings or from "Add to Snippets" in the preview.
+  - They are excluded from eviction, `clear(.unpinned)` and `clear(.all)`, and deleted only explicitly.
+  - ⌘0 toggles a snippets-only view.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `SnippetsTests.testAddSnippetShowsInSection` (F-64 AC1)
+    - `SnippetsTests.testSnippetSurvivesClearAll` (F-64 AC1)
+    - `SnippetsTests.testSnippetNeverEvicted` (F-64 AC1)
+    - `SnippetsViewTests.testCommandZeroShowsOnlySnippets` (F-64 AC2)
+    - `SnippetsTests.testSnippetDeletionScrubs`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-097 · JSON export and import
+- **Module:** HistoryStore + App + Settings (UI) · **Covers:** F-62 · **Depends on:** T-091 · **Size:** L
+- **Files:** `Kit/S/ClipHistory/{HistoryExporter,HistoryImporter,ExportSchema}.swift`, `Kit/S/ClipSettingsUI/StorageTab.swift` (Export…, Import… through `NSSavePanel` / `NSOpenPanel`), `Kit/T/ClipHistoryTests/ExportImportTests.swift`, `Kit/T/ClipHistoryTests/Fixtures/{export-v1.json,malformed.json}`
+- **Outline:**
+  - Versioned schema `{ "format": "clipany-export", "version": 1, "items": [ { content, types: [{type, base64}], timestamps, copyCount, pinned, pinKey, pinOrder, customTitle, collection, isProtected } ] }`, UTF-8.
+  - Import validates the whole file first, then inserts in one transaction (all or nothing) and dedups by hash.
+  - The export file is written with mode 0600, and the UI warns that it isn't scrubbed by clipAny.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `ExportImportTests.testExportsTwelveRecordsWithFields` (F-62 AC1)
+    - `ExportImportTests.testImportRestoresOrderAndPins` (F-62 AC2)
+    - `ExportImportTests.testMalformedFileChangesNothing` (F-62 AC3)
+    - `ExportImportTests.testBinaryRepresentationsBase64RoundTrip`
+    - `ExportImportTests.testImportDedupsAgainstExisting`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-098 · "Paste previous item" hotkey
+- **Module:** Hotkeys + App + Settings (UI) · **Covers:** F-10, F-22 (AC2 for paste-previous), NFR-12 · **Depends on:** T-039, T-027 · **Size:** M
+- **Files:** `Kit/S/ClipHotkeys/HotkeyService.swift` (`pastePrevious` handler when assigned), `App/Sources/PopupCoordinator+PastePrevious.swift`, `Kit/S/ClipSettingsUI/GeneralTab.swift` (recorder, suggested ⌥⇧⌘V), `Tests/ClipAnyAppTests/{PastePreviousTests,AccessibilityPromptPolicyTests}.swift`
+- **Outline:**
+  - Item #2 in display order (unpinned group) → paste action → it becomes item 1 through `touch`.
+  - Untrusted → the same sheet as F-22 AC2.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `PastePreviousTests.testPastesSecondItemAndMakesItFirst` (F-10 AC1)
+    - `PastePreviousTests.testUnassignedDoesNothing` (F-10 AC2)
+    - `AccessibilityPromptPolicyTests.testPastePreviousUntrustedShowsSheetNoPrompt` (F-22 AC2, NFR-12)
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-099 · Native colour pasteboard capture
+- **Module:** ClipboardMonitor + PopupUI + Paster · **Covers:** F-06 (AC3) · **Depends on:** T-067, T-020 · **Size:** S
+- **Files:** `Kit/S/ClipMonitor/ClipBuilder+Color.swift` (`NSColor` pasteboard type via `NSKeyedUnarchiver.unarchivedObject(ofClass: NSColor.self, from:)`, sRGB conversion, hex), `Kit/T/ClipMonitorTests/ClipBuilderTests.swift`, `Kit/T/ClipPopupUITests/RowModelTests.swift`, `Kit/T/ClipPasterTests/PasterTests.swift`
+- **Outline:** The colour type yields `kind = .color` with a hex title and `colorHex` set. The original representation is kept, so pasting returns a colour.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `ClipBuilderTests.testNSColorPasteboardCreatesColorItemWithHexTitle` (F-06 AC3)
+    - `RowModelTests.testColorItemShowsSwatch` (F-06 AC3)
+    - `PasterTests.testColorItemWritesOriginalColorType`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-100 · Save an image to a file from the preview
+- **Module:** PopupUI + App · **Covers:** F-68 · **Depends on:** T-059 · **Size:** S
+- **Files:** `Kit/S/ClipPopupUI/Views/PreviewView.swift` (toolbar Save, ⌘S), `App/Sources/PopupCoordinator+SaveImage.swift` (`NSSavePanel` and ImageIO PNG encode), `Tests/ClipAnyAppTests/SaveImageTests.swift`
+- **Outline:** Decode the original image representation and encode it as PNG with the same pixel dimensions. The save panel is injectable for tests.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `SaveImageTests.testCommandSWritesPNGWithIdenticalDimensions` (F-68 AC1)
+    - `SaveImageTests.testCommandSIgnoredForNonImages`
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+---
+
+## Dependency check (self-check)
+
+**Method:** every task's dependencies were checked to be strictly smaller IDs. The numeric order T-001 → T-100 is therefore a valid topological order, and no cycle is possible.
+
+**Checked order:** T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008 (M0) → T-009 … T-044 (M1) → T-045 … T-072 (M2) → T-073 … T-084 (M3) → T-085 … T-090 (M4) → T-091 … T-100 (M5).
+
+The edges that cross milestones all point backwards:
+
+| Milestone | Earliest outside dependency |
+|---|---|
+| M0 | none (no prerequisites; T-001 has none) |
+| M1 | T-002 (M0) and T-008 (M0) |
+| M2 | M1 tasks only |
+| M3 | M1 and M2 only |
+| M4 | M0 (T-004, T-007) and M2 (T-072) |
+| M5 | M1, M2 and M3 only (e.g. T-091 → T-044, T-099 → T-067) |
+
+**No forward references.** Spot-checks of the longest chains:
+- T-001 → T-002 → T-009 → T-010 → T-012 → T-013 → T-014 → T-015 → T-038 → T-039 → T-098
+- T-024 → T-048 → T-049 → T-050 → T-075
+- T-073 → T-079
+- T-085 → T-086 → T-087 → T-088 → T-089
