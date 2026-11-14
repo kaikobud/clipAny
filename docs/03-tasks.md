@@ -422,7 +422,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `SourceAppTests.testNSPasteboardSourceOverridesFrontmost`
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-020 · `ClipBuilder`: text, RTF, HTML, image, file and colour-hex → `NewClip`
+### - [x] T-020 · `ClipBuilder`: text, RTF, HTML, image, file and colour-hex → `NewClip`
 - **Module:** ClipboardMonitor · **Covers:** F-02 (AC1), F-03, F-04, F-05 (AC1), F-37 (AC2 hash), F-06 (hex detection), NFR-06, EC-12, EC-18 · **Depends on:** T-010 · **Size:** L
 - **Files:** `Kit/S/ClipMonitor/{ClipBuilder,ContentHasher,Thumbnailer,KindClassifier}.swift`, `Kit/T/ClipMonitorTests/ClipBuilderTests.swift`, `Kit/T/ClipMonitorTests/Fixtures/{bold.rtf,page.html,shot.png,photo.heic}`
 - **Outline:**
@@ -433,7 +433,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - Thumbnail via `CGImageSourceCreateThumbnailAtIndex` (max 400 px) and pixel size via ImageIO.
   - `colorHex` for text matching `^#?[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$`.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `ClipBuilderTests.testPlainTextItem` (F-02 AC1)
     - `ClipBuilderTests.testRTFKeepsRTFAndPlain` (F-03 AC1)
     - `ClipBuilderTests.testHTMLTitleFromPlainText` (F-03 AC2)
@@ -445,7 +445,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `ClipBuilderTests.testSearchTextCappedAt100kChars` (NFR-06)
     - `ClipBuilderTests.testHundredObjectReplacementCharsDoNotHang` (EC-18)
     - `ClipBuilderTests.testHexTextSetsColorHex`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-021 · `ClipboardMonitor` polling loop and the capture pipeline into the store
 - **Module:** ClipboardMonitor · **Covers:** F-01 (AC1, AC3), NFR-05, NFR-03 (design), EC-13, EC-25 · **Depends on:** T-017, T-019, T-020, T-013 · **Size:** M

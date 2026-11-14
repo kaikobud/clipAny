@@ -63,11 +63,17 @@ let testSupportTarget: Target = .target(
     swiftSettings: ourSwiftSettings
 )
 
+/// Test resources, by test target (copied as-is, read through `Bundle.module`).
+let testResources: [String: [Resource]] = [
+    "ClipMonitorTests": [.copy("Fixtures")],
+]
+
 /// One Swift Testing target per library target: `<Target>Tests`.
 let unitTestTargets: [Target] = libraryTargets.map { target in
     .testTarget(
         name: "\(target.name)Tests",
         dependencies: [.target(name: target.name), "ClipTestSupport"],
+        resources: testResources["\(target.name)Tests"],
         swiftSettings: ourSwiftSettings
     )
 }
