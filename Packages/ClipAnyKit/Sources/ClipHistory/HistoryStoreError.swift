@@ -11,4 +11,6 @@ public enum HistoryStoreError: Error, Sendable, Equatable {
     case notFound(ItemID)
     /// A blob file could not be written or read.
     case blobIO(String)
+    /// An edit would make the item identical to another item (F-29 AC2: a merge is refused).
+    case duplicateContent(ItemID)
 }

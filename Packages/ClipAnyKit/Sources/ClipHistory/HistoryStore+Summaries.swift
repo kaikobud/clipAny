@@ -32,14 +32,25 @@ enum SummaryQuery {
         try fetchPinned(database) + fetchUnpinned(database, sort: sort)
     }
 
-    static func fetchPinned(_ database: Database) throws -> [ClipSummary] {
-        try Row.fetchAll(database, sql: "SELECT \(columns) FROM item WHERE isPinned = 1 ORDER BY pinOrder, id")
-            .map(summary(from:))
+    static func fetchPinned(_ database: Database, limit: Int = -1, offset: Int = 0) throws -> [ClipSummary] {
+        try Row.fetchAll(
+            database,
+            sql: "SELECT \(columns) FROM item WHERE isPinned = 1 ORDER BY pinOrder, id LIMIT ? OFFSET ?",
+            arguments: [limit, offset]
+        ).map(summary(from:))
     }
 
-    static func fetchUnpinned(_ database: Database, sort: ClipShared.SortOrder) throws -> [ClipSummary] {
-        try Row.fetchAll(database, sql: "SELECT \(columns) FROM item WHERE isPinned = 0 ORDER BY \(displayOrder(sort))")
-            .map(summary(from:))
+    static func fetchUnpinned(
+        _ database: Database,
+        sort: ClipShared.SortOrder,
+        limit: Int = -1,
+        offset: Int = 0
+    ) throws -> [ClipSummary] {
+        try Row.fetchAll(
+            database,
+            sql: "SELECT \(columns) FROM item WHERE isPinned = 0 ORDER BY \(displayOrder(sort)) LIMIT ? OFFSET ?",
+            arguments: [limit, offset]
+        ).map(summary(from:))
     }
 
     static func summary(from row: Row) -> ClipSummary {

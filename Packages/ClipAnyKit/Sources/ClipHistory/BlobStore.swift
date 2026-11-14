@@ -79,6 +79,14 @@ actor BlobStore {
         return removed
     }
 
+    /// The total size of the files in the blob directory.
+    func totalSize() throws -> Int64 {
+        try storedNames().reduce(Int64(0)) { total, name in
+            let attributes = try FileManager.default.attributesOfItem(atPath: url(for: name).path)
+            return total + ((attributes[.size] as? NSNumber)?.int64Value ?? 0)
+        }
+    }
+
     /// The blob file names currently on disk (tests, sweeps).
     func storedNames() throws -> [String] {
         guard FileManager.default.fileExists(atPath: directory.path) else { return [] }

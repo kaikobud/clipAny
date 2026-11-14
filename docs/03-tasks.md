@@ -349,7 +349,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `SecureDeletionTests.testDeletedBlobBytesNotFound`
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-016 · Summary observation stream, search documents, and pin/unpin
+### - [x] T-016 · Summary observation stream, search documents, and pin/unpin
 - **Module:** HistoryStore · **Covers:** F-26, F-27 (Top default), F-14 (docs), NFR-06 (cap) · **Depends on:** T-013 · **Size:** M
 - **Files:** `Kit/S/ClipHistory/{HistoryStore+Observation,HistoryStore+Pins,HistoryStore+Search}.swift`, `Kit/T/ClipHistoryTests/{HistoryStoreObservationTests,HistoryStorePinTests}.swift`
 - **Outline:**
@@ -357,14 +357,14 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - `setPinned` assigns `pinOrder = max + 1`. Pin keys come in T-057; v1 passes `nil`.
   - `searchDocuments()` caps text at 100,000 characters.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `HistoryStoreObservationTests.testSummaryChangesEmitsOnRecord`
     - `HistoryStoreObservationTests.testSummariesExcludeBlobColumns`
     - `HistoryStorePinTests.testPinMovesToPinnedGroup` (F-26 AC1)
     - `HistoryStorePinTests.testUnpinReturnsToList` (F-26 AC2)
     - `HistoryStorePinTests.testPinsOrderedByPinOrder`
     - `HistoryStorePinTests.testSearchDocumentsCapTextAt100k`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-017 · `PasteboardService` actor, `SystemPasteboard` adapter and `FakePasteboard`
 - **Module:** ClipboardMonitor · **Covers:** F-01, F-23 (AC2 write mode), NFR-05, EC-25, EC-32 · **Depends on:** T-010 · **Size:** M
