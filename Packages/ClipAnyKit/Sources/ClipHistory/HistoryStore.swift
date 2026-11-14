@@ -16,6 +16,8 @@ public final class HistoryStore: Sendable {
     let clock: any Clock<Duration>
     /// Representation bytes above 256 KB (ADR-0010).
     let blobs: BlobStore
+    /// Debounced WAL truncation after deletes; `nil` in memory (no WAL).
+    let checkpoints: CheckpointScheduler?
     let logger = Log.logger(.store)
     /// Test seam: runs as the last step inside `record`'s transaction. A throw must
     /// roll back the whole record (NFR-18). Always `nil` in production.
@@ -33,6 +35,13 @@ public final class HistoryStore: Sendable {
         self.clock = clock
         self.blobs = blobs
         self.recordFaultHook = recordFaultHook
+        checkpoints = paths == nil ? nil : CheckpointScheduler(clock: clock) { [writer, logger] in
+            do {
+                try await Self.truncateWAL(writer)
+            } catch {
+                logger.error("WAL checkpoint failed: \(String(describing: error), privacy: .public)")
+            }
+        }
     }
 
     /// Opens (creating if needed) `<data>/history.sqlite` in WAL mode and migrates it.
@@ -138,6 +147,10 @@ public final class HistoryStore: Sendable {
     /// `PRAGMA wal_checkpoint(TRUNCATE)`: moves the WAL into the database and truncates
     /// `-wal` to 0 bytes, so no old frame keeps deleted content (ADR-0001).
     public func checkpointTruncate() async throws {
+        try await Self.truncateWAL(writer)
+    }
+
+    static func truncateWAL(_ writer: any DatabaseWriter) async throws {
         _ = try await writer.writeWithoutTransaction { database in
             try database.checkpoint(.truncate)
         }
@@ -150,8 +163,10 @@ public final class HistoryStore: Sendable {
         }
     }
 
-    /// Checkpoints (on disk) and closes every connection. The store is unusable afterwards.
+    /// Checkpoints immediately (on disk) and closes every connection, so no WAL frame
+    /// with deleted content survives quitting. The store is unusable afterwards.
     public func close() async throws {
+        await checkpoints?.cancel()
         if paths != nil {
             try await checkpointTruncate()
         }

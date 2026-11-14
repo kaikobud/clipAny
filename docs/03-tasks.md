@@ -330,15 +330,15 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `HistoryStoreContentTests.testMultiFileRepresentationsKeepItemIndex`
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-015 · Delete, clear and scrub (secure deletion core)
+### - [x] T-015 · Delete, clear and scrub (secure deletion core)
 - **Module:** HistoryStore · **Covers:** F-25 (AC1 disk), F-30 (AC1), F-43 (store side), F-65 (AC1 for delete, evict and clear), NFR-13, EC-24 · **Depends on:** T-014 · **Size:** M
 - **Files:** `Kit/S/ClipHistory/{HistoryStore+Delete,CheckpointScheduler}.swift`, `Kit/T/ClipHistoryTests/{HistoryStoreDeleteTests,SecureDeletionTests}.swift`
 - **Outline:**
   - `delete`, `clear(.unpinned|.all)` and `forget` share one path: collect the `blobName`s, delete the rows (cascade), commit, scrub the blobs, then schedule `wal_checkpoint(TRUNCATE)` with a 1 s debounce through the injected `Clock`.
   - `close()` checkpoints immediately.
 - **Definition of Done:**
-  - [ ] F-65 AC1 holds for delete, eviction and clear: after `close()`, a byte search of every file in the temp data dir finds no "ZZ-SECRET-123".
-  - [ ] Tests:
+  - [x] F-65 AC1 holds for delete, eviction and clear: after `close()`, a byte search of every file in the temp data dir finds no "ZZ-SECRET-123".
+  - [x] Tests:
     - `HistoryStoreDeleteTests.testDeleteRemovesItemAndRepresentations`
     - `HistoryStoreDeleteTests.testClearUnpinnedKeepsPins`
     - `HistoryStoreDeleteTests.testClearAllRemovesEverything`
@@ -347,7 +347,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `SecureDeletionTests.testClearedStringNotFoundInAnyFile`
     - `SecureDeletionTests.testWALTruncatedAfterDelete`
     - `SecureDeletionTests.testDeletedBlobBytesNotFound`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-016 · Summary observation stream, search documents, and pin/unpin
 - **Module:** HistoryStore · **Covers:** F-26, F-27 (Top default), F-14 (docs), NFR-06 (cap) · **Depends on:** T-013 · **Size:** M

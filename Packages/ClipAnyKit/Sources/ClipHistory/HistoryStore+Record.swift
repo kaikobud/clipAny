@@ -182,10 +182,13 @@ extension HistoryStore: ClipRecording {
     }
 
     /// Runs after a committed transaction that removed content: scrubs the blob
-    /// files the removed representations referenced (ADR-0010).
-    func didRemoveContent(blobNames: [String], removedItems _: Bool) async {
+    /// files the removed representations referenced (ADR-0010)
+    /// and schedules the debounced WAL checkpoint (ADR-0001).
+    func didRemoveContent(blobNames: [String], removedItems: Bool) async {
         await scrubBlobs(blobNames)
-        // TODO(T-015): schedule the debounced WAL checkpoint.
+        if removedItems || !blobNames.isEmpty {
+            await checkpoints?.schedule()
+        }
     }
 
     /// Scrubs blob files; failures are logged (a later orphan sweep retries them).
