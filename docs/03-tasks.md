@@ -519,7 +519,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `SearchIndexTests.testIncrementalNarrowing`
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-025 · Permissions: a non-prompting trust check and the single prompt site
+### - [x] T-025 · Permissions: a non-prompting trust check and the single prompt site
 - **Module:** Permissions · **Covers:** NFR-12 · **Depends on:** T-010 · **Size:** S
 - **Files:** `Kit/S/ClipPermissions/{AccessibilityPermission,AccessibilityPrompter,NotificationPermission}.swift`, `Kit/S/ClipTestSupport/SpyAccessibilityPermission.swift`, `Kit/T/ClipPermissionsTests/{AccessibilityPermissionTests,AccessibilityPrompterTests}.swift`
 - **Outline:**
@@ -527,13 +527,13 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - The AX C functions are injected as closures (`isTrustedFn`, `promptFn`) so tests can verify which is called.
   - `trustChanges(pollEvery:timeout:)` uses the injected `Clock`.
 - **Definition of Done:**
-  - [ ] Lint `ax_prompt_single_site` passes. The only call site is `AccessibilityPrompter.swift`.
-  - [ ] Tests:
+  - [x] Lint `ax_prompt_single_site` passes. The only call site is `AccessibilityPrompter.swift`.
+  - [x] Tests:
     - `AccessibilityPermissionTests.testIsTrustedNeverPrompts`
     - `AccessibilityPrompterTests.testPromptPassesPromptOptionTrue`
     - `AccessibilityPermissionTests.testTrustChangesStreamEmitsOnFlip`
     - `AccessibilityPermissionTests.testTrustPollingStopsAtTimeout`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-026 · Paster: copy, paste and plain paste, with a layout-aware ⌘V
 - **Module:** Paster · **Covers:** F-21, F-22 (AC1, AC2 copy part), F-23 (AC1, AC2), F-03 (AC1 paste), F-05 (AC2), EC-22 · **Depends on:** T-017, T-025 · **Size:** L
