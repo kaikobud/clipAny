@@ -1,7 +1,17 @@
-# SwiftFormat configuration. Minimal version from T-002 (excludes and the Swift
-# version); T-005 completes it.
+# SwiftFormat configuration (T-005). `swiftformat --lint .` must report nothing;
+# `swiftformat .` (make format) applies it.
 --swift-version 6.0
---exclude .build,Packages/ClipAnyKit/.build,Packages/ClipAnyKit/.swiftpm,DerivedData,.tools,*.xcodeproj
+--exclude .build,Packages/ClipAnyKit/.build,Packages/ClipAnyKit/.swiftpm,DerivedData,.tools,*.xcodeproj,scripts/lint-fixtures
+
+--indent 4
+--max-width 140
+--linebreaks lf
+--wrap-arguments before-first
+--wrap-parameters before-first
+--wrap-collections before-first
+--self remove
+--import-grouping testable-last
+--header ignore
 
 # The project's test naming convention is `<Suite>.test<Behaviour>` for both Swift
 # Testing and XCTest (ADR-0012 §6, docs/03-tasks.md), so the rule that strips the

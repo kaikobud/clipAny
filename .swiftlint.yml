@@ -1,5 +1,7 @@
-# SwiftLint configuration. Minimal version from T-002 (excluded paths and the
-# trailing-comma alignment with SwiftFormat); T-005 completes it.
+# SwiftLint configuration (T-005). Run with `--strict`: every warning fails.
+# Custom rules enforce project policies; scripts/test-lint-rules.sh proves each
+# one fires on a seeded fixture (scripts/lint-fixtures/).
+
 excluded:
   - .build
   - Packages/ClipAnyKit/.build
@@ -7,9 +9,83 @@ excluded:
   - DerivedData
   - .tools
   - "*.xcodeproj"
+  - scripts/lint-fixtures
+
+opt_in_rules:
+  - force_unwrapping
+  - implicitly_unwrapped_optional
+  - fatal_error_message
+  - discouraged_optional_boolean
+
+# force_try and force_cast are default rules; listed here as errors so that they
+# can never be downgraded by accident.
+force_try: error
+force_cast: error
 
 disabled_rules:
   # SwiftFormat's `trailingCommas` rule adds trailing commas to multi-line
   # collections; SwiftLint's default `trailing_comma` forbids them. SwiftFormat owns
   # this style decision, so the SwiftLint rule is off.
   - trailing_comma
+  # Replaced by the custom `todo_without_task_id` rule below, which allows
+  # `TODO(T-0xx)` and rejects any TODO/FIXME without a task ID.
+  - todo
+
+# Kept consistent with SwiftFormat's --max-width 140.
+line_length:
+  warning: 140
+  ignores_urls: true
+  ignores_comments: false
+
+custom_rules:
+  todo_without_task_id:
+    name: "TODO without task ID"
+    regex: '\b(TODO|FIXME)\b(?!\(T-\d{3}\))'
+    match_kinds:
+      - comment
+      - doccomment
+    message: "TODO/FIXME must name a task: `// TODO(T-0xx): …`."
+    severity: error
+
+  no_print:
+    name: "No print / NSLog"
+    regex: '\b(print|debugPrint|NSLog)\s*\('
+    match_kinds:
+      - identifier
+    message: "Use os.Logger with the subsystem and category from the architecture (§6)."
+    severity: error
+
+  no_global_key_monitor:
+    name: "No global key monitor or event tap"
+    regex: '\b(addGlobalMonitorForEvents|CGEvent\s*\.\s*tapCreate)\b'
+    message: "Global key monitors and event taps are forbidden (ADR-0007, NFR-12)."
+    severity: error
+
+  ax_prompt_single_site:
+    name: "Accessibility prompt outside its single site"
+    regex: '\b(AXIsProcessTrustedWithOptions|kAXTrustedCheckOptionPrompt)\b'
+    excluded: 'ClipPermissions/AccessibilityPrompter\.swift$'
+    message: "Only ClipPermissions/AccessibilityPrompter.swift may prompt for Accessibility (ADR-0014)."
+    severity: error
+
+  no_network_outside_updates:
+    name: "Network API outside ClipUpdates"
+    regex: '\b(URLSession|NWConnection|WKWebView|URLRequest)\b'
+    excluded: '/Sources/ClipUpdates/'
+    message: "No network access except Sparkle in ClipUpdates (NFR-08, ADR-0004)."
+    severity: error
+
+  no_html_attributed_string:
+    name: "No HTML attributed-string import"
+    regex: '(DocumentType\s*\.\s*html\b|\.documentType\s*:\s*\.html\b)'
+    message: "Never parse HTML into NSAttributedString: it can load remote resources (EC-04, NFR-08)."
+    severity: error
+
+  no_userdefaults_standard:
+    name: "UserDefaults.standard outside Settings"
+    regex: '\bUserDefaults\s*\.\s*standard\b'
+    excluded:
+      - '/Sources/ClipSettings/'
+      - '(^|/)App/'
+    message: "Use the injected SettingsStore; only ClipSettings and the composition root touch UserDefaults.standard."
+    severity: error

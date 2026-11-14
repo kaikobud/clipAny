@@ -1,6 +1,6 @@
 import AppKit
-@testable import ClipAnyApp
 import Testing
+@testable import ClipAnyApp
 
 /// F-01 AC2 baseline: the app runs as a menu bar agent (no Dock icon) with one
 /// status item whose menu can quit the app.

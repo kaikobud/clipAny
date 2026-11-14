@@ -110,7 +110,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `LaunchUITests.testAppLaunchesWithoutDockIconAndOneStatusItem`
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-005 · SwiftLint and SwiftFormat configs with project custom rules
+### - [x] T-005 · SwiftLint and SwiftFormat configs with project custom rules
 - **Module:** INFRA · **Covers:** INFRA (enables NFR-08, NFR-12, NFR-15 guards) · **Depends on:** T-001 · **Size:** S
 - **Files:** `.swiftlint.yml`, `.swiftformat`, `scripts/lint.sh`, `scripts/lint-fixtures/*.swift`, `scripts/test-lint-rules.sh`
 - **Outline:**
@@ -125,9 +125,9 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - Excluded paths: `.build`, `DerivedData`, `*.xcodeproj`, `scripts/lint-fixtures`.
   - SwiftFormat: `--swiftversion 6.0`, indent 4, `--maxwidth 140`, consistent with SwiftLint `line_length`.
 - **Definition of Done:**
-  - [ ] `scripts/lint.sh` passes on the repository.
-  - [ ] `scripts/test-lint-rules.sh` lints each fixture and asserts that each custom rule fires once: `no_print`, `no_global_key_monitor`, `ax_prompt_single_site`, `no_network_outside_updates`, `no_html_attributed_string`, `no_userdefaults_standard`.
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `scripts/lint.sh` passes on the repository.
+  - [x] `scripts/test-lint-rules.sh` lints each fixture and asserts that each custom rule fires once: `no_print`, `no_global_key_monitor`, `ax_prompt_single_site`, `no_network_outside_updates`, `no_html_attributed_string`, `no_userdefaults_standard`. (Also `todo_without_task_id`, and that the allowed paths stay silent.)
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-006 · Pinned tool bootstrap (including actionlint), Xcode selection with a local override, Makefile
 - **Module:** INFRA · **Covers:** INFRA · **Depends on:** T-003, T-005 · **Size:** S
