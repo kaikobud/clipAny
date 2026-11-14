@@ -5,6 +5,18 @@ import ClipShared
 public enum SkipReason: Sendable, Equatable {
     /// A privacy marker type (NFR-11, F-39 AC1, EC-05–EC-07). No data was read.
     case privacyMarker(String)
+    /// The source app is on the ignore list (F-38 AC1).
+    case ignoredApp
+    /// "Only record listed apps" is on and the source app isn't listed (F-38 AC3).
+    case appNotListed
+    /// The copy carries a user-ignored type (F-39 AC3).
+    case ignoredType(String)
+    /// Recording is paused (F-41 AC1).
+    case paused
+    /// "Ignore next copy" consumed this copy (F-41 AC2).
+    case ignoreNext
+    /// Empty or whitespace-only text (F-02 AC2, EC-17).
+    case emptyText
 }
 
 /// Whether a copy is recorded.
@@ -14,6 +26,10 @@ public enum CaptureDecision: Sendable, Equatable {
 }
 
 /// The capture rules as a pure function (architecture §3.4).
+///
+/// ``evaluate(types:source:rules:runtime:)`` runs the stages in order: privacy
+/// markers → app filter → custom types → content-type filter → paused / ignore next.
+/// ``evaluate(text:rules:)`` is the text stage, run on the built clip's text.
 public struct CaptureFilter: Sendable {
     /// The privacy markers in a fixed order, so the reported marker is deterministic.
     static let privacyMarkers = CaptureRules.alwaysIgnoredTypes.sorted()
@@ -26,8 +42,53 @@ public struct CaptureFilter: Sendable {
         privacyMarkers.first { types.contains($0) }
     }
 
+    public func evaluate(
+        types: Set<String>,
+        source: AppIdentity?,
+        rules: CaptureRules,
+        runtime: RuntimeCaptureState
+    ) -> CaptureDecision {
+        if let decision = markerStage(types: types) ?? appStage(source: source, rules: rules) ?? typeStage(types: types, rules: rules) {
+            return decision
+        }
+        // TODO(T-045): the content-type filter stage (F-07: saveText/saveImages/saveFiles).
+        if runtime.isPaused {
+            return .skip(.paused)
+        }
+        if runtime.ignoreNext {
+            return .skip(.ignoreNext)
+        }
+        return .record
+    }
+
+    /// The text stage: empty or whitespace-only text is not recorded (F-02 AC2,
+    /// EC-17). `nil` (no text, e.g. an image) passes.
+    public func evaluate(text: String?, rules _: CaptureRules) -> CaptureDecision {
+        guard let text else { return .record }
+        if text.allSatisfy(\.isWhitespace) {
+            return .skip(.emptyText)
+        }
+        // TODO(T-046): the ignore-by-regex stage (F-40) runs here.
+        return .record
+    }
+
     /// Stage 1: privacy markers.
     func markerStage(types: Set<String>) -> CaptureDecision? {
         Self.privacyMarker(in: types).map { .skip(.privacyMarker($0)) }
+    }
+
+    /// Stage 2: the app filter (F-38). An unknown source passes "ignore listed" and
+    /// fails "only listed".
+    func appStage(source: AppIdentity?, rules: CaptureRules) -> CaptureDecision? {
+        let listed = source?.bundleID.map(rules.ignoredApps.contains) ?? false
+        switch rules.appFilterMode {
+        case .ignoreListed: return listed ? .skip(.ignoredApp) : nil
+        case .onlyListed: return listed ? nil : .skip(.appNotListed)
+        }
+    }
+
+    /// Stage 3: user-ignored types (F-39 AC3). The markers were handled in stage 1.
+    func typeStage(types: Set<String>, rules: CaptureRules) -> CaptureDecision? {
+        types.intersection(rules.ignoredTypes).min().map { .skip(.ignoredType($0)) }
     }
 }

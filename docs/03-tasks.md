@@ -402,7 +402,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `PrivacyMarkerTests.testMarkersNotRemovableFromRules`
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-019 · Capture rules P0: ignore by app, ignore by type, empty text, pause; source-app tracking
+### - [x] T-019 · Capture rules P0: ignore by app, ignore by type, empty text, pause; source-app tracking
 - **Module:** ClipboardMonitor · **Covers:** F-38, F-39 (AC3), F-02 (AC2), F-41 (AC1 rule), F-32 (AC1, AC3 recording), EC-17 · **Depends on:** T-018, T-011 · **Size:** M
 - **Files:** `Kit/S/ClipMonitor/{CaptureFilter,FrontmostAppTracker,RuntimeCaptureState}.swift`, `Kit/T/ClipMonitorTests/{CaptureFilterTests,SourceAppTests}.swift`
 - **Outline:**
@@ -410,8 +410,8 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - `FrontmostAppTracker` is `@MainActor` and publishes through `OSAllocatedUnfairLock`.
   - `org.nspasteboard.source` overrides the frontmost app.
 - **Definition of Done:**
-  - [ ] F-38 AC1 and AC3, F-39 AC3, F-02 AC2, F-41 AC1 (filter) and F-32 AC1 and AC3 hold.
-  - [ ] Tests:
+  - [x] F-38 AC1 and AC3, F-39 AC3, F-02 AC2, F-41 AC1 (filter) and F-32 AC1 and AC3 hold.
+  - [x] Tests:
     - `CaptureFilterTests.testIgnoredAppNotRecorded`
     - `CaptureFilterTests.testOtherAppStillRecorded`
     - `CaptureFilterTests.testOnlyListedAppsMode`
@@ -420,7 +420,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `CaptureFilterTests.testPausedSkipsAll`
     - `SourceAppTests.testFrontmostAppRecorded`
     - `SourceAppTests.testNSPasteboardSourceOverridesFrontmost`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-020 · `ClipBuilder`: text, RTF, HTML, image, file and colour-hex → `NewClip`
 - **Module:** ClipboardMonitor · **Covers:** F-02 (AC1), F-03, F-04, F-05 (AC1), F-37 (AC2 hash), F-06 (hex detection), NFR-06, EC-12, EC-18 · **Depends on:** T-010 · **Size:** L
