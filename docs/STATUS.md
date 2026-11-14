@@ -8,7 +8,7 @@ Maintained by the Coordinator. One row per gate attempt.
 |---|---|---|
 | 1 — Requirements | info-gatherer | **PASS** (attempt 2) |
 | 2 — Architecture & backlog | architect | **PASS** (attempt 2) |
-| 3 — Implementation (M0–M5) | task-executor | M0 **PASS**; M1 in progress (batch 1: T-009…T-016) |
+| 3 — Implementation (M0–M5) | task-executor | M0 **PASS**; M1 in progress (batch 1 PASS; batch 2: T-017…T-024) |
 | 4 — Final verification | Coordinator | Not started |
 
 ## Gate log
@@ -21,6 +21,7 @@ Maintained by the Coordinator. One row per gate attempt.
 | 2026-11-14 | Stage 2 — Gate 2 | 1 | FAIL | Passed (scripted + reviewed): 68/68 F-IDs and 19/19 NFRs → T-IDs; 100/100 T-IDs → F/NFR/INFRA; traceability rows complete; deps acyclic, all backward, M0 self-contained; UI modules never import ClipHistory (protocols in ClipShared, SwiftPM-enforced); Swift 6 isolation table sound; privacy (T-018/T-022/T-041/T-042/T-043), AX policy (T-039) and per-budget perf tasks (T-074–T-081) have named tests. Defects: (1) T-007 DoD "workflow green on a PR" not checkable — repo has no GitHub remote; (2) ADRs 0004, 0006, 0007, 0010, 0012, 0013 lack the required Context section. |
 | 2026-11-14 | Stage 2 — Gate 2 | 2 | PASS | Both defects verified fixed: T-007 DoD is locally checkable (actionlint, ci-local.sh parity + self-test, `make ci` with CLIPANY_ALLOW_ANY_XCODE=1); first-push CI check moved to T-089 checklist; ADRs 0004/0006/0007/0010/0012/0013 now have Context. Scripted checks re-run: all pass. 100 tasks (M0 8 · M1 36 · M2 28 · M3 12 · M4 6 · M5 10), 14 ADRs. |
 | 2026-11-14 | Stage 3 — M0 (T-001…T-008) Gate 3 | 1 | PASS | Coordinator re-ran `CLIPANY_ALLOW_ANY_XCODE=1 make ci`: exit 0, 9/9 steps (lint clean, format clean, build 0 warnings, Unit plan 5 passed/0 failed/2 skipped, swift test 13 Swift Testing + 1 XCTest passed, module-deps ok). Code scan: no print / try! / as! / force-unwrap / untracked TODO / swiftlint:disable / @unchecked. Disabled lint rules (trailing_comma, todo) justified in config. 8 commits, 8 tasks ticked, traceability §4.1 updated. Launched Debug app: arm64-only, LSUIElement, bundle id com.clipany.app, runs as background-only agent. **Deferred (cannot verify on this host, tracked in T-089 manual checklist):** Xcode 16 build (T-002); outside-process status-item count + Quit click-through UI tests skip on macOS 27 (T-004); CI coverage upload (T-008). Menu bar screenshot not possible — session lacks Screen Recording permission. |
+| 2026-11-14 | Stage 3 — M1 batch 1 (T-009…T-016) Gate 3 | 1 | PASS | Coordinator re-ran `make ci` on fc01ea3: exit 0, 9/9, 0 warnings; swift test 120 Swift Testing + 1 XCTest passed; Unit plan 5/0/2 (known macOS 27 UI skips). Scripted check: all 65 DoD-named tests exist; 8/8 tasks ticked, no unticked DoD items. Coverage: ClipHistory 95.97% (gate 80%), ClipSettings 92.45%, ClipShared 91.47%. Scan clean (no print/try!/as!/fatalError/@unchecked/disable; logs carry error descriptions only). No UI target imports ClipHistory/GRDB. Spot-checked SecureDeletionTests: positive control before delete, byte-search of DB/WAL/blobs after close. Accepted deviations: CaptureRules in ClipShared (module graph); AppKit import for RTF in ClipContent+Derived; early tested store impls of setPinKey/movePin/replaceText/insertManualText (UI work stays with T-057/58/60/69). |
 
 ## Blockers
 
