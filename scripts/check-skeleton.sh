@@ -19,6 +19,16 @@ REQUIRED_DIRS=(
     "docs/adr"
 )
 
+# ClipAnyKit module targets (ADR-0002) and their test targets.
+KIT_TARGETS=(
+    ClipShared ClipSettings ClipSettingsUI ClipHistory ClipMonitor ClipSearch
+    ClipPermissions ClipPaster ClipHotkeys ClipPopupUI ClipMenuBar ClipUpdates
+)
+for target in "${KIT_TARGETS[@]}"; do
+    REQUIRED_DIRS+=("Packages/ClipAnyKit/Sources/$target" "Packages/ClipAnyKit/Tests/${target}Tests")
+done
+REQUIRED_DIRS+=("Packages/ClipAnyKit/Sources/ClipTestSupport" "Packages/ClipAnyKit/Tests/ClipPerfKitTests")
+
 missing=0
 for dir in "${REQUIRED_DIRS[@]}"; do
     if [[ -d "$ROOT/$dir" ]]; then

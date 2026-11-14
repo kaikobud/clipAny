@@ -239,6 +239,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. It links `docs/01-requirements.md` โ
 | T-ID | Checks / tests | Status |
 |---|---|---|
 | T-001 | `scripts/check-skeleton.sh` (lists the 11 required directories of architecture ยง2.1, exits non-zero if one is missing); `.gitignore` covers `*.xcodeproj/`, `.build/`, `.swiftpm/`, `DerivedData/`, `.tools/`, `*.xcresult`, `/coverage*` | Done |
+| T-002 | `ClipSharedSmokeTests.testModuleLoads`, `ClipSharedSmokeTests.testTestSupportModuleLoads`, `ClipSettingsSmokeTests.testModuleLoads`, `ClipSettingsUISmokeTests.testModuleLoads`, `ClipHistorySmokeTests.testModuleLoads`, `ClipMonitorSmokeTests.testModuleLoads`, `ClipSearchSmokeTests.testModuleLoads`, `ClipPermissionsSmokeTests.testModuleLoads`, `ClipPasterSmokeTests.testModuleLoads`, `ClipHotkeysSmokeTests.testModuleLoads`, `ClipPopupUISmokeTests.testModuleLoads`, `ClipMenuBarSmokeTests.testModuleLoads`, `ClipUpdatesSmokeTests.testModuleLoads`, `PerfKitSmokeTests.testHarnessRuns` (XCTest); `Package.resolved` pins GRDB 7.12.0, KeyboardShortcuts 2.4.0, Sparkle 2.10.1. Xcode 16.x run deferred to the first CI run (T-089) | Done (host toolchain) |
 
 ## 5. Self-check record
 

@@ -51,7 +51,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - [x] `git status` after `xcodegen generate` (later) shows no `.xcodeproj`. (T-001: `git check-ignore clipAny.xcodeproj/project.pbxproj` matches `*.xcodeproj/`; re-checked with a real `xcodegen generate` in T-003.)
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green (n/a code; scripts run)
 
-### - [ ] T-002 · Local SwiftPM package `ClipAnyKit` with all module targets
+### - [x] T-002 · Local SwiftPM package `ClipAnyKit` with all module targets
 - **Module:** INFRA · **Covers:** INFRA · **Depends on:** T-001 · **Size:** M
 - **Files:** `Kit/Package.swift`, `Kit/Package.resolved`, `Kit/S/<each target>/<Target>.swift` (a placeholder `public enum <Target>Module {}`), `Kit/T/<each>Tests/<Target>SmokeTests.swift`, `Kit/Tests/ClipPerfKitTests/PerfKitSmokeTests.swift`
 - **Outline:**
@@ -60,12 +60,13 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - Packages: KeyboardShortcuts `from: "2.0.0"`, Sparkle `from: "2.6.0"`, GRDB `from: "7.0.0"`, all `upToNextMajor`.
   - One product `ClipAnyKit` with every non-test target. `ClipTestSupport` is not in the product.
 - **Definition of Done:**
-  - [ ] `swift build` and `swift test --package-path Packages/ClipAnyKit` pass on Xcode 16.x and on the host toolchain.
-  - [ ] `Package.resolved` is committed.
-  - [ ] Tests exist and pass:
+  - [x] `swift build` and `swift test --package-path Packages/ClipAnyKit` pass on the host toolchain (Xcode 27.2, Swift 6.4.2).
+  - [ ] … and on Xcode 16.x. **Deferred:** no Xcode 16 on the development host; verified by the first CI run on `macos-14` (T-089 manual CI item).
+  - [x] `Package.resolved` is committed.
+  - [x] Tests exist and pass:
     - `ClipSharedSmokeTests.testModuleLoads`, plus one `…SmokeTests.testModuleLoads` per library target (12)
     - `PerfKitSmokeTests.testHarnessRuns` (XCTest)
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-003 · XcodeGen `project.yml` (app, test targets, schemes, test plans)
 - **Module:** INFRA · **Covers:** INFRA, NFR-16 · **Depends on:** T-002 · **Size:** M

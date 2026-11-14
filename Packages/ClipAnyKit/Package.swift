@@ -1,0 +1,95 @@
+// swift-tools-version: 6.0
+// ClipAnyKit: one library target per clipAny module (ADR-0002).
+// Allowed target dependencies are fixed by the ADR-0002 table and checked in CI
+// by scripts/check-module-deps.sh against scripts/allowed-module-deps.json.
+
+import PackageDescription
+
+/// CI builds the package with warnings as errors (ADR-0012 §5). The flag is only
+/// applied to our own targets, never to the remote dependencies.
+let ourSwiftSettings: [SwiftSetting] = Context.environment["CI"] == "true"
+    ? [.unsafeFlags(["-warnings-as-errors"])]
+    : []
+
+/// The twelve non-test library targets that make up the `ClipAnyKit` product.
+let libraryTargets: [Target] = [
+    .target(name: "ClipShared", swiftSettings: ourSwiftSettings),
+    .target(name: "ClipSettings", dependencies: ["ClipShared"], swiftSettings: ourSwiftSettings),
+    .target(
+        name: "ClipSettingsUI",
+        dependencies: [
+            "ClipShared",
+            "ClipSettings",
+            "ClipHotkeys",
+            .product(name: "KeyboardShortcuts", package: "KeyboardShortcuts"),
+        ],
+        swiftSettings: ourSwiftSettings
+    ),
+    .target(
+        name: "ClipHistory",
+        dependencies: ["ClipShared", .product(name: "GRDB", package: "GRDB.swift")],
+        swiftSettings: ourSwiftSettings
+    ),
+    .target(name: "ClipMonitor", dependencies: ["ClipShared"], swiftSettings: ourSwiftSettings),
+    .target(name: "ClipSearch", dependencies: ["ClipShared"], swiftSettings: ourSwiftSettings),
+    .target(name: "ClipPermissions", dependencies: ["ClipShared"], swiftSettings: ourSwiftSettings),
+    .target(name: "ClipPaster", dependencies: ["ClipShared", "ClipPermissions"], swiftSettings: ourSwiftSettings),
+    .target(
+        name: "ClipHotkeys",
+        dependencies: [
+            "ClipShared",
+            "ClipSettings",
+            .product(name: "KeyboardShortcuts", package: "KeyboardShortcuts"),
+        ],
+        swiftSettings: ourSwiftSettings
+    ),
+    .target(
+        name: "ClipPopupUI",
+        dependencies: ["ClipShared", "ClipSettings", "ClipSearch", "ClipHotkeys"],
+        swiftSettings: ourSwiftSettings
+    ),
+    .target(name: "ClipMenuBar", dependencies: ["ClipShared", "ClipSettings"], swiftSettings: ourSwiftSettings),
+    .target(
+        name: "ClipUpdates",
+        dependencies: ["ClipShared", .product(name: "Sparkle", package: "Sparkle")],
+        swiftSettings: ourSwiftSettings
+    ),
+]
+
+/// Test-only fakes. Not part of any product, so only package test targets can import it.
+let testSupportTarget: Target = .target(
+    name: "ClipTestSupport",
+    dependencies: ["ClipShared"],
+    swiftSettings: ourSwiftSettings
+)
+
+/// One Swift Testing target per library target: `<Target>Tests`.
+let unitTestTargets: [Target] = libraryTargets.map { target in
+    .testTarget(
+        name: "\(target.name)Tests",
+        dependencies: [.target(name: target.name), "ClipTestSupport"],
+        swiftSettings: ourSwiftSettings
+    )
+}
+
+/// Package-level XCTest performance tests for search, store and builder.
+let perfTestTarget: Target = .testTarget(
+    name: "ClipPerfKitTests",
+    dependencies: ["ClipShared", "ClipSearch", "ClipHistory", "ClipMonitor", "ClipTestSupport"],
+    swiftSettings: ourSwiftSettings
+)
+
+let package = Package(
+    name: "ClipAnyKit",
+    platforms: [.macOS(.v14)],
+    products: [
+        .library(name: "ClipAnyKit", targets: libraryTargets.map(\.name)),
+    ],
+    dependencies: [
+        .package(url: "https://github.com/sindresorhus/KeyboardShortcuts", .upToNextMajor(from: "2.0.0")),
+        .package(url: "https://github.com/sparkle-project/Sparkle", .upToNextMajor(from: "2.6.0")),
+        .package(url: "https://github.com/groue/GRDB.swift", .upToNextMajor(from: "7.0.0")),
+    ],
+    targets: libraryTargets + [testSupportTarget] + unitTestTargets + [perfTestTarget],
+    swiftLanguageModes: [.v6]
+)

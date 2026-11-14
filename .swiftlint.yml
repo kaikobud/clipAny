@@ -1,0 +1,15 @@
+# SwiftLint configuration. Minimal version from T-002 (excluded paths and the
+# trailing-comma alignment with SwiftFormat); T-005 completes it.
+excluded:
+  - .build
+  - Packages/ClipAnyKit/.build
+  - Packages/ClipAnyKit/.swiftpm
+  - DerivedData
+  - .tools
+  - "*.xcodeproj"
+
+disabled_rules:
+  # SwiftFormat's `trailingCommas` rule adds trailing commas to multi-line
+  # collections; SwiftLint's default `trailing_comma` forbids them. SwiftFormat owns
+  # this style decision, so the SwiftLint rule is off.
+  - trailing_comma

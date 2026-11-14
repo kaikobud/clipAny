@@ -1,0 +1,9 @@
+# SwiftFormat configuration. Minimal version from T-002 (excludes and the Swift
+# version); T-005 completes it.
+--swift-version 6.0
+--exclude .build,Packages/ClipAnyKit/.build,Packages/ClipAnyKit/.swiftpm,DerivedData,.tools,*.xcodeproj
+
+# The project's test naming convention is `<Suite>.test<Behaviour>` for both Swift
+# Testing and XCTest (ADR-0012 §6, docs/03-tasks.md), so the rule that strips the
+# `test` prefix from Swift Testing functions must stay off.
+--disable swiftTestingTestCaseNames
