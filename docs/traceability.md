@@ -234,6 +234,12 @@ Stage 2 (architect), attempt 1, 2026-11-14. It links `docs/01-requirements.md` �
 
 **Check:** 100 of 100 T-IDs map to at least one F-ID, NFR-ID or INFRA. No orphan tasks.
 
+### 4.1 INFRA tasks: checks and tests (real names, filled in by the executor)
+
+| T-ID | Checks / tests | Status |
+|---|---|---|
+| T-001 | `scripts/check-skeleton.sh` (lists the 11 required directories of architecture §2.1, exits non-zero if one is missing); `.gitignore` covers `*.xcodeproj/`, `.build/`, `.swiftpm/`, `DerivedData/`, `.tools/`, `*.xcresult`, `/coverage*` | Done |
+
 ## 5. Self-check record
 
 1. **F-ID coverage:** F-01 … F-68 all present in §1, each with ≥1 T-ID. ✔

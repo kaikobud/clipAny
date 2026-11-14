@@ -38,7 +38,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 
 ## M0: Scaffold and CI (no prerequisites outside M0)
 
-### - [ ] T-001 · Repository skeleton and ignore rules
+### - [x] T-001 · Repository skeleton and ignore rules
 - **Module:** INFRA · **Covers:** INFRA · **Depends on:** none · **Size:** S
 - **Files:** `.gitignore`, `.editorconfig`, `App/Sources/`, `App/Resources/`, `Packages/ClipAnyKit/`, `Tests/{ClipAnyAppTests,ClipAnyPerfTests,ClipAnyUITests,TestPlans}/`, `scripts/check-skeleton.sh`, `.github/workflows/`
 - **Outline:**
@@ -46,10 +46,10 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - `.gitignore`: `*.xcodeproj/`, `*.xcworkspace/` (except the package's), `.build/`, `.swiftpm/`, `DerivedData/`, `.tools/`, `*.xcresult`, `coverage*`, `build/`, `*.dmg`, `*.zip`.
   - `.editorconfig`: 4 spaces, LF line endings.
 - **Definition of Done:**
-  - [ ] The tree matches architecture §2.1.
-  - [ ] `scripts/check-skeleton.sh` exits 0 and lists every required directory.
-  - [ ] `git status` after `xcodegen generate` (later) shows no `.xcodeproj`.
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green (n/a code; scripts run)
+  - [x] The tree matches architecture §2.1.
+  - [x] `scripts/check-skeleton.sh` exits 0 and lists every required directory.
+  - [x] `git status` after `xcodegen generate` (later) shows no `.xcodeproj`. (T-001: `git check-ignore clipAny.xcodeproj/project.pbxproj` matches `*.xcodeproj/`; re-checked with a real `xcodegen generate` in T-003.)
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green (n/a code; scripts run)
 
 ### - [ ] T-002 · Local SwiftPM package `ClipAnyKit` with all module targets
 - **Module:** INFRA · **Covers:** INFRA · **Depends on:** T-001 · **Size:** M
