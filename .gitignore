@@ -48,3 +48,6 @@ notarytool-credentials*
 
 # Claude local settings
 .claude/settings.local.json
+
+# LLVM coverage raw output from running instrumented Debug builds
+*.profraw
