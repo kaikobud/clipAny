@@ -865,7 +865,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `DatabaseSetupTests.testDamagedDatabaseFailsIntegrityCheckAtOpen`
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-042 · Network and dependency policy (no network except Sparkle)
+### - [x] T-042 · Network and dependency policy (no network except Sparkle)
 - **Module:** INFRA + Shared · **Covers:** NFR-08, EC-04 · **Depends on:** T-009 · **Size:** S
 - **Files:** `Kit/T/ClipSharedTests/{NetworkPolicyTests,DependencyAuditTests}.swift`, `App/Info.plist` (add `SUEnableSystemProfiling = NO`; the other SU* keys come in T-072), `Tests/ClipAnyAppTests/SparkleConfigTests.swift` (extended in T-072)
 - **Outline:**
