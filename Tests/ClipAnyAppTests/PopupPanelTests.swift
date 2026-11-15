@@ -81,6 +81,26 @@ struct PopupPanelTests {
         #expect(panel.level > .statusBar)
     }
 
+    /// ADR-0006: hidden title bar. No close, minimise or zoom buttons, no zoom or
+    /// full screen; still resizable by its edges (F-49).
+    @Test func testStandardWindowButtonsHidden() {
+        let panel = orderedFrontPanel()
+        defer { panel.orderOut(nil) }
+
+        for type in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+            let button = panel.standardWindowButton(type)
+            #expect(button == nil || button?.isHidden == true, "\(type.rawValue) must not show")
+        }
+        #expect(!panel.isZoomable)
+        let frame = panel.frame
+        panel.zoom(nil)
+        panel.performZoom(nil)
+        #expect(panel.frame == frame, "zooming (e.g. a title-bar double-click) does nothing")
+        #expect(!panel.collectionBehavior.contains(.fullScreenPrimary))
+        #expect(!panel.styleMask.contains(.fullScreen))
+        #expect(panel.styleMask.contains(.resizable))
+    }
+
     /// EC-16: the real resign-key path. Key focus moving to the popup's own child
     /// panel or another of clipAny's windows does not request a close; leaving
     /// clipAny does. The new key window is injected, so this runs in any session.

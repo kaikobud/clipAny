@@ -62,6 +62,9 @@ public struct PopupRootView: View {
             maxHeight: .infinity
         )
         .background(.regularMaterial)
+        // The title bar is hidden and has no buttons (ADR-0006): the content starts
+        // at the panel's top edge instead of below an empty title-bar band.
+        .ignoresSafeArea(.container, edges: .top)
     }
 
     /// "Always", or "During search" once there is a query (F-17 AC3).

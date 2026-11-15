@@ -44,7 +44,19 @@ public final class PopupPanel: NSPanel {
         title = String(localized: "Clipboard History", comment: "Title of the popup window (read by VoiceOver).")
         setAccessibilityLabel(title)
         setAccessibilityIdentifier("popupPanel")
+        // ADR-0006: a hidden title bar, so no close, minimise or zoom buttons. The
+        // panel stays resizable by its edges (F-49).
+        for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+            standardWindowButton(button)?.isHidden = true
+        }
     }
+
+    /// Never zoomed (no zoom button, and a title-bar double-click does nothing).
+    override public var isZoomable: Bool {
+        false
+    }
+
+    override public func zoom(_: Any?) {}
 
     override public var canBecomeKey: Bool {
         true
