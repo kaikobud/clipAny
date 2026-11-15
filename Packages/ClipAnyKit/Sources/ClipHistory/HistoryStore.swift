@@ -46,8 +46,9 @@ public final class HistoryStore: Sendable {
 
     /// Opens (creating if needed) `<data>/history.sqlite` in WAL mode and migrates it.
     ///
-    /// - The data directory is 0700, excluded from backups; the database, `-wal` and
-    ///   `-shm` are 0600 (NFR-13). Modes are re-asserted at every open.
+    /// - The data directory and `blobs/` are 0700, the data directory is excluded from
+    ///   backups; the database, `-wal`, `-shm` and every blob are 0600 (NFR-13). Modes
+    ///   are re-asserted at every open.
     /// - Throws ``HistoryStoreError/migrationFromFuture`` for a database written by a
     ///   newer clipAny, without changing it (§4.6).
     /// - Throws ``HistoryStoreError/integrityFailed`` when `PRAGMA integrity_check`
@@ -81,6 +82,7 @@ public final class HistoryStore: Sendable {
         try assertFilePermissions(paths, fileManager: fileManager)
         let store = HistoryStore(writer: pool, paths: paths, clock: clock, blobs: BlobStore(directory: paths.blobsDirectory))
         try await store.sweepOrphanBlobs()
+        try await store.blobs.assertPermissions()
         return store
     }
 

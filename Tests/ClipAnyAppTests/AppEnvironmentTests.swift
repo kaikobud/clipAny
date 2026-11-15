@@ -98,6 +98,8 @@ struct AppEnvironmentTests {
         let environment = try #require(delegate.environment)
         #expect(environment.accessibility is SpyAccessibilityPermission)
         #expect(!environment.hotkeys.isRunning)
+        // NFR-09, architecture §11 (T-043): the real data directory is never resolved.
+        #expect(AppPaths.productionResolutionCount == 0)
     }
 }
 

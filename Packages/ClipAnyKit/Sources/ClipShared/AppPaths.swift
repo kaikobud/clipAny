@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// Where clipAny keeps its data (architecture §3.1, NFR-09).
 ///
@@ -38,6 +39,7 @@ public struct AppPaths: Sendable, Equatable {
     ///
     /// In DEBUG builds only, `CLIPANY_DATA_DIR` overrides the location.
     public static func production(config: AppConfig, fileManager: FileManager = .default) throws -> AppPaths {
+        productionResolutions.withLock { $0 += 1 }
         let applicationSupport = try fileManager.url(
             for: .applicationSupportDirectory,
             in: .userDomainMask,
@@ -54,6 +56,14 @@ public struct AppPaths: Sendable, Equatable {
         try paths.createDataDirectory(fileManager: fileManager)
         return paths
     }
+
+    /// How often this process resolved ``production(config:fileManager:)``. Tests
+    /// assert it stays 0: they never touch the real data directory (architecture §11).
+    public static var productionResolutionCount: Int {
+        productionResolutions.withLock { $0 }
+    }
+
+    private static let productionResolutions = OSAllocatedUnfairLock(initialState: 0)
 
     /// Whether this is a DEBUG build, the only kind that honours `CLIPANY_DATA_DIR`.
     static var isDebugBuild: Bool {

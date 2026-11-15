@@ -882,7 +882,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - [ ] Manual (release checklist): `nettop -p <pid>` over 24 h with auto-check off shows 0 connections (NFR-08). **Deferred:** needs the signed release build running for 24 h against the user's real environment, which automated runs must not do; T-089 lists it.
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-043 · Data location and file permissions
+### - [x] T-043 · Data location and file permissions
 - **Module:** HistoryStore + App · **Covers:** NFR-09, NFR-13 · **Depends on:** T-021, T-014 · **Size:** S
 - **Files:** `Kit/T/ClipHistoryTests/{DataLocationTests,FilePermissionTests}.swift` (extends), `Kit/S/ClipHistory/HistoryStore.swift` (re-assert modes on open)
 - **Outline:**
@@ -890,13 +890,13 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - Re-assert 0600/0700 at open.
   - Assert that the test process never resolves `AppPaths.production`.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `DataLocationTests.testAllFilesWrittenUnderDataDirectory`
-    - `DataLocationTests.testTestsNeverUseProductionPaths`
-    - `FilePermissionTests.testPermissionsReassertedAtLaunch`
+    - `DataLocationTests.testTestsNeverUseProductionPaths` (the process-wide `AppPaths.productionResolutionCount` is 0, and no test source calls `AppPaths.production(` or `AppDependencies.production(`; the app-hosted `AppEnvironmentTests.testHostedTestsUseThrowawayServices` asserts the same count in the test host)
+    - `FilePermissionTests.testPermissionsReassertedAtLaunch` (directory, `blobs/`, database files and blobs; `openOnDisk` now re-asserts the `blobs/` and blob modes too)
     - `FilePermissionTests.testBlobFilesAre0600`
-  - [ ] Manual (release checklist): `fs_usage -w -f filesys clipAny` during 100 copies shows writes only under the data directory and the preferences plist (NFR-09).
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [ ] Manual (release checklist): `fs_usage -w -f filesys clipAny` during 100 copies shows writes only under the data directory and the preferences plist (NFR-09). **Deferred:** it needs the app running against the real `~/Library/Application Support/clipAny` and the real pasteboard, which automated runs must not touch (Coordinator rule); T-089 lists it.
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-044 · M1 close: coverage gate on, v1 fixture database committed
 - **Module:** INFRA · **Covers:** INFRA · **Depends on:** T-008, T-015, T-016, T-022, T-023, T-024, T-026 · **Size:** S

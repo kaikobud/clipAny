@@ -79,6 +79,20 @@ actor BlobStore {
         return removed
     }
 
+    /// Re-asserts mode 0700 on the blob directory and 0600 on every file in it
+    /// (NFR-13; at every open).
+    func assertPermissions() throws {
+        let fileManager = FileManager.default
+        guard fileManager.fileExists(atPath: directory.path) else { return }
+        try fileManager.setAttributes([.posixPermissions: AppPaths.directoryPermissions], ofItemAtPath: directory.path)
+        for name in try fileManager.contentsOfDirectory(atPath: directory.path) {
+            let path = url(for: name).path
+            let attributes = try fileManager.attributesOfItem(atPath: path)
+            guard attributes[.type] as? FileAttributeType == .typeRegular else { continue }
+            try fileManager.setAttributes([.posixPermissions: AppPaths.filePermissions], ofItemAtPath: path)
+        }
+    }
+
     /// The total size of the files in the blob directory.
     func totalSize() throws -> Int64 {
         try storedNames().reduce(Int64(0)) { total, name in
