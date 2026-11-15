@@ -704,7 +704,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `PopupUITests.testArrowNavigationAndReturnCopies` (F-19 AC1, F-21 AC1)
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-034 · MenuBar status item: click opens the popup, ⌥-click pauses
+### - [x] T-034 · MenuBar status item: click opens the popup, ⌥-click pauses
 - **Module:** MenuBar · **Covers:** F-13, F-41 (AC1), F-01 (AC2) · **Depends on:** T-011 · **Size:** M
 - **Files:** `Kit/S/ClipMenuBar/{StatusItemController,MenuBarIconStyle,StatusItemActions}.swift`, `App/Resources/Assets.xcassets/MenuBar*` (4 template glyphs), `Kit/T/ClipMenuBarTests/StatusItemControllerTests.swift`
 - **Outline:**
@@ -713,12 +713,12 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - Paused state sets `button.appearsDisabled = true`.
   - The temporary status item from T-004 is removed.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `StatusItemControllerTests.testCreatesExactlyOneStatusItem` (F-01 AC2)
     - `StatusItemControllerTests.testPrimaryClickOpensPopupWithAnchor` (F-13 AC1)
     - `StatusItemControllerTests.testOptionClickTogglesPauseAndDimsIcon` (F-41 AC1)
     - `StatusItemControllerTests.testIconIsTemplate`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-035 · Settings window shell and the General tab (P0 controls)
 - **Module:** Settings (UI) · **Covers:** F-08 (AC3, AC4 UI), F-23 (setting), F-24 (toggle UI), F-25 (AC2 recorder), F-26 (recorder), F-33 · **Depends on:** T-011, T-027, T-028 · **Size:** M

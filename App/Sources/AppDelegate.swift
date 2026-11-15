@@ -1,19 +1,13 @@
 import AppKit
+import ClipMenuBar
+import ClipShared
+import os
 
 /// The application delegate. It owns the composition root (ADR-0009).
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    /// Accessibility identifiers used by UI tests.
-    enum Identifier {
-        static let statusItemButton = NSUserInterfaceItemIdentifier("statusItemButton")
-        static let quitMenuItem = NSUserInterfaceItemIdentifier("quitMenuItem")
-    }
-
     private(set) var environment: AppEnvironment?
-
-    /// Temporary status item with a Quit menu. Replaced by `ClipMenuBar`'s
-    /// `StatusItemController` in T-034.
-    private(set) var statusItem: NSStatusItem?
+    private let logger = Log.logger(.app)
 
     #if DEBUG
         /// The popup UI tests' stand-in composition (until T-038).
@@ -21,9 +15,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     #endif
 
     func applicationDidFinishLaunching(_: Notification) {
-        let environment = AppEnvironment(bundle: .main)
+        let environment = AppEnvironment(bundle: .main, defaults: .standard)
         self.environment = environment
-        statusItem = Self.makeTemporaryStatusItem(productName: environment.productName)
+        environment.installStatusItem(actions: self)
         #if DEBUG
             let options = UITestLaunchOptions.current
             if options.isEnabled {
@@ -33,27 +27,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         #endif
     }
+}
 
-    static func makeTemporaryStatusItem(productName: String) -> NSStatusItem {
-        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        if let button = item.button {
-            let image = NSImage(named: "MenuBarIcon")
-            image?.isTemplate = true
-            button.image = image
-            button.identifier = Identifier.statusItemButton
-            button.setAccessibilityLabel(productName)
-        }
+/// Interim status item actions; T-038 moves them to PopupCoordinator.
+extension AppDelegate: StatusItemActions {
+    func statusItemPrimaryClick(anchor _: CGRect) {
+        // TODO(T-038): open the popup anchored below the icon.
+        logger.debug("status item clicked")
+    }
 
-        let quitTitle = String(
-            localized: "Quit \(productName)",
-            comment: "Menu bar menu item that quits the app. The argument is the app name."
-        )
-        let quitItem = NSMenuItem(title: quitTitle, action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        quitItem.identifier = Identifier.quitMenuItem
+    func statusItemOptionClick() {
+        environment?.settings.paused.toggle()
+    }
 
-        let menu = NSMenu()
-        menu.addItem(quitItem)
-        item.menu = menu
-        return item
+    func statusItemOptionShiftClick() {
+        // TODO(T-038): forward "ignore next copy" to the monitor.
+        logger.debug("status item ⌥⇧-clicked")
+    }
+
+    func openSettings() {
+        // TODO(T-038): show the Settings window.
+        logger.debug("Settings requested")
+    }
+
+    func quit() {
+        NSApp.terminate(nil)
     }
 }

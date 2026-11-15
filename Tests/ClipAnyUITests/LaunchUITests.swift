@@ -39,8 +39,9 @@ final class LaunchUITests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
 
+        // A left click opens the popup (F-13); the menu is on right-click (T-034).
         let statusItem = try ownStatusItems(of: app).firstMatch
-        statusItem.click()
+        statusItem.rightClick()
 
         let quit = app.menuItems["quitMenuItem"]
         XCTAssertTrue(quit.waitForExistence(timeout: 5), "Quit menu item not found")

@@ -1,0 +1,153 @@
+import AppKit
+import ClipSettings
+import ClipShared
+import Foundation
+import Testing
+@testable import ClipMenuBar
+
+/// Records what the status item asks for.
+@MainActor
+private final class SpyStatusActions: StatusItemActions {
+    var primaryAnchors: [CGRect] = []
+    var optionClicks = 0
+    var optionShiftClicks = 0
+    var settingsCount = 0
+    var quitCount = 0
+    /// The coordinator's ⌥-click behaviour: toggle the paused setting.
+    var settings: SettingsStore?
+
+    func statusItemPrimaryClick(anchor: CGRect) {
+        primaryAnchors.append(anchor)
+    }
+
+    func statusItemOptionClick() {
+        optionClicks += 1
+        settings?.paused.toggle()
+    }
+
+    func statusItemOptionShiftClick() {
+        optionShiftClicks += 1
+    }
+
+    func openSettings() {
+        settingsCount += 1
+    }
+
+    func quit() {
+        quitCount += 1
+    }
+}
+
+/// A controller on a private status bar (not the real menu bar) and throwaway settings.
+@MainActor
+private final class Harness {
+    let suiteName = "test-\(UUID().uuidString)"
+    let settings: SettingsStore
+    let actions = SpyStatusActions()
+    let statusBar = NSStatusBar()
+    let controller: StatusItemController
+
+    init() {
+        settings = SettingsStore(defaults: UserDefaults(suiteName: suiteName) ?? UserDefaults())
+        actions.settings = settings
+        controller = StatusItemController(settings: settings, actions: actions, statusBar: statusBar, productName: "clipAny")
+    }
+
+    deinit {
+        UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName)
+    }
+
+    /// Lets the observation re-registration run.
+    func settle() async {
+        for _ in 0 ..< 10 {
+            await Task.yield()
+        }
+    }
+}
+
+@MainActor
+@Suite(.serialized)
+struct StatusItemControllerTests {
+    @Test func testCreatesExactlyOneStatusItem() throws {
+        let harness = Harness()
+        defer { harness.controller.remove() }
+        let item = try #require(harness.controller.statusItem)
+        #expect(item.button != nil)
+        #expect(item.button?.identifier == StatusItemController.Identifier.button)
+        #expect(item.button?.accessibilityLabel() == "clipAny")
+        // One item per controller: the menu is not attached (a left click must not open it).
+        #expect(item.menu == nil)
+        harness.controller.remove()
+        #expect(harness.controller.statusItem == nil)
+    }
+
+    @Test func testPrimaryClickOpensPopupWithAnchor() {
+        let harness = Harness()
+        defer { harness.controller.remove() }
+        harness.controller.handleClick(modifiers: [], isRightClick: false)
+        #expect(harness.actions.primaryAnchors.count == 1)
+        #expect(harness.actions.optionClicks == 0)
+        #expect(harness.actions.primaryAnchors.first == (harness.controller.anchorFrame ?? .zero))
+        // Caps Lock doesn't change the meaning of a click.
+        harness.controller.handleClick(modifiers: [.capsLock], isRightClick: false)
+        #expect(harness.actions.primaryAnchors.count == 2)
+    }
+
+    @Test func testOptionClickTogglesPauseAndDimsIcon() async {
+        let harness = Harness()
+        defer { harness.controller.remove() }
+        #expect(!harness.controller.isShownPaused)
+
+        harness.controller.handleClick(modifiers: [.option], isRightClick: false)
+        await harness.settle()
+        #expect(harness.actions.optionClicks == 1)
+        #expect(harness.settings.paused)
+        #expect(harness.controller.isShownPaused)
+        #expect(harness.controller.statusItem?.button?.accessibilityValue() is String)
+
+        harness.controller.handleClick(modifiers: [.option], isRightClick: false)
+        await harness.settle()
+        #expect(!harness.settings.paused)
+        #expect(!harness.controller.isShownPaused)
+
+        // ⌥⇧-click is "ignore next copy", not pause (F-41 AC2).
+        harness.controller.handleClick(modifiers: [.option, .shift], isRightClick: false)
+        #expect(harness.actions.optionShiftClicks == 1)
+        #expect(harness.actions.optionClicks == 2)
+        #expect(harness.actions.primaryAnchors.isEmpty)
+    }
+
+    @Test func testPausedSettingFromElsewhereDimsIcon() async {
+        let harness = Harness()
+        defer { harness.controller.remove() }
+        harness.settings.paused = true
+        await harness.settle()
+        #expect(harness.controller.isShownPaused)
+    }
+
+    @Test func testIconIsTemplate() throws {
+        let harness = Harness()
+        defer { harness.controller.remove() }
+        let image = try #require(harness.controller.statusItem?.button?.image)
+        #expect(image.isTemplate)
+        for style in MenuBarIconStyle.allCases {
+            let styled = try #require(style.templateImage(accessibilityDescription: "clipAny"))
+            #expect(styled.isTemplate, "\(style) must be a template image")
+        }
+    }
+
+    @Test func testMenuHasSettingsAndQuit() throws {
+        let harness = Harness()
+        defer { harness.controller.remove() }
+        let items = harness.controller.menu.items.filter { !$0.isSeparatorItem }
+        #expect(items.map(\.identifier) == [StatusItemController.Identifier.settingsMenuItem, StatusItemController.Identifier.quitMenuItem])
+        let quit = try #require(items.last)
+        #expect(quit.keyEquivalent == "q")
+        #expect(quit.title.contains("clipAny"))
+        _ = quit.target.map { target in (target as AnyObject).perform(quit.action, with: quit) }
+        #expect(harness.actions.quitCount == 1)
+        let settingsItem = try #require(items.first)
+        _ = settingsItem.target.map { target in (target as AnyObject).perform(settingsItem.action, with: settingsItem) }
+        #expect(harness.actions.settingsCount == 1)
+    }
+}
