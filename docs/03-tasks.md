@@ -624,20 +624,20 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `ActionResolverTests.testAlwaysPlainMakesPastePlain` (F-23 AC3)
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-030 · `PopupPanel`: non-activating `NSPanel`
+### - [x] T-030 · `PopupPanel`: non-activating `NSPanel`
 - **Module:** PopupUI · **Covers:** F-34 (AC1), EC-15, EC-16, EC-27 · **Depends on:** T-010 · **Size:** M
 - **Files:** `Kit/S/ClipPopupUI/{PopupPanel,PreviousAppTracker}.swift`, `Tests/ClipAnyAppTests/PopupPanelTests.swift`
 - **Outline:**
   - Per ADR-0006: style mask, level `.popUpMenu`, collection behaviour, `canBecomeKey`, key-event funnel into an injectable handler, and a resign-key rule that ignores our own child or settings windows.
   - Restores `previousApp` on close only if clipAny is active.
 - **Definition of Done:**
-  - [ ] Tests (app-hosted):
+  - [x] Tests (app-hosted):
     - `PopupPanelTests.testPanelIsNonActivatingAndCanBecomeKey`
     - `PopupPanelTests.testCollectionBehaviorJoinsAllSpacesAndFullScreen` (EC-15)
     - `PopupPanelTests.testLevelIsPopUpMenu` (EC-27)
     - `PopupPanelTests.testDoesNotCloseWhenOwnChildPanelBecomesKey` (EC-16)
     - `PopupPanelTests.testCloseDoesNotChangePasteboard` (F-34 AC1)
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-031 · Popup placement calculator with clamping
 - **Module:** PopupUI · **Covers:** F-11 (AC1–AC4), F-12 (AC2 clamping), F-13 (anchor), EC-14, EC-15 · **Depends on:** T-030 · **Size:** M
