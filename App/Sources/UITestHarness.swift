@@ -16,16 +16,16 @@
     final class UITestHarness: PopupActions {
         private let options: UITestLaunchOptions
         private let settings: SettingsStore
+        private let showSettings: @MainActor () -> Void
         private var store: HistoryStore?
         private var pasteboard: PasteboardService?
         private var controller: PopupController?
         private let logger = Log.logger(.app)
 
-        init(options: UITestLaunchOptions) {
+        init(options: UITestLaunchOptions, settings: SettingsStore, showSettings: @escaping @MainActor () -> Void) {
             self.options = options
-            let defaults = UserDefaults(suiteName: UITestLaunchOptions.settingsSuiteName) ?? UserDefaults()
-            defaults.removePersistentDomain(forName: UITestLaunchOptions.settingsSuiteName)
-            settings = SettingsStore(defaults: defaults)
+            self.settings = settings
+            self.showSettings = showSettings
         }
 
         func start(productName: String) {
@@ -83,7 +83,11 @@
             }
         }
 
-        func openSettings() {}
+        func openSettings() {
+            controller?.close(reason: .other)
+            showSettings()
+        }
+
         func quit() {
             NSApp.terminate(nil)
         }

@@ -1,0 +1,47 @@
+import ClipHotkeys
+import SwiftUI
+
+/// Settings › General, P0 controls (requirements §5).
+struct GeneralTab: View {
+    @Bindable var model: GeneralSettingsModel
+
+    var body: some View {
+        Form {
+            Section(String(localized: "Popup", comment: "Settings › General section title.")) {
+                recorder(String(localized: "Open popup", comment: "Settings: the global popup shortcut."), .togglePopup)
+            }
+            Section(String(localized: "Pasting", comment: "Settings › General section title.")) {
+                Toggle(String(localized: "Paste automatically", comment: "Settings toggle (F-24)."), isOn: $model.autoPaste)
+                    .accessibilityIdentifier("autoPasteToggle")
+                Text(String(
+                    localized: "↩ pastes into the app you were using and ⌥↩ only copies. Needs Accessibility access.",
+                    comment: "Settings: explanation under Paste automatically."
+                ))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                Toggle(
+                    String(localized: "Always paste without formatting", comment: "Settings toggle (F-23)."),
+                    isOn: $model.alwaysPastePlain
+                )
+                .accessibilityIdentifier("alwaysPlainToggle")
+            }
+            Section(String(localized: "In the popup", comment: "Settings › General section title.")) {
+                recorder(String(localized: "Delete item", comment: "Settings: the in-popup delete shortcut."), .deleteItem)
+                recorder(String(localized: "Pin item", comment: "Settings: the in-popup pin shortcut."), .pinItem)
+                recorder(String(localized: "Preview", comment: "Settings: the in-popup preview shortcut."), .togglePreview)
+            }
+        }
+        .formStyle(.grouped)
+        .onAppear { model.refresh() }
+    }
+
+    private func recorder(_ title: String, _ name: HotkeyName) -> some View {
+        ShortcutRecorderRow(
+            title: title,
+            name: name,
+            warnings: name == .togglePopup ? model.popupShortcutWarnings : [],
+            defaultHint: model.defaultHint(for: name),
+            onChange: { model.shortcutDidChange(name, to: $0) }
+        )
+    }
+}

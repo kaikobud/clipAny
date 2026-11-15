@@ -1,0 +1,80 @@
+import AppKit
+import ClipHotkeys
+import ClipSettings
+import ClipShared
+import os
+import SwiftUI
+
+/// The Settings window (ADR-0009): an `NSWindow` hosting `SettingsRootView`.
+/// ``show(tab:)`` activates clipAny and makes the window key (F-33). The window is
+/// created once and reused.
+@MainActor
+public final class SettingsWindowController {
+    public let window: NSWindow
+    public let general: GeneralSettingsModel
+    let navigation = SettingsNavigation()
+    private var keyObserver: (any NSObjectProtocol)?
+    private var hasBeenShown = false
+    private let activate: @MainActor () -> Void
+    private let logger = Log.logger(.settings)
+
+    /// - Parameter activate: activates clipAny (`NSApp.activate()`, the macOS 14 API).
+    ///   macOS grants it when clipAny received the user's last input (a menu click, ⌘,).
+    public init(
+        settings: SettingsStore,
+        accessibility: any AccessibilityPermissionProviding,
+        conflicts: any ShortcutConflictChecking,
+        productName: String,
+        activate: @escaping @MainActor () -> Void = { NSApp.activate() }
+    ) {
+        self.activate = activate
+        general = GeneralSettingsModel(settings: settings, accessibility: accessibility, conflicts: conflicts)
+        let hosting = NSHostingController(rootView: SettingsRootView(navigation: navigation, general: general))
+        window = NSWindow(contentViewController: hosting)
+        window.styleMask = [.titled, .closable, .miniaturizable]
+        window.title = String(localized: "\(productName) Settings", comment: "Settings window title. The argument is the app name.")
+        window.isReleasedWhenClosed = false
+        window.setAccessibilityIdentifier("settingsWindow")
+        keyObserver = NotificationCenter.default.addObserver(
+            forName: NSWindow.didBecomeKeyNotification,
+            object: window,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.windowDidBecomeKey() }
+        }
+    }
+
+    public var isVisible: Bool {
+        window.isVisible
+    }
+
+    /// The tab shown now.
+    public var selectedTab: SettingsTab {
+        navigation.selectedTab
+    }
+
+    /// Opens Settings (on `tab` if given), activates clipAny and focuses the window (F-33 AC1).
+    public func show(tab: SettingsTab? = nil) {
+        if let tab {
+            navigation.selectedTab = tab
+        }
+        if !hasBeenShown {
+            hasBeenShown = true
+            window.center()
+        }
+        activate()
+        window.makeKeyAndOrderFront(nil)
+        // Visible above other apps' windows even if macOS declines the activation.
+        window.orderFrontRegardless()
+        logger.debug("Settings shown")
+    }
+
+    public func close() {
+        window.orderOut(nil)
+    }
+
+    /// Re-reads state that can change outside clipAny (shortcut conflicts).
+    private func windowDidBecomeKey() {
+        general.refresh()
+    }
+}

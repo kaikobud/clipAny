@@ -1,0 +1,97 @@
+import AppKit
+import ClipHotkeys
+import ClipSettings
+import ClipSettingsUI
+import ClipShared
+import Foundation
+import KeyboardShortcuts
+import Testing
+
+/// Never trusted; prompts are only counted.
+@MainActor
+private final class StubAccessibility: AccessibilityPermissionProviding {
+    var isTrusted: Bool {
+        false
+    }
+
+    func requestSystemPrompt(reason _: AccessibilityPromptReason) {}
+}
+
+@MainActor
+private final class NoConflicts: ShortcutConflictChecking {
+    func conflicts(for _: KeyboardShortcuts.Shortcut) -> [ShortcutConflict] {
+        []
+    }
+}
+
+/// The Settings window inside the app (ADR-0009, F-33).
+@MainActor
+@Suite(.serialized)
+struct SettingsWindowControllerTests {
+    private let suiteName = "test-\(UUID().uuidString)"
+
+    private func makeController(activate: @escaping @MainActor () -> Void = { NSApp.activate() }) -> SettingsWindowController {
+        SettingsWindowController(
+            settings: SettingsStore(defaults: UserDefaults(suiteName: suiteName) ?? UserDefaults()),
+            accessibility: StubAccessibility(),
+            conflicts: NoConflicts(),
+            productName: "clipAny",
+            activate: activate
+        )
+    }
+
+    /// Waits, with real sleeps so the run loop handles window-server events, until
+    /// `condition` holds or 2 s pass.
+    private func waitForWindowServer(_ condition: () -> Bool) async {
+        for _ in 0 ..< 200 where !condition() {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+    }
+
+    /// F-33 AC1: `show()` asks macOS to activate clipAny, then orders the window front
+    /// and makes it key. macOS 14's cooperative activation grants the request only when
+    /// clipAny received the user's last input (a menu click, ⌘, in the popup); a test
+    /// host in the background is refused. Key focus is asserted whenever activation is
+    /// granted; `SettingsUITests` covers the user path end to end.
+    @Test func testShowActivatesAndFocusesWindow() async {
+        var activations = 0
+        let controller = makeController {
+            activations += 1
+            NSApp.activate()
+        }
+        defer {
+            controller.close()
+            UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName)
+        }
+        #expect(!controller.isVisible)
+
+        controller.show(tab: .general)
+
+        #expect(activations == 1)
+        #expect(controller.isVisible)
+        #expect(controller.window.canBecomeKey)
+        #expect(controller.selectedTab == .general)
+        #expect(controller.window.title.contains("clipAny"))
+        #expect(controller.window.styleMask.contains(.closable))
+        // Key focus follows activation, which needs an unlocked GUI session and macOS's consent.
+        await waitForWindowServer { NSApp.isActive && controller.window.isKeyWindow }
+        if InteractiveSession.canBecomeKey, NSApp.isActive {
+            #expect(controller.window.isKeyWindow)
+        }
+    }
+
+    @Test func testShowSelectsRequestedTabAndReusesWindow() {
+        let controller = makeController()
+        defer {
+            controller.close()
+            UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName)
+        }
+        controller.show(tab: .advanced)
+        let window = controller.window
+        #expect(controller.selectedTab == .advanced)
+        controller.close()
+        controller.show()
+        #expect(controller.window === window)
+        #expect(controller.selectedTab == .advanced)
+    }
+}

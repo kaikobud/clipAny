@@ -123,10 +123,18 @@ public final class PopupViewModel {
     // MARK: Commands
 
     public func handle(_ command: PopupCommand) async {
-        if handleNavigation(command) || handleLocal(command) {
+        if handleImmediately(command) {
             return
         }
         await handleAction(command)
+    }
+
+    /// Runs `command` now if it needs no awaiting (navigation, Esc, ⌘,, field edits)
+    /// and returns `true`; `false` for commands that ``handle(_:)`` must run. The panel
+    /// calls this inside the key event, so e.g. Settings opens while macOS still sees
+    /// the user's key press (cooperative activation, F-33).
+    public func handleImmediately(_ command: PopupCommand) -> Bool {
+        handleNavigation(command) || handleLocal(command)
     }
 
     /// F-19: the arrows wrap around; Page Up/Down move one visible page and stop at the ends.

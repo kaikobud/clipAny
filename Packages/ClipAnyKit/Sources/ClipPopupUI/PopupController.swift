@@ -139,7 +139,9 @@ public final class PopupController {
             searchField.focus()
             return false
         }
-        Task { await viewModel.handle(command) }
+        if !viewModel.handleImmediately(command) {
+            Task { await viewModel.handle(command) }
+        }
         return true
     }
 

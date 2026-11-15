@@ -44,6 +44,15 @@
             pasteboardName = environment[Self.pasteboardEnvironmentKey].flatMap { $0.isEmpty ? nil : $0 }
         }
 
+        /// A wiped settings suite, so UI tests start from the defaults and never
+        /// change the app's own preferences.
+        func makeSettingsDefaults() -> UserDefaults {
+            let name = Self.settingsSuiteName
+            let defaults = UserDefaults(suiteName: name) ?? UserDefaults()
+            defaults.removePersistentDomain(forName: name)
+            return defaults
+        }
+
         static var current: UITestLaunchOptions {
             UITestLaunchOptions(arguments: ProcessInfo.processInfo.arguments, environment: ProcessInfo.processInfo.environment)
         }

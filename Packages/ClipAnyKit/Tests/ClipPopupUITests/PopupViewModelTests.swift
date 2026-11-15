@@ -9,7 +9,7 @@ import Testing
 
 /// Records what the view model asks the app to do.
 @MainActor
-private final class SpyActions: PopupActions {
+final class SpyActions: PopupActions {
     struct Selection: Equatable {
         let id: ItemID
         let gesture: SelectGesture
@@ -47,7 +47,7 @@ private final class SpyActions: PopupActions {
 
 /// A view model over `FakeHistory`, a real `SearchIndex` and throwaway settings.
 @MainActor
-private final class Harness {
+final class Harness {
     let history: FakeHistory
     let index = SearchIndex()
     let actions = SpyActions()
@@ -104,7 +104,7 @@ private final class Harness {
     }
 }
 
-private func items(_ titles: String...) -> [ClipSummary] {
+func items(_ titles: String...) -> [ClipSummary] {
     titles.enumerated().map { FakeHistory.text(Int64($0.offset + 1), $0.element) }
 }
 

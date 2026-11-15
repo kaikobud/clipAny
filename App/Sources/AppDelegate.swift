@@ -15,15 +15,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     #endif
 
     func applicationDidFinishLaunching(_: Notification) {
-        let environment = AppEnvironment(bundle: .main, defaults: .standard)
+        #if DEBUG
+            let options = UITestLaunchOptions.current
+            let defaults = options.isEnabled ? options.makeSettingsDefaults() : .standard
+        #else
+            let defaults = UserDefaults.standard
+        #endif
+        let environment = AppEnvironment(bundle: .main, defaults: defaults)
         self.environment = environment
         environment.installStatusItem(actions: self)
         #if DEBUG
-            let options = UITestLaunchOptions.current
             if options.isEnabled {
-                let harness = UITestHarness(options: options)
+                let harness = UITestHarness(options: options, settings: environment.settings) { [weak environment] in
+                    environment?.settingsWindow.show()
+                }
                 uiTestHarness = harness
                 harness.start(productName: environment.productName)
+                if options.opensSettings {
+                    environment.settingsWindow.show()
+                }
             }
         #endif
     }
@@ -46,8 +56,7 @@ extension AppDelegate: StatusItemActions {
     }
 
     func openSettings() {
-        // TODO(T-038): show the Settings window.
-        logger.debug("Settings requested")
+        environment?.settingsWindow.show()
     }
 
     func quit() {

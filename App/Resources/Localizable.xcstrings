@@ -1,6 +1,18 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ Settings" : {
+      "comment" : "Settings window title. The argument is the app name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Settings"
+          }
+        }
+      }
+    },
     "About %@" : {
       "comment" : "Popup footer button. The argument is the app name.",
       "extractionState" : "manual",
@@ -9,6 +21,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "About %@"
+          }
+        }
+      }
+    },
+    "Advanced" : {
+      "comment" : "Settings tab.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Advanced"
           }
         }
       }
@@ -45,6 +69,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Also used by the “%@” command."
+          }
+        }
+      }
+    },
+    "Always paste without formatting" : {
+      "comment" : "Settings toggle (F-23).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always paste without formatting"
+          }
+        }
+      }
+    },
+    "Appearance" : {
+      "comment" : "Settings tab.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appearance"
           }
         }
       }
@@ -109,6 +157,30 @@
         }
       }
     },
+    "Default: %@" : {
+      "comment" : "Shortcut recorder hint when empty. The argument is a shortcut like ⌥⌫.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default: %@"
+          }
+        }
+      }
+    },
+    "Delete item" : {
+      "comment" : "Settings: the in-popup delete shortcut.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete item"
+          }
+        }
+      }
+    },
     "Dock: Turn Dock hiding on/off" : {
       "comment" : "macOS shortcut name",
       "extractionState" : "manual",
@@ -133,6 +205,30 @@
         }
       }
     },
+    "General" : {
+      "comment" : "Settings tab.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "General"
+          }
+        }
+      }
+    },
+    "Ignore" : {
+      "comment" : "Settings tab.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignore"
+          }
+        }
+      }
+    },
     "Image" : {
       "comment" : "VoiceOver: the kind of a history item.",
       "extractionState" : "manual",
@@ -141,6 +237,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Image"
+          }
+        }
+      }
+    },
+    "In the popup" : {
+      "comment" : "Settings › General section title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the popup"
           }
         }
       }
@@ -313,6 +421,18 @@
         }
       }
     },
+    "No settings here yet." : {
+      "comment" : "Settings: a tab without controls.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No settings here yet."
+          }
+        }
+      }
+    },
     "Open Settings (⌘,)" : {
       "comment" : "Tooltip of the popup's Settings button.",
       "extractionState" : "manual",
@@ -325,6 +445,54 @@
         }
       }
     },
+    "Open popup" : {
+      "comment" : "Settings: the global popup shortcut.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open popup"
+          }
+        }
+      }
+    },
+    "Paste automatically" : {
+      "comment" : "Settings toggle (F-24).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste automatically"
+          }
+        }
+      }
+    },
+    "Pasting" : {
+      "comment" : "Settings › General section title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasting"
+          }
+        }
+      }
+    },
+    "Pin item" : {
+      "comment" : "Settings: the in-popup pin shortcut.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pin item"
+          }
+        }
+      }
+    },
     "Pinned" : {
       "comment" : "VoiceOver: the item is pinned.",
       "extractionState" : "manual",
@@ -333,6 +501,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pinned"
+          }
+        }
+      }
+    },
+    "Pins" : {
+      "comment" : "Settings tab.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pins"
+          }
+        }
+      }
+    },
+    "Popup" : {
+      "comment" : "Settings › General section title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Popup"
+          }
+        }
+      }
+    },
+    "Preview" : {
+      "comment" : "Settings: the in-popup preview shortcut.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preview"
           }
         }
       }
@@ -481,6 +685,18 @@
         }
       }
     },
+    "Storage" : {
+      "comment" : "Settings tab.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Storage"
+          }
+        }
+      }
+    },
     "Text" : {
       "comment" : "VoiceOver: the kind of a history item.",
       "extractionState" : "manual",
@@ -537,6 +753,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "another app"
+          }
+        }
+      }
+    },
+    "↩ pastes into the app you were using and ⌥↩ only copies. Needs Accessibility access." : {
+      "comment" : "Settings: explanation under Paste automatically.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "↩ pastes into the app you were using and ⌥↩ only copies. Needs Accessibility access."
           }
         }
       }

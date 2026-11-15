@@ -720,20 +720,20 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `StatusItemControllerTests.testIconIsTemplate`
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-035 · Settings window shell and the General tab (P0 controls)
+### - [x] T-035 · Settings window shell and the General tab (P0 controls)
 - **Module:** Settings (UI) · **Covers:** F-08 (AC3, AC4 UI), F-23 (setting), F-24 (toggle UI), F-25 (AC2 recorder), F-26 (recorder), F-33 · **Depends on:** T-011, T-027, T-028 · **Size:** M
 - **Files:** `Kit/S/ClipSettingsUI/{SettingsWindowController,SettingsRootView,GeneralTab,GeneralSettingsModel,ShortcutRecorderRow}.swift`, `Kit/T/ClipSettingsUITests/GeneralSettingsModelTests.swift`, `Tests/ClipAnyAppTests/SettingsWindowControllerTests.swift`, `Tests/ClipAnyUITests/SettingsUITests.swift`
 - **Outline:**
   - Per ADR-0009: a `TabView` with General, Storage, Appearance, Pins, Ignore and Advanced (placeholders where empty).
   - General has the popup-shortcut recorder with the conflict message, delete/pin/preview recorders, Paste automatically (the prompt flow is wired in T-039) and Always paste without formatting.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `SettingsWindowControllerTests.testShowActivatesAndFocusesWindow` (F-33 AC1)
     - `GeneralSettingsModelTests.testAutoPasteToggleWritesSetting`
     - `GeneralSettingsModelTests.testAlwaysPlainToggleWritesSetting`
     - `GeneralSettingsModelTests.testConflictMessageShownForConflictingShortcut` (F-08 AC4)
     - `SettingsUITests.testGeneralTabShowsShortcutRecorders`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-036 · Settings: Storage, Ignore and Advanced tabs (P0 controls)
 - **Module:** Settings (UI) · **Covers:** F-35 (AC2, AC3 UI), F-38 (AC2 picker), F-39 (AC2, AC3 UI), F-41 (pause mirror), F-43 (confirm setting), F-01 (interval UI) · **Depends on:** T-035 · **Size:** M
