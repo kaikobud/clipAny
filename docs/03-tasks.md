@@ -926,7 +926,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - Also: `CaptureFilterTests.testContentTypeStageRunsBeforePause` (stage order: … custom types → content type → paused / ignore next), `StorageSettingsModelTests.testSaveKindCheckboxesWriteCaptureRules`. The stage takes the kind from the copy's types with the builder's own `KindClassifier` (file > image > rich text > text), so it runs in the documented stage position, before paused / ignore next, and a skipped kind is never built (`SkipReason.contentType(kind)`).
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-046 · Ignore by regular expression
+### - [x] T-046 · Ignore by regular expression
 - **Module:** ClipboardMonitor + Settings (UI) · **Covers:** F-40 · **Depends on:** T-021, T-036 · **Size:** M
 - **Files:** `Kit/S/ClipMonitor/RegexIgnoreStage.swift`, `Kit/S/ClipSettingsUI/IgnoreTab.swift` (regex list with validation), `Kit/T/ClipMonitorTests/CaptureFilterTests.swift`, `Kit/T/ClipSettingsUITests/IgnoreSettingsModelTests.swift`
 - **Outline:**
@@ -934,12 +934,14 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - Match against the first 100,000 characters of the plain text.
   - Settings shows an inline error for an invalid pattern.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `CaptureFilterTests.testRegexIgnoresMatchingText` (F-40 AC1)
     - `CaptureFilterTests.testNonMatchingTextRecorded` (F-40 AC1)
     - `CaptureFilterTests.testInvalidRegexIgnoredAtRuntime` (F-40 AC2)
     - `IgnoreSettingsModelTests.testInvalidRegexFlagged` (F-40 AC2)
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - Also: `CaptureFilterTests.testCatastrophicRegexBoundedByTimeLimit`, `CaptureFilterTests.testRegexSeesOnlyFirst100kCharacters`, `ClipboardMonitorTests.testIgnorePatternsFollowRuleUpdates`, `IgnoreSettingsModelTests.testAddAndRemoveRegex`, and `BoundedRegexTests` (`testValidAndInvalidPatterns`, `testFirstMatchAnchorsToWholeText`, `testCaseSensitivity`, `testMatchRangesAreUTF16AndSkipEmptyMatches`, `testCatastrophicPatternStopsAtDeadline`, `testPassedDeadlineOrCancellationStopsAtOnce`).
+    - Matching goes through `ClipShared.BoundedRegex` (ICU via `NSRegularExpression`, `.reportProgress`): a pattern stops at a deadline (100 ms per pattern per copy, `RegexIgnoreStage.defaultTimeLimit`) and then counts as not matching (logged by position). The same type validates patterns in Settings and runs the regex search (T-049). Patterns match as written (case-sensitive unless `(?i)`); empty patterns are invalid. Settings shows an inline error and refuses invalid or blank patterns; a stored invalid one is listed as "Invalid, skipped". The EC-09 limitation is explained in the section's help text.
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-047 · Ignore next copy (⌥⇧-click) and Universal Clipboard control
 - **Module:** ClipboardMonitor + MenuBar + Settings (UI) · **Covers:** F-41 (AC2), F-61, EC-20 · **Depends on:** T-034, T-036, T-021 · **Size:** M

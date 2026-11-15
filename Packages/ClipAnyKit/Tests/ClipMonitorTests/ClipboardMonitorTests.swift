@@ -208,6 +208,28 @@ struct ClipboardMonitorTests {
         await harness.monitor.stop()
     }
 
+    /// F-40: the monitor applies the ignore patterns of its current rules, compiled
+    /// once per update; invalid ones are skipped (AC2).
+    @Test func testIgnorePatternsFollowRuleUpdates() async throws {
+        let harness = try MonitorHarness(rules: CaptureRules(ignoredRegexes: ["(", "^sk-"]))
+        func copy(_ text: String) async -> MonitorEvent? {
+            harness.fake.copyText(text)
+            await harness.monitor.tick()
+            return await harness.nextEvent()
+        }
+
+        #expect(await copy("sk-secret") == .skipped(.ignoredRegex))
+        #expect(await copy("not a key").map(Self.isRecorded) == true)
+
+        await harness.monitor.update(rules: CaptureRules(ignoredRegexes: ["^not"]))
+        #expect(await copy("sk-secret").map(Self.isRecorded) == true)
+        #expect(await copy("not again") == .skipped(.ignoredRegex))
+
+        await harness.monitor.update(rules: CaptureRules())
+        #expect(await copy("not again").map(Self.isRecorded) == true)
+        #expect(try await harness.titles() == ["not again", "sk-secret", "not a key"])
+    }
+
     @Test func testMergeAndEvictionEvents() async throws {
         let harness = try MonitorHarness(rules: CaptureRules(retention: RetentionPolicy(historyLimit: 2, sort: .lastCopied)))
         // Not started: each direct tick handles the change; the clock only moves the time stamps.

@@ -2,17 +2,20 @@ import AppKit
 import ClipShared
 import SwiftUI
 
-/// Settings › Ignore, P0 controls (requirements §5).
+/// Settings › Ignore (requirements §5): apps, pasteboard types and regular expressions.
 struct IgnoreTab: View {
     @Bindable var model: IgnoreSettingsModel
     @State private var selectedApps: Set<String> = []
     @State private var selectedTypes: Set<String> = []
     @State private var newType = ""
+    @State private var selectedRegexes: Set<String> = []
+    @State private var newRegex = ""
 
     var body: some View {
         Form {
             appsSection
             typesSection
+            regexSection
         }
         .formStyle(.grouped)
     }
@@ -89,7 +92,7 @@ struct IgnoreTab: View {
                 TextField(String(localized: "Type identifier", comment: "Settings: field for a new pasteboard type."), text: $newType)
                     .onSubmit(addType)
                     .accessibilityIdentifier("newTypeField")
-                Button(String(localized: "Add", comment: "Settings button: adds the typed pasteboard type."), action: addType)
+                Button(String(localized: "Add", comment: "Settings button: adds the typed entry to its list."), action: addType)
                     .disabled(newType.trimmingCharacters(in: .whitespaces).isEmpty)
                     .accessibilityIdentifier("addTypeButton")
                 Button(String(localized: "Remove", comment: "Settings button: removes the selected list entries.")) {
@@ -105,6 +108,77 @@ struct IgnoreTab: View {
     private func addType() {
         if model.addType(newType) {
             newType = ""
+        }
+    }
+
+    // MARK: Regular expressions
+
+    private var regexSection: some View {
+        Section(String(localized: "Regular expressions", comment: "Settings › Ignore section title (F-40).")) {
+            Text(String(
+                localized: """
+                Text copies that match any of these patterns aren’t saved. Use them for passwords and keys that \
+                apps don’t mark as private, for example ones copied from a menu bar app.
+                """,
+                comment: "Settings › Ignore: help text for the regular expression list (F-40, EC-09)."
+            ))
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            List(model.regexes, selection: $selectedRegexes) { entry in
+                HStack {
+                    Text(entry.pattern).font(.callout.monospaced())
+                    Spacer()
+                    if !entry.isValid {
+                        Label(
+                            String(
+                                localized: "Invalid, skipped",
+                                comment: "Settings › Ignore: a stored regular expression that isn't valid and is ignored (F-40 AC2)."
+                            ),
+                            systemImage: "exclamationmark.triangle.fill"
+                        )
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+            .frame(minHeight: 90)
+            .accessibilityLabel(String(
+                localized: "Ignored regular expressions",
+                comment: "VoiceOver: the list of regular expressions (F-40)."
+            ))
+            .accessibilityIdentifier("ignoredRegexList")
+            HStack {
+                TextField(
+                    String(localized: "Regular expression", comment: "Settings: field for a new regular expression (F-40)."),
+                    text: $newRegex
+                )
+                .font(.callout.monospaced())
+                .onSubmit(addRegex)
+                .accessibilityIdentifier("newRegexField")
+                Button(String(localized: "Add", comment: "Settings button: adds the typed entry to its list."), action: addRegex)
+                    .disabled(newRegex.isEmpty || model.regexError(for: newRegex) != nil)
+                    .accessibilityIdentifier("addRegexButton")
+                Button(String(localized: "Remove", comment: "Settings button: removes the selected list entries.")) {
+                    model.removeRegexes(selectedRegexes)
+                    selectedRegexes = []
+                }
+                .disabled(selectedRegexes.isEmpty)
+                .accessibilityIdentifier("removeRegexButton")
+            }
+            if let error = model.regexError(for: newRegex) {
+                Label(error, systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption)
+                    .foregroundStyle(.red)
+                    .accessibilityIdentifier("regexError")
+            }
+        }
+    }
+
+    private func addRegex() {
+        if model.addRegex(newRegex) {
+            newRegex = ""
         }
     }
 }

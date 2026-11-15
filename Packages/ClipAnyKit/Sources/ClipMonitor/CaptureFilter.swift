@@ -20,6 +20,8 @@ public enum SkipReason: Sendable, Equatable {
     case ignoreNext
     /// Empty or whitespace-only text (F-02 AC2, EC-17).
     case emptyText
+    /// The text matches an "Ignore by regular expression" entry (F-40 AC1).
+    case ignoredRegex
     /// The pasteboard kept changing while it was read (EC-32).
     case unstable
     /// Nothing in the copy is a kind clipAny stores.
@@ -71,14 +73,24 @@ public struct CaptureFilter: Sendable {
         return .record
     }
 
+    /// The text stage, compiling `rules.ignoredRegexes` for this one call. The
+    /// monitor compiles them once per rules update and calls
+    /// ``evaluate(text:ignoring:)`` instead.
+    public func evaluate(text: String?, rules: CaptureRules) -> CaptureDecision {
+        evaluate(text: text, ignoring: RegexIgnoreStage(patterns: rules.ignoredRegexes))
+    }
+
     /// The text stage: empty or whitespace-only text is not recorded (F-02 AC2,
-    /// EC-17). `nil` (no text, e.g. an image) passes.
-    public func evaluate(text: String?, rules _: CaptureRules) -> CaptureDecision {
+    /// EC-17), nor text matching an ignore pattern (F-40; invalid patterns were
+    /// dropped when `regexes` was compiled). `nil` (no text, e.g. an image) passes.
+    public func evaluate(text: String?, ignoring regexes: RegexIgnoreStage) -> CaptureDecision {
         guard let text else { return .record }
         if text.allSatisfy(\.isWhitespace) {
             return .skip(.emptyText)
         }
-        // TODO(T-046): the ignore-by-regex stage (F-40) runs here.
+        if regexes.matches(text) {
+            return .skip(.ignoredRegex)
+        }
         return .record
     }
 

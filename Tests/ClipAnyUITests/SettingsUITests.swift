@@ -46,7 +46,10 @@ extension SettingsUITests {
                 "Storage",
                 ["saveTextToggle", "saveImagesToggle", "saveFilesToggle", "historySizeField", "historySizeStepper", "databaseSize"]
             ),
-            ("Ignore", ["appFilterMode", "addAppButton", "builtInType", "ignoredTypesList", "newTypeField"]),
+            (
+                "Ignore",
+                ["appFilterMode", "addAppButton", "builtInType", "ignoredTypesList", "newTypeField", "ignoredRegexList", "newRegexField"]
+            ),
             ("Advanced", ["pauseToggle", "checkIntervalField", "confirmClearToggle", "eraseAllDataButton"]),
         ]
         for (tab, identifiers) in tabs {

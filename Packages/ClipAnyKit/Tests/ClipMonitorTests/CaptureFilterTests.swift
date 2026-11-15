@@ -73,6 +73,68 @@ struct CaptureFilterTests {
         #expect(decide(source: textEdit, runtime: RuntimeCaptureState(ignoreNext: true)) == .skip(.ignoreNext))
     }
 
+    // MARK: Ignore by regular expression (F-40)
+
+    private static let apiKeyPattern = #"^sk-[A-Za-z0-9]{20,}$"#
+
+    @Test func testRegexIgnoresMatchingText() {
+        let rules = CaptureRules(ignoredRegexes: [Self.apiKeyPattern])
+        // F-40 AC1: the key is not stored.
+        #expect(filter.evaluate(text: "sk-ABCDEFGHIJKLMNOPQRSTUV", rules: rules) == .skip(.ignoredRegex))
+        // Any listed pattern is enough; a pattern may match anywhere in the text.
+        let several = CaptureRules(ignoredRegexes: ["^never$", "password: \\S+"])
+        #expect(filter.evaluate(text: "user: kai\npassword: hunter2", rules: several) == .skip(.ignoredRegex))
+    }
+
+    @Test func testNonMatchingTextRecorded() {
+        let rules = CaptureRules(ignoredRegexes: [Self.apiKeyPattern])
+        // F-40 AC1: "hello" is recorded.
+        #expect(filter.evaluate(text: "hello", rules: rules) == .record)
+        // Too short, and not anchored at the start: both recorded.
+        #expect(filter.evaluate(text: "sk-ABC", rules: rules) == .record)
+        #expect(filter.evaluate(text: "my key sk-ABCDEFGHIJKLMNOPQRSTUV", rules: rules) == .record)
+        // Patterns match as written (case-sensitive) unless they say otherwise.
+        #expect(filter.evaluate(text: "SK-ABCDEFGHIJKLMNOPQRSTUV", rules: rules) == .record)
+        // No text (an image) never reaches the patterns.
+        #expect(filter.evaluate(text: nil, rules: CaptureRules(ignoredRegexes: [".*"])) == .record)
+    }
+
+    @Test func testInvalidRegexIgnoredAtRuntime() {
+        let patterns = ["(", "", "[a-", Self.apiKeyPattern]
+        let stage = RegexIgnoreStage(patterns: patterns)
+        // F-40 AC2: the invalid entries are dropped (by position), the valid one still applies.
+        #expect(stage.invalidPositions == [0, 1, 2])
+        #expect(stage.count == 1)
+        #expect(filter.evaluate(text: "sk-ABCDEFGHIJKLMNOPQRSTUV", ignoring: stage) == .skip(.ignoredRegex))
+        #expect(filter.evaluate(text: "(", ignoring: stage) == .record)
+        // Only invalid patterns: everything is recorded, nothing crashes.
+        let rules = CaptureRules(ignoredRegexes: ["(", "*"])
+        #expect(filter.evaluate(text: "hello", rules: rules) == .record)
+    }
+
+    /// A catastrophic pattern runs out of time and counts as not matching; the next
+    /// pattern still runs.
+    @Test(.timeLimit(.minutes(1)))
+    func testCatastrophicRegexBoundedByTimeLimit() {
+        let stage = RegexIgnoreStage(patterns: ["(a+)+$", "^a+b$"], timeLimit: .milliseconds(30))
+        let text = String(repeating: "a", count: 64) + "b"
+        let start = ContinuousClock.now
+
+        #expect(filter.evaluate(text: text, ignoring: stage) == .skip(.ignoredRegex))
+        #expect(filter.evaluate(text: text + "c", ignoring: stage) == .record)
+        #expect(ContinuousClock.now - start < .seconds(5))
+        #expect(RegexIgnoreStage.defaultTimeLimit <= .milliseconds(100))
+    }
+
+    @Test func testRegexSeesOnlyFirst100kCharacters() {
+        let stage = RegexIgnoreStage(patterns: ["SECRET"])
+        let early = String(repeating: "x", count: 99990) + "SECRET"
+        let late = String(repeating: "x", count: 100_000) + "SECRET"
+        #expect(filter.evaluate(text: early, ignoring: stage) == .skip(.ignoredRegex))
+        #expect(filter.evaluate(text: late, ignoring: stage) == .record)
+        #expect(RegexIgnoreStage.capped("short") == "short")
+    }
+
     // MARK: Content-type filter (F-07)
 
     @Test func testImagesUncheckedSkipsScreenshot() {

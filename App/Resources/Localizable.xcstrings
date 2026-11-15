@@ -25,6 +25,18 @@
         }
       }
     },
+    "A pattern of only spaces would ignore almost everything." : {
+      "comment" : "Settings › Ignore: inline error for a blank regular expression (F-40).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A pattern of only spaces would ignore almost everything."
+          }
+        }
+      }
+    },
     "About %@" : {
       "comment" : "Popup footer button. The argument is the app name.",
       "extractionState" : "manual",
@@ -62,7 +74,7 @@
       }
     },
     "Add" : {
-      "comment" : "Settings button: adds the typed pasteboard type.",
+      "comment" : "Settings button: adds the typed entry to its list.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -613,6 +625,18 @@
         }
       }
     },
+    "Ignored regular expressions" : {
+      "comment" : "VoiceOver: the list of regular expressions (F-40).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignored regular expressions"
+          }
+        }
+      }
+    },
     "Image" : {
       "comment" : "VoiceOver: the kind of a history item.",
       "extractionState" : "manual",
@@ -657,6 +681,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Input Sources: Select the previous input source"
+          }
+        }
+      }
+    },
+    "Invalid, skipped" : {
+      "comment" : "Settings › Ignore: a stored regular expression that isn't valid and is ignored (F-40 AC2).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid, skipped"
           }
         }
       }
@@ -873,6 +909,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No settings here yet."
+          }
+        }
+      }
+    },
+    "Not a valid regular expression." : {
+      "comment" : "Settings › Ignore: inline error for an invalid regular expression (F-40 AC2).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not a valid regular expression."
           }
         }
       }
@@ -1141,6 +1189,30 @@
         }
       }
     },
+    "Regular expression" : {
+      "comment" : "Settings: field for a new regular expression (F-40).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regular expression"
+          }
+        }
+      }
+    },
+    "Regular expressions" : {
+      "comment" : "Settings › Ignore section title (F-40).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regular expressions"
+          }
+        }
+      }
+    },
     "Remove" : {
       "comment" : "Settings button: removes the selected list entries.",
       "extractionState" : "manual",
@@ -1389,6 +1461,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Text"
+          }
+        }
+      }
+    },
+    "Text copies that match any of these patterns aren’t saved. Use them for passwords and keys that apps don’t mark as private, for example ones copied from a menu bar app." : {
+      "comment" : "Settings › Ignore: help text for the regular expression list (F-40, EC-09).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text copies that match any of these patterns aren’t saved. Use them for passwords and keys that apps don’t mark as private, for example ones copied from a menu bar app."
           }
         }
       }

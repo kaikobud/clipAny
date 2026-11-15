@@ -43,6 +43,42 @@ struct IgnoreSettingsModelTests {
         #expect(model.editableTypes.contains("net.antelle.keeweb"))
     }
 
+    /// F-40 AC2: an invalid pattern is flagged inline and can't be added; one already
+    /// stored is listed as invalid (and the monitor skips it).
+    @Test func testInvalidRegexFlagged() {
+        let model = IgnoreSettingsModel(settings: settings.store)
+        #expect(model.regexError(for: "(") != nil)
+        #expect(model.regexError(for: "[a-") != nil)
+        #expect(model.regexError(for: "   ") != nil)
+        #expect(model.regexError(for: "") == nil, "an empty field shows no error")
+        #expect(model.regexError(for: #"^sk-[A-Za-z0-9]{20,}$"#) == nil)
+        #expect(!model.addRegex("("))
+        #expect(!model.addRegex("   "))
+        #expect(!model.addRegex(""))
+        #expect(model.regexes.isEmpty)
+
+        settings.store.ignoredRegexes = ["(", "^ok$"]
+        #expect(model.regexes == [
+            IgnoreSettingsModel.RegexEntry(pattern: "(", isValid: false),
+            IgnoreSettingsModel.RegexEntry(pattern: "^ok$", isValid: true),
+        ])
+    }
+
+    /// F-40 AC1: a valid pattern is stored as typed and reaches the capture rules.
+    @Test func testAddAndRemoveRegex() {
+        let model = IgnoreSettingsModel(settings: settings.store)
+        #expect(model.regexes.isEmpty, "the list starts empty (requirements §5)")
+        #expect(model.addRegex(#"^sk-[A-Za-z0-9]{20,}$"#))
+        #expect(model.addRegex(" two words "), "spaces are part of a pattern")
+        #expect(!model.addRegex(" two words "), "duplicates are rejected")
+        #expect(settings.store.captureRules.ignoredRegexes == [#"^sk-[A-Za-z0-9]{20,}$"#, " two words "])
+        let validity = model.regexes.map(\.isValid)
+        #expect(validity == [true, true])
+
+        model.removeRegexes([" two words "])
+        #expect(model.regexes.map(\.pattern) == [#"^sk-[A-Za-z0-9]{20,}$"#])
+    }
+
     /// F-38: picked apps are stored by bundle identifier once; the mode is a setting.
     @Test func testAddAppsAndMode() throws {
         let temp = try TemporaryApps()

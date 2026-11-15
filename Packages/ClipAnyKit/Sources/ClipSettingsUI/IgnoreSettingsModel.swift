@@ -3,7 +3,8 @@ import ClipShared
 import Foundation
 import Observation
 
-/// Settings › Ignore, P0 controls (F-38, F-39).
+/// Settings › Ignore: apps (F-38), pasteboard types (F-39) and regular
+/// expressions (F-40).
 @MainActor
 @Observable
 public final class IgnoreSettingsModel {
@@ -78,5 +79,55 @@ public final class IgnoreSettingsModel {
     /// Removes editable types; the built-in markers can't be removed.
     public func removeTypes(_ types: Set<String>) {
         settings.ignoredTypes = settings.ignoredTypes.filter { !types.contains($0) }
+    }
+
+    // MARK: Regular expressions (F-40)
+
+    /// One entry of the list, flagged when the monitor can't use it (F-40 AC2).
+    public struct RegexEntry: Identifiable, Equatable, Sendable {
+        public let pattern: String
+        public let isValid: Bool
+
+        public var id: String {
+            pattern
+        }
+    }
+
+    /// The patterns in list order. Invalid ones stay listed, flagged, and are skipped
+    /// at runtime (e.g. a pattern stored by an older version).
+    public var regexes: [RegexEntry] {
+        settings.ignoredRegexes.map { RegexEntry(pattern: $0, isValid: BoundedRegex.isValid($0)) }
+    }
+
+    /// The inline error for a pattern being typed: `nil` when it is valid (or still
+    /// empty), else why it can't be added (F-40 AC2).
+    public func regexError(for pattern: String) -> String? {
+        guard !pattern.isEmpty else { return nil }
+        if pattern.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return String(
+                localized: "A pattern of only spaces would ignore almost everything.",
+                comment: "Settings › Ignore: inline error for a blank regular expression (F-40)."
+            )
+        }
+        if BoundedRegex.isValid(pattern) {
+            return nil
+        }
+        return String(
+            localized: "Not a valid regular expression.",
+            comment: "Settings › Ignore: inline error for an invalid regular expression (F-40 AC2)."
+        )
+    }
+
+    /// Adds a valid, new pattern as typed (spaces are part of a pattern); returns
+    /// whether it was added. Invalid patterns are refused with ``regexError(for:)``.
+    @discardableResult
+    public func addRegex(_ pattern: String) -> Bool {
+        guard !pattern.isEmpty, regexError(for: pattern) == nil, !settings.ignoredRegexes.contains(pattern) else { return false }
+        settings.ignoredRegexes += [pattern]
+        return true
+    }
+
+    public func removeRegexes(_ patterns: Set<String>) {
+        settings.ignoredRegexes = settings.ignoredRegexes.filter { !patterns.contains($0) }
     }
 }

@@ -26,6 +26,8 @@ public actor ClipboardMonitor {
     let logger = Log.logger(.monitor)
 
     private var rules: CaptureRules
+    /// `rules.ignoredRegexes`, compiled once per rules update (F-40).
+    private var ignorePatterns: RegexIgnoreStage
     private var runtime = RuntimeCaptureState()
     /// The polling task while running and awake.
     private var loop: Task<Void, Never>?
@@ -59,6 +61,7 @@ public actor ClipboardMonitor {
         self.frontmost = frontmost
         self.clock = clock
         self.rules = rules
+        ignorePatterns = Self.compile(rules.ignoredRegexes, logger: logger)
         self.now = now
         self.sourceResolver = sourceResolver
     }
@@ -107,9 +110,13 @@ public actor ClipboardMonitor {
         await tick()
     }
 
-    /// New capture rules. A different check interval restarts the polling loop.
+    /// New capture rules. A different check interval restarts the polling loop;
+    /// a different ignore list is compiled again.
     public func update(rules newRules: CaptureRules) {
         let intervalChanged = newRules.checkInterval != rules.checkInterval
+        if newRules.ignoredRegexes != rules.ignoredRegexes {
+            ignorePatterns = Self.compile(newRules.ignoredRegexes, logger: logger)
+        }
         rules = newRules
         if intervalChanged, loop != nil {
             startLoop()
@@ -240,7 +247,7 @@ public actor ClipboardMonitor {
             return
         }
         let isText = clip.kind == .text || clip.kind == .richText
-        if isText, case let .skip(reason) = filter.evaluate(text: clip.searchText, rules: rules) {
+        if isText, case let .skip(reason) = filter.evaluate(text: clip.searchText, ignoring: ignorePatterns) {
             emit(.skipped(reason))
             return
         }
@@ -257,6 +264,17 @@ public actor ClipboardMonitor {
         } catch {
             logFailure("record", error)
         }
+    }
+
+    /// Compiles the ignore list; invalid entries are logged by position only and
+    /// skipped (F-40 AC2).
+    private static func compile(_ patterns: [String], logger: Logger) -> RegexIgnoreStage {
+        let stage = RegexIgnoreStage(patterns: patterns)
+        if !stage.invalidPositions.isEmpty {
+            let positions = stage.invalidPositions.map(String.init).joined(separator: ", ")
+            logger.notice("invalid ignore patterns at positions \(positions, privacy: .public) are skipped")
+        }
+        return stage
     }
 
     func emit(_ event: MonitorEvent) {
