@@ -12,6 +12,9 @@ import SwiftUI
 public final class SettingsWindowController {
     public let window: NSWindow
     public let general: GeneralSettingsModel
+    public let storage: StorageSettingsModel
+    public let ignore: IgnoreSettingsModel
+    public let advanced: AdvancedSettingsModel
     let navigation = SettingsNavigation()
     private var keyObserver: (any NSObjectProtocol)?
     private var hasBeenShown = false
@@ -24,12 +27,22 @@ public final class SettingsWindowController {
         settings: SettingsStore,
         accessibility: any AccessibilityPermissionProviding,
         conflicts: any ShortcutConflictChecking,
+        maintenance: any SettingsMaintenanceActions,
         productName: String,
         activate: @escaping @MainActor () -> Void = { NSApp.activate() }
     ) {
         self.activate = activate
         general = GeneralSettingsModel(settings: settings, accessibility: accessibility, conflicts: conflicts)
-        let hosting = NSHostingController(rootView: SettingsRootView(navigation: navigation, general: general))
+        storage = StorageSettingsModel(settings: settings, maintenance: maintenance)
+        ignore = IgnoreSettingsModel(settings: settings)
+        advanced = AdvancedSettingsModel(settings: settings)
+        let hosting = NSHostingController(rootView: SettingsRootView(
+            navigation: navigation,
+            general: general,
+            storage: storage,
+            ignore: ignore,
+            advanced: advanced
+        ))
         window = NSWindow(contentViewController: hosting)
         window.styleMask = [.titled, .closable, .miniaturizable]
         window.title = String(localized: "\(productName) Settings", comment: "Settings window title. The argument is the app name.")
@@ -76,5 +89,6 @@ public final class SettingsWindowController {
     /// Re-reads state that can change outside clipAny (shortcut conflicts).
     private func windowDidBecomeKey() {
         general.refresh()
+        Task { await storage.refreshDatabaseSize() }
     }
 }

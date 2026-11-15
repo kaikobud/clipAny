@@ -40,6 +40,9 @@ final class SettingsNavigation {
 struct SettingsRootView: View {
     @Bindable var navigation: SettingsNavigation
     let general: GeneralSettingsModel
+    let storage: StorageSettingsModel
+    let ignore: IgnoreSettingsModel
+    let advanced: AdvancedSettingsModel
 
     var body: some View {
         TabView(selection: $navigation.selectedTab) {
@@ -58,7 +61,13 @@ struct SettingsRootView: View {
         switch tab {
         case .general:
             GeneralTab(model: general)
-        case .storage, .appearance, .pins, .ignore, .advanced:
+        case .storage:
+            StorageTab(model: storage)
+        case .ignore:
+            IgnoreTab(model: ignore)
+        case .advanced:
+            AdvancedTab(model: advanced)
+        case .appearance, .pins:
             PlaceholderTab()
         }
     }

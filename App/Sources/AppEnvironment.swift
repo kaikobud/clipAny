@@ -17,6 +17,7 @@ final class AppEnvironment {
     let settings: SettingsStore
     private(set) var statusItem: StatusItemController?
     let settingsWindow: SettingsWindowController
+    let maintenance = SettingsMaintenance()
 
     init(bundle: Bundle, defaults: UserDefaults) {
         productName = bundle.object(forInfoDictionaryKey: "CFBundleName") as? String
@@ -29,6 +30,7 @@ final class AppEnvironment {
                 // clipAny's own registrations are not conflicts (Carbon reports them as taken).
                 Set(HotkeyName.global.compactMap { KeyboardShortcuts.getShortcut(for: $0.keyboardShortcutsName) })
             }),
+            maintenance: maintenance,
             productName: productName
         )
     }

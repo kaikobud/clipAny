@@ -1,7 +1,9 @@
 import ClipHotkeys
 import ClipSettings
+import ClipShared
 import Foundation
 import KeyboardShortcuts
+@testable import ClipSettingsUI
 
 /// Returns scripted conflicts and records what was checked.
 @MainActor
@@ -27,5 +29,20 @@ final class TestSettings {
 
     deinit {
         UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName)
+    }
+}
+
+/// Records the store work Settings asks for.
+@MainActor
+final class SpyMaintenance: SettingsMaintenanceActions {
+    private(set) var retentionPolicies: [RetentionPolicy] = []
+    var databaseSize: Int64? = 1_048_576
+
+    func applyRetention(_ policy: RetentionPolicy) async {
+        retentionPolicies.append(policy)
+    }
+
+    func databaseSizeBytes() async -> Int64? {
+        databaseSize
     }
 }

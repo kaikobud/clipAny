@@ -735,7 +735,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `SettingsUITests.testGeneralTabShowsShortcutRecorders`
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-036 · Settings: Storage, Ignore and Advanced tabs (P0 controls)
+### - [x] T-036 · Settings: Storage, Ignore and Advanced tabs (P0 controls)
 - **Module:** Settings (UI) · **Covers:** F-35 (AC2, AC3 UI), F-38 (AC2 picker), F-39 (AC2, AC3 UI), F-41 (pause mirror), F-43 (confirm setting), F-01 (interval UI) · **Depends on:** T-035 · **Size:** M
 - **Files:** `Kit/S/ClipSettingsUI/{StorageTab,IgnoreTab,AdvancedTab,StorageSettingsModel,IgnoreSettingsModel,AdvancedSettingsModel,AppBundleResolver}.swift`, `Kit/T/ClipSettingsUITests/{StorageSettingsModelTests,IgnoreSettingsModelTests,AdvancedSettingsModelTests,AppBundleResolverTests}.swift`
 - **Outline:**
@@ -747,7 +747,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - Advanced: pause, confirm before clearing, check interval.
   - A history-size change calls `applyRetention` through the `SettingsMaintenanceActions` protocol (F-35 AC2).
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `StorageSettingsModelTests.testHistorySizeFieldClamps` (F-35 AC3)
     - `StorageSettingsModelTests.testLoweringSizeAppliesRetentionWithin1s` (F-35 AC2)
     - `IgnoreSettingsModelTests.testBuiltInMarkersReadOnly` (F-39 AC2)
@@ -757,7 +757,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `AdvancedSettingsModelTests.testPauseMirrorsMenuBar` (F-41)
     - `AdvancedSettingsModelTests.testCheckIntervalClamped` (F-01)
     - `AdvancedSettingsModelTests.testConfirmBeforeClearingDefaultOn` (F-43)
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-037 · Launch at login (`SMAppService`)
 - **Module:** Settings · **Covers:** F-54 · **Depends on:** T-035 · **Size:** S

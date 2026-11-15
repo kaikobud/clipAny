@@ -30,3 +30,40 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(window.descendants(matching: .any)["alwaysPlainToggle"].exists)
     }
 }
+
+@MainActor
+extension SettingsUITests {
+    /// The P0 controls of Storage, Ignore and Advanced are present (T-036).
+    func testStorageIgnoreAndAdvancedTabsShowControls() {
+        let harness = UITestApp(openPopup: false, openSettings: true)
+        harness.launch()
+        defer { harness.tearDown() }
+
+        let window = harness.app.windows["settingsWindow"]
+        XCTAssertTrue(window.waitForExistence(timeout: 10), "the Settings window did not open")
+        let tabs: [(String, [String])] = [
+            ("Storage", ["historySizeField", "historySizeStepper", "databaseSize"]),
+            ("Ignore", ["appFilterMode", "addAppButton", "builtInType", "ignoredTypesList", "newTypeField"]),
+            ("Advanced", ["pauseToggle", "checkIntervalField", "confirmClearToggle"]),
+        ]
+        for (tab, identifiers) in tabs {
+            selectTab(tab, in: window)
+            for identifier in identifiers {
+                XCTAssertTrue(
+                    window.descendants(matching: .any)[identifier].firstMatch.waitForExistence(timeout: 5),
+                    "\(tab): missing \(identifier)"
+                )
+            }
+        }
+    }
+
+    /// SwiftUI's macOS `TabView` exposes its tabs as radio buttons of a tab group.
+    private func selectTab(_ title: String, in window: XCUIElement) {
+        let candidates = [window.radioButtons[title], window.tabs[title], window.buttons[title]]
+        guard let tab = candidates.first(where: { $0.waitForExistence(timeout: 2) }) else {
+            XCTFail("no tab \(title)")
+            return
+        }
+        tab.click()
+    }
+}

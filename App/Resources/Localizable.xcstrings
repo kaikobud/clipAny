@@ -25,6 +25,30 @@
         }
       }
     },
+    "Add" : {
+      "comment" : "Settings button: adds the typed pasteboard type.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
+          }
+        }
+      }
+    },
+    "Add App…" : {
+      "comment" : "Settings button: opens the app picker (F-38).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add App…"
+          }
+        }
+      }
+    },
     "Advanced" : {
       "comment" : "Settings tab.",
       "extractionState" : "manual",
@@ -73,6 +97,18 @@
         }
       }
     },
+    "Always ignored" : {
+      "comment" : "Settings: a built-in privacy marker that can't be removed (F-39 AC2).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always ignored"
+          }
+        }
+      }
+    },
     "Always paste without formatting" : {
       "comment" : "Settings toggle (F-23).",
       "extractionState" : "manual",
@@ -93,6 +129,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Appearance"
+          }
+        }
+      }
+    },
+    "Applications" : {
+      "comment" : "Settings › Ignore section title (F-38).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Applications"
+          }
+        }
+      }
+    },
+    "Choose the apps to add to the list." : {
+      "comment" : "App picker message.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the apps to add to the list."
           }
         }
       }
@@ -121,6 +181,18 @@
         }
       }
     },
+    "Clearing" : {
+      "comment" : "Settings › Advanced section title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clearing"
+          }
+        }
+      }
+    },
     "Clipboard History" : {
       "comment" : "Title of the popup window (read by VoiceOver).",
       "extractionState" : "manual",
@@ -129,6 +201,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Clipboard History"
+          }
+        }
+      }
+    },
+    "Clipboard check interval" : {
+      "comment" : "Settings: polling interval in ms (F-01).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clipboard check interval"
           }
         }
       }
@@ -153,6 +237,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Command-%lld selects this item."
+          }
+        }
+      }
+    },
+    "Confirm before clearing" : {
+      "comment" : "Settings toggle (F-43).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm before clearing"
+          }
+        }
+      }
+    },
+    "Database size on disk" : {
+      "comment" : "Settings: read-only label (F-35).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Database size on disk"
           }
         }
       }
@@ -217,6 +325,30 @@
         }
       }
     },
+    "History" : {
+      "comment" : "Settings › Storage section title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "History"
+          }
+        }
+      }
+    },
+    "History size" : {
+      "comment" : "Settings: the maximum number of unpinned items (F-35).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "History size"
+          }
+        }
+      }
+    },
     "Ignore" : {
       "comment" : "Settings tab.",
       "extractionState" : "manual",
@@ -225,6 +357,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ignore"
+          }
+        }
+      }
+    },
+    "Ignore listed apps" : {
+      "comment" : "App filter mode (F-38).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignore listed apps"
+          }
+        }
+      }
+    },
+    "Ignored pasteboard types" : {
+      "comment" : "VoiceOver: the editable type list.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignored pasteboard types"
           }
         }
       }
@@ -337,6 +493,18 @@
         }
       }
     },
+    "Listed apps" : {
+      "comment" : "VoiceOver: the ignore list of apps.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listed apps"
+          }
+        }
+      }
+    },
     "Mission Control" : {
       "comment" : "macOS shortcut name",
       "extractionState" : "manual",
@@ -393,6 +561,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mission Control: Show Desktop"
+          }
+        }
+      }
+    },
+    "Mode" : {
+      "comment" : "Settings: how the app list is used (F-38).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mode"
           }
         }
       }
@@ -469,6 +649,18 @@
         }
       }
     },
+    "Pasteboard types" : {
+      "comment" : "Settings › Ignore section title (F-39).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasteboard types"
+          }
+        }
+      }
+    },
     "Pasting" : {
       "comment" : "Settings › General section title.",
       "extractionState" : "manual",
@@ -477,6 +669,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pasting"
+          }
+        }
+      }
+    },
+    "Pause recording" : {
+      "comment" : "Settings toggle (F-41).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause recording"
           }
         }
       }
@@ -501,6 +705,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pinned"
+          }
+        }
+      }
+    },
+    "Pinned items don't count toward the limit." : {
+      "comment" : "Settings: note under History size.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinned items don't count toward the limit."
           }
         }
       }
@@ -553,6 +769,30 @@
         }
       }
     },
+    "Record only listed apps" : {
+      "comment" : "App filter mode (F-38 AC3).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Record only listed apps"
+          }
+        }
+      }
+    },
+    "Recording" : {
+      "comment" : "Settings › Advanced section title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recording"
+          }
+        }
+      }
+    },
     "Recording paused" : {
       "comment" : "VoiceOver value of the menu bar icon while recording is paused.",
       "extractionState" : "manual",
@@ -565,6 +805,18 @@
         }
       }
     },
+    "Remove" : {
+      "comment" : "Settings button: removes the selected list entries.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove"
+          }
+        }
+      }
+    },
     "Rich text" : {
       "comment" : "VoiceOver: the kind of a history item.",
       "extractionState" : "manual",
@@ -573,6 +825,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rich text"
+          }
+        }
+      }
+    },
+    "Same as ⌥-clicking the menu bar icon." : {
+      "comment" : "Settings: note under Pause recording.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same as ⌥-clicking the menu bar icon."
           }
         }
       }
@@ -721,6 +985,18 @@
         }
       }
     },
+    "Type identifier" : {
+      "comment" : "Settings: field for a new pasteboard type.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type identifier"
+          }
+        }
+      }
+    },
     "Type to search" : {
       "comment" : "Placeholder of the popup's search field.",
       "extractionState" : "manual",
@@ -753,6 +1029,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "another app"
+          }
+        }
+      }
+    },
+    "ms" : {
+      "comment" : "Unit: milliseconds.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ms"
+          }
+        }
+      }
+    },
+    "—" : {
+      "comment" : "Settings: a value that isn't known yet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "—"
           }
         }
       }

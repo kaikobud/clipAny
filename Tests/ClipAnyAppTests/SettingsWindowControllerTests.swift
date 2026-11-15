@@ -24,17 +24,27 @@ private final class NoConflicts: ShortcutConflictChecking {
     }
 }
 
+@MainActor
+private final class NoMaintenance: SettingsMaintenanceActions {
+    func applyRetention(_: RetentionPolicy) async {}
+    func databaseSizeBytes() async -> Int64? {
+        nil
+    }
+}
+
 /// The Settings window inside the app (ADR-0009, F-33).
 @MainActor
 @Suite(.serialized)
 struct SettingsWindowControllerTests {
     private let suiteName = "test-\(UUID().uuidString)"
+    private let maintenance = NoMaintenance()
 
     private func makeController(activate: @escaping @MainActor () -> Void = { NSApp.activate() }) -> SettingsWindowController {
         SettingsWindowController(
             settings: SettingsStore(defaults: UserDefaults(suiteName: suiteName) ?? UserDefaults()),
             accessibility: StubAccessibility(),
             conflicts: NoConflicts(),
+            maintenance: maintenance,
             productName: "clipAny",
             activate: activate
         )
