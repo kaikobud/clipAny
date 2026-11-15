@@ -169,6 +169,34 @@ struct SearchIndexTests {
         await #expect(throws: CancellationError.self) { try await search.value }
     }
 
+    /// Fuzzy mode uses the fuzzy engine, and narrowing is sound for it: every
+    /// keystroke gives what a search over everything would, also across the 64-scalar
+    /// fallback to exact (a substring is also a subsequence).
+    @Test func testFuzzyNarrowingMatchesFullSearch() async throws {
+        let long = String(repeating: "ab", count: 40)
+        let docs = [doc(1, "hello world"), doc(2, "help"), doc(3, "x" + long), doc(4, long.map { "\($0)-" }.joined())]
+        let index = SearchIndex()
+        await index.replaceAll(docs)
+        #expect(SearchIndex.standardEngine(for: .fuzzy) is FuzzySearchEngine)
+
+        var query = ""
+        for character in "hlwd" {
+            query.append(character)
+            let narrowed = try await index.search(query, mode: .fuzzy)
+            try #expect(narrowed == FuzzySearchEngine.search(query, in: docs), "\(query)")
+        }
+        #expect(try await index.search("hlwd", mode: .fuzzy).map(\.id) == [ItemID(1)])
+
+        query = String(long.prefix(60))
+        _ = try await index.search(query, mode: .fuzzy)
+        for character in long.dropFirst(60) {
+            query.append(character)
+            let narrowed = try await index.search(query, mode: .fuzzy)
+            try #expect(narrowed == FuzzySearchEngine.search(query, in: docs), "\(query.count) scalars")
+        }
+        #expect(try await index.search(long, mode: .fuzzy).map(\.id) == [ItemID(3)])
+    }
+
     @Test func testIncrementalNarrowing() async throws {
         let engine = SpyEngine()
         let index = SearchIndex { _ in engine }

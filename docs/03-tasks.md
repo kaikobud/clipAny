@@ -961,19 +961,21 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - [ ] Manual: copy on an iPhone with the toggle on → no item (F-61 AC1). **Deferred:** needs a second Apple device on the same Apple Account with Handoff, which this host doesn't have. Guided check: `ManualUITests.testUniversalClipboardCopyIgnoredWhenToggleOn` (Manual plan, `CLIPANY_MANUAL=1`); T-089 lists it. The filter side is covered by `CaptureFilterTests.testRemoteClipboardIgnoredWhenToggleOn` and the source label by `SourceAppTests.testRemoteCopySourceIsOtherDevice`.
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-048 · Fuzzy search engine (fzf v1 style)
+### - [x] T-048 · Fuzzy search engine (fzf v1 style)
 - **Module:** Search · **Covers:** F-15 (AC2, AC7 fuzzy stage), NFR-07 (fallback), EC-19 · **Depends on:** T-024 · **Size:** M
 - **Files:** `Kit/S/ClipSearch/FuzzySearchEngine.swift`, `Kit/T/ClipSearchTests/FuzzySearchEngineTests.swift`
 - **Outline:** Per ADR-0005: forward and backward scan, scoring, highlights, a 64-scalar limit falling back to Exact, and no allocation per character pair.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `FuzzySearchEngineTests.testHloMatchesHelloWorld` (F-15 AC2)
     - `FuzzySearchEngineTests.testHlwdMatchesHelloWorldNotHelp` (F-15 AC7)
     - `FuzzySearchEngineTests.testScoresConsecutiveAndBoundaryHigher`
     - `FuzzySearchEngineTests.testHighlightsMatchedCharacters`
     - `FuzzySearchEngineTests.testCaseInsensitive`
     - `FuzzySearchEngineTests.testQueryOver64FallsBackToExact` (NFR-07)
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - Also: `FuzzySearchEngineTests.test1000CharQueryFallsBackWithoutCrash` (NFR-07, EC-19: 1,000 ASCII and 1,000 astral-plane scalars, under 5 s, no crash), `testRanksBetterMatchesHigher`, `testTightestWindowIsScored`, `testCancelledSearchThrows`, `testBoundaryClassification`, and `SearchIndexTests.testFuzzyNarrowingMatchesFullSearch` (narrowing stays sound across the 64-scalar fallback).
+    - Matching is per field (title, text, OCR text; a document scores its best field; highlights come from the title only). Case folding compares each haystack scalar with the query scalar's lowercase, uppercase and titlecase forms, precomputed once per query, so the inner loop never allocates. Hits stay in document order with their scores; the view model ranks them (T-050, I-08).
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-049 · Regex and Mixed search engines
 - **Module:** Search · **Covers:** F-15 (AC3–AC7) · **Depends on:** T-048 · **Size:** M
