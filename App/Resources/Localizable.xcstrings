@@ -241,6 +241,42 @@
         }
       }
     },
+    "Clear All" : {
+      "comment" : "Popup footer menu item: clears the whole history, pins included.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear All"
+          }
+        }
+      }
+    },
+    "Clear All History" : {
+      "comment" : "Menu bar menu item: clears the whole history, pins included (F-43).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear All History"
+          }
+        }
+      }
+    },
+    "Clear History" : {
+      "comment" : "Menu bar menu item: clears the unpinned history (F-43).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear History"
+          }
+        }
+      }
+    },
     "Clear the history?" : {
       "comment" : "Confirmation title: clear unpinned items (F-43).",
       "extractionState" : "manual",
@@ -249,6 +285,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Clear the history?"
+          }
+        }
+      }
+    },
+    "Clear the whole history, pins included (⇧⌥⌘⌫)" : {
+      "comment" : "Tooltip of the popup's Clear All item.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear the whole history, pins included (⇧⌥⌘⌫)"
           }
         }
       }

@@ -12,8 +12,8 @@ import os
 /// - The query goes to `SearchServing`; each change cancels the previous search.
 /// - Selection is tracked by `ItemID`, so live updates keep it on the same item
 ///   (EC-30). Opening, typing and clearing the query select the first row (F-14, F-19).
-/// - Commands go to `HistoryEditing` (delete, pin, clear) or `PopupActions`
-///   (select, Settings, close). It never touches persistence directly.
+/// - Commands go to `HistoryEditing` (delete, pin) or `PopupActions` (select,
+///   clear, Settings, close). It never touches persistence directly.
 @MainActor
 @Observable
 public final class PopupViewModel {
@@ -188,6 +188,17 @@ public final class PopupViewModel {
         actions?.quit()
     }
 
+    /// A footer control (F-43, F-33, F-53): the same paths as the keyboard shortcuts.
+    public func perform(_ action: PopupFooterAction) async {
+        switch action {
+        case .clear: await handle(.clear(.unpinned))
+        case .clearAll: await handle(.clear(.all))
+        case .openSettings: openSettings()
+        case .showAbout: showAbout()
+        case .quit: quit()
+        }
+    }
+
     /// The keys of the current pins, for `LocalBindings` (F-28).
     public var pinKeys: Set<PinKey> {
         Set(summaries.filter(\.isPinned).compactMap(\.pinKey))
@@ -244,16 +255,9 @@ public final class PopupViewModel {
         }
     }
 
-    /// F-43: after confirmation, clear and close.
+    /// F-43: the app's one clear path (confirmation, clear, search resync, close).
     private func clear(_ scope: ClearScope) async {
-        guard let actions, await actions.confirmClear(scope) else { return }
-        do {
-            let removed = try await editor.clear(scope)
-            logger.info("cleared \(removed, privacy: .public) items")
-        } catch {
-            logger.error("clear failed: \(String(describing: error), privacy: .public)")
-        }
-        actions.closePopup()
+        await actions?.clearHistory(scope)
     }
 
     /// I-04 / F-34 AC2: the first Esc clears a non-empty query, the next closes.

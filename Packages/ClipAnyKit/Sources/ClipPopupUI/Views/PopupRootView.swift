@@ -42,13 +42,9 @@ public struct PopupRootView: View {
             }
             if settings.showFooter {
                 Divider()
-                FooterView(
-                    productName: productName,
-                    clear: { Task { await viewModel.handle(.clear(.unpinned)) } },
-                    openSettings: { viewModel.openSettings() },
-                    showAbout: { viewModel.showAbout() },
-                    quit: { viewModel.quit() }
-                )
+                FooterView(productName: productName) { action in
+                    Task { await viewModel.perform(action) }
+                }
             }
         }
         .frame(

@@ -10,28 +10,32 @@ import os
 
 /// The popup's and the status item's actions (architecture §3.12): selection goes
 /// through `ActionResolver` to the `Paster`, ⌘, opens Settings, the hotkey and the
-/// icon toggle the popup.
+/// icon toggle the popup, and every clear request takes the one path in
+/// `PopupCoordinator+Clear.swift`.
 @MainActor
 final class PopupCoordinator: PopupActions, StatusItemActions {
     /// Set once the popup exists (it needs this coordinator first).
     weak var popup: PopupController?
     /// Called when a paste was refused for lack of Accessibility trust (ADR-0014).
     var onNeedsAccessibility: (() -> Void)?
+    /// Runs after the history was cleared: resynchronises the search index (F-43).
+    var onHistoryCleared: (@MainActor () async -> Void)?
     /// The last paste result (diagnostics and tests).
     private(set) var lastOutcome: PasteOutcome?
 
-    private let settings: SettingsStore
-    private let history: any HistoryReading
+    let settings: SettingsStore
+    let history: any HistoryReading & HistoryEditing
     private let paster: any Pasting
     private let settingsWindow: SettingsWindowController
     private let ignoreNextCopy: @MainActor () -> Void
     private let terminate: @MainActor () -> Void
-    private let confirm: @MainActor (ClearScope) -> Bool
-    private let logger = Log.logger(.popup)
+    /// Asks whether to clear (the `NSAlert` in production); `true` goes ahead.
+    let confirm: @MainActor (ClearScope) -> Bool
+    let logger = Log.logger(.popup)
 
     init(
         settings: SettingsStore,
-        history: any HistoryReading,
+        history: any HistoryReading & HistoryEditing,
         paster: any Pasting,
         settingsWindow: SettingsWindowController,
         ignoreNextCopy: @escaping @MainActor () -> Void,
@@ -96,13 +100,6 @@ final class PopupCoordinator: PopupActions, StatusItemActions {
         NSApp.orderFrontStandardAboutPanel(nil)
     }
 
-    /// F-43 AC3: asks only when "Confirm before clearing" is on. (T-040 completes the
-    /// clear flows.)
-    func confirmClear(_ scope: ClearScope) async -> Bool {
-        guard settings.confirmBeforeClearing else { return true }
-        return confirm(scope)
-    }
-
     func copyText(_: String) async {
         // TODO(T-061): the preview's OCR "Copy text" puts the recognised text on the pasteboard.
     }
@@ -130,23 +127,5 @@ final class PopupCoordinator: PopupActions, StatusItemActions {
     /// F-41 AC2.
     func statusItemOptionShiftClick() {
         ignoreNextCopy()
-    }
-
-    // MARK: Alerts
-
-    static func confirmWithAlert(_ scope: ClearScope) -> Bool {
-        let alert = NSAlert()
-        switch scope {
-        case .unpinned:
-            alert.messageText = String(localized: "Clear the history?", comment: "Confirmation title: clear unpinned items (F-43).")
-            alert.informativeText = String(localized: "Pinned items are kept.", comment: "Confirmation detail: clear unpinned items.")
-        case .all:
-            alert.messageText = String(localized: "Clear the whole history?", comment: "Confirmation title: clear everything (F-43).")
-            alert.informativeText = String(localized: "Pinned items are removed too.", comment: "Confirmation detail: clear everything.")
-        }
-        alert.addButton(withTitle: String(localized: "Clear", comment: "Popup footer button: clears the unpinned history."))
-        alert.addButton(withTitle: String(localized: "Cancel", comment: "Alert button."))
-        NSApp.activate()
-        return alert.runModal() == .alertFirstButtonReturn
     }
 }

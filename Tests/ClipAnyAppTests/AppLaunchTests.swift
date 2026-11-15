@@ -23,7 +23,13 @@ struct AppLaunchTests {
         #expect(button.accessibilityLabel() == delegate.environment?.productName)
 
         let items = controller.menu.items.filter { !$0.isSeparatorItem }
-        #expect(items.count == 2)
+        // Clear History, Clear All History (T-040), Settings…, Quit.
+        #expect(items.map(\.identifier) == [
+            StatusItemController.Identifier.clearMenuItem,
+            StatusItemController.Identifier.clearAllMenuItem,
+            StatusItemController.Identifier.settingsMenuItem,
+            StatusItemController.Identifier.quitMenuItem,
+        ])
         let quit = try #require(items.last)
         #expect(quit.identifier == StatusItemController.Identifier.quitMenuItem)
         #expect(quit.keyEquivalent == "q")

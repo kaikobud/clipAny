@@ -2,7 +2,8 @@ import ClipShared
 
 /// What the popup asks the app to do (architecture §3.9). `App.PopupCoordinator`
 /// implements it: it resolves gestures through `ActionResolver` and the `Paster`,
-/// shows confirmations, Settings and About, and owns the panel.
+/// runs the clear flows with their confirmation, shows Settings and About, and owns
+/// the panel.
 @MainActor
 public protocol PopupActions: AnyObject {
     /// Copy or paste the item (F-21, F-22, F-23, F-24); the coordinator closes the popup.
@@ -10,8 +11,10 @@ public protocol PopupActions: AnyObject {
     func openSettings()
     func quit()
     func showAbout()
-    /// Whether to go ahead with clearing (asks only if "Confirm before clearing" is on, F-43 AC3).
-    func confirmClear(_ scope: ClearScope) async -> Bool
+    /// Clears the history (F-43, F-30): asks first only if "Confirm before clearing" is
+    /// on (AC3), then clears, resynchronises search and closes the popup (AC4). The
+    /// popup's chords, its footer and the status menu all come here.
+    func clearHistory(_ scope: ClearScope) async
     /// OCR "Copy text" (F-18 AC2).
     func copyText(_ text: String) async
     /// F-68.

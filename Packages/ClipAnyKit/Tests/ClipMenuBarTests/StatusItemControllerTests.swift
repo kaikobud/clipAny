@@ -29,6 +29,12 @@ private final class SpyStatusActions: StatusItemActions {
         optionShiftClicks += 1
     }
 
+    var clearRequests: [ClearScope] = []
+
+    func clearHistory(_ scope: ClearScope) async {
+        clearRequests.append(scope)
+    }
+
     func openSettings() {
         settingsCount += 1
     }
@@ -140,14 +146,40 @@ struct StatusItemControllerTests {
         let harness = Harness()
         defer { harness.controller.remove() }
         let items = harness.controller.menu.items.filter { !$0.isSeparatorItem }
-        #expect(items.map(\.identifier) == [StatusItemController.Identifier.settingsMenuItem, StatusItemController.Identifier.quitMenuItem])
+        #expect(items.map(\.identifier) == [
+            StatusItemController.Identifier.clearMenuItem,
+            StatusItemController.Identifier.clearAllMenuItem,
+            StatusItemController.Identifier.settingsMenuItem,
+            StatusItemController.Identifier.quitMenuItem,
+        ])
         let quit = try #require(items.last)
         #expect(quit.keyEquivalent == "q")
         #expect(quit.title.contains("clipAny"))
         _ = quit.target.map { target in (target as AnyObject).perform(quit.action, with: quit) }
         #expect(harness.actions.quitCount == 1)
-        let settingsItem = try #require(items.first)
+        let settingsItem = try #require(items.first { $0.identifier == StatusItemController.Identifier.settingsMenuItem })
         _ = settingsItem.target.map { target in (target as AnyObject).perform(settingsItem.action, with: settingsItem) }
         #expect(harness.actions.settingsCount == 1)
+    }
+
+    /// F-43: "Clear History" (⌥⌘⌫) and "Clear All History" (⇧⌥⌘⌫) ask the app to clear.
+    @Test func testMenuClearItemsRequestClear() async throws {
+        let harness = Harness()
+        defer { harness.controller.remove() }
+        let menu = harness.controller.menu
+        let clear = try #require(menu.items.first { $0.identifier == StatusItemController.Identifier.clearMenuItem })
+        let clearAll = try #require(menu.items.first { $0.identifier == StatusItemController.Identifier.clearAllMenuItem })
+        #expect(clear.keyEquivalent == "\u{8}")
+        #expect(clear.keyEquivalentModifierMask == [.command, .option])
+        #expect(clearAll.keyEquivalent == "\u{8}")
+        #expect(clearAll.keyEquivalentModifierMask == [.command, .option, .shift])
+        #expect(!clear.title.isEmpty && !clearAll.title.isEmpty)
+
+        menu.performActionForItem(at: menu.index(of: clear))
+        menu.performActionForItem(at: menu.index(of: clearAll))
+        for _ in 0 ..< 100 where harness.actions.clearRequests.count < 2 {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(harness.actions.clearRequests == [.unpinned, .all])
     }
 }

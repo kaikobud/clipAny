@@ -41,6 +41,8 @@ struct AppDependencies {
     /// Activates clipAny for the Settings window.
     var activateApp: @MainActor () -> Void
     var terminate: @MainActor () -> Void
+    /// Asks before clearing the history (F-43); tests answer without an alert.
+    var confirmClear: @MainActor (ClearScope) -> Bool = PopupCoordinator.confirmWithAlert
     /// DEBUG UI tests: items put in the history before the index is built.
     var seed: [String] = []
     /// DEBUG UI tests: open the popup once the history is loaded.

@@ -18,8 +18,9 @@ final class SpyActions: PopupActions {
     var selections: [Selection] = []
     var closeCount = 0
     var settingsCount = 0
-    var clearConfirmations: [ClearScope] = []
-    var confirmsClear = true
+    var clearRequests: [ClearScope] = []
+    var aboutCount = 0
+    var quitCount = 0
 
     func select(_ id: ItemID, gesture: SelectGesture) async {
         selections.append(Selection(id: id, gesture: gesture))
@@ -29,12 +30,16 @@ final class SpyActions: PopupActions {
         settingsCount += 1
     }
 
-    func quit() {}
-    func showAbout() {}
+    func quit() {
+        quitCount += 1
+    }
 
-    func confirmClear(_ scope: ClearScope) async -> Bool {
-        clearConfirmations.append(scope)
-        return confirmsClear
+    func showAbout() {
+        aboutCount += 1
+    }
+
+    func clearHistory(_ scope: ClearScope) async {
+        clearRequests.append(scope)
     }
 
     func copyText(_: String) async {}
@@ -339,20 +344,25 @@ struct PopupViewModelTests {
         #expect(harness.viewModel.rows.map(\.quickSelectNumber) == [1, 2, 3])
     }
 
-    /// F-43: confirmed clear goes to the store and closes; a declined one does nothing.
-    @Test func testClearAfterConfirmationCloses() async {
+    /// F-43: the clear chords and the footer's Clear / Clear All go to the app's one
+    /// clear path (confirmation, scrubbing clear, search resync and closing live there,
+    /// `ClearHistoryTests`); the view model never clears the store itself.
+    @Test func testClearChordsAndFooterGoToTheClearPath() async {
         let harness = await Harness([FakeHistory.text(5, "pin", pinOrder: 0)] + items("a", "b"))
-        harness.actions.confirmsClear = false
-        await harness.send(.clear(.unpinned))
+        await harness.send(.clear(.unpinned), .clear(.all))
+        await harness.viewModel.perform(.clear)
+        await harness.viewModel.perform(.clearAll)
+
+        #expect(harness.actions.clearRequests == [.unpinned, .all, .unpinned, .all])
         #expect(await harness.history.clearCalls.isEmpty)
-        #expect(harness.actions.closeCount == 0)
 
-        harness.actions.confirmsClear = true
-        await harness.send(.clear(.unpinned))
-
-        #expect(harness.actions.clearConfirmations == [.unpinned, .unpinned])
-        #expect(await harness.history.clearCalls == [.unpinned])
-        #expect(harness.actions.closeCount == 1)
+        // The other footer controls reach the same actions as their shortcuts.
+        await harness.viewModel.perform(.openSettings)
+        await harness.viewModel.perform(.showAbout)
+        await harness.viewModel.perform(.quit)
+        #expect(harness.actions.settingsCount == 1)
+        #expect(harness.actions.aboutCount == 1)
+        #expect(harness.actions.quitCount == 1)
     }
 
     /// F-17 field editing, ⌘, (F-33) and the preview toggle.

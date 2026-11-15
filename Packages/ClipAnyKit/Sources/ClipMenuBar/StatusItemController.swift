@@ -8,7 +8,7 @@ import os
 ///
 /// - A plain click opens the popup anchored below the icon; ⌥-click pauses or
 ///   resumes recording; ⌥⇧-click ignores the next copy; a right-click (or ⌃-click)
-///   shows a menu with Settings and Quit.
+///   shows a menu with Clear History, Clear All History, Settings and Quit (F-43).
 /// - While recording is paused the icon is dimmed (`appearsDisabled`). It follows
 ///   `SettingsStore.paused`, so the Advanced tab's toggle dims it too.
 @MainActor
@@ -16,6 +16,8 @@ public final class StatusItemController: NSObject {
     /// Accessibility identifiers (UI tests).
     public enum Identifier {
         public static let button = NSUserInterfaceItemIdentifier("statusItemButton")
+        public static let clearMenuItem = NSUserInterfaceItemIdentifier("clearMenuItem")
+        public static let clearAllMenuItem = NSUserInterfaceItemIdentifier("clearAllMenuItem")
         public static let settingsMenuItem = NSUserInterfaceItemIdentifier("settingsMenuItem")
         public static let quitMenuItem = NSUserInterfaceItemIdentifier("quitMenuItem")
     }
@@ -89,6 +91,19 @@ public final class StatusItemController: NSObject {
         }
     }
 
+    @objc private func clearUnpinned(_: Any?) {
+        clear(.unpinned)
+    }
+
+    @objc private func clearAll(_: Any?) {
+        clear(.all)
+    }
+
+    private func clear(_ scope: ClearScope) {
+        guard let actions else { return }
+        Task { await actions.clearHistory(scope) }
+    }
+
     @objc private func openSettings(_: Any?) {
         actions?.openSettings()
     }
@@ -116,6 +131,24 @@ public final class StatusItemController: NSObject {
     }
 
     private func buildMenu() {
+        // ⌥⌘⌫ and ⇧⌥⌘⌫, shown as hints: the popup's chords do the same (F-43).
+        let backspace = String(UnicodeScalar(UInt8(NSBackspaceCharacter)))
+        let clearItem = NSMenuItem(
+            title: String(localized: "Clear History", comment: "Menu bar menu item: clears the unpinned history (F-43)."),
+            action: #selector(clearUnpinned(_:)),
+            keyEquivalent: backspace
+        )
+        clearItem.keyEquivalentModifierMask = [.command, .option]
+        clearItem.identifier = Identifier.clearMenuItem
+        clearItem.target = self
+        let clearAllItem = NSMenuItem(
+            title: String(localized: "Clear All History", comment: "Menu bar menu item: clears the whole history, pins included (F-43)."),
+            action: #selector(clearAll(_:)),
+            keyEquivalent: backspace
+        )
+        clearAllItem.keyEquivalentModifierMask = [.command, .option, .shift]
+        clearAllItem.identifier = Identifier.clearAllMenuItem
+        clearAllItem.target = self
         let settingsItem = NSMenuItem(
             title: String(localized: "Settings…", comment: "Popup footer button: opens Settings."),
             action: #selector(openSettings(_:)),
@@ -133,6 +166,9 @@ public final class StatusItemController: NSObject {
         )
         quitItem.identifier = Identifier.quitMenuItem
         quitItem.target = self
+        menu.addItem(clearItem)
+        menu.addItem(clearAllItem)
+        menu.addItem(.separator())
         menu.addItem(settingsItem)
         menu.addItem(.separator())
         menu.addItem(quitItem)

@@ -821,7 +821,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - [ ] Manual (Manual plan): `tccutil reset Accessibility com.clipany.app`, then launch, copy, ↩, ⌥↩ → no TCC prompt. Clicking "Grant access…" → TCC prompt appears. **Deferred:** a real TCC prompt must not be triggered by automated runs on this host (Coordinator rule). Guided check: `ManualUITests.testFreshInstallNoTCCPromptUntilGrantAccess` (Manual plan, `CLIPANY_MANUAL=1`; Debug build in UI-test mode with the real Accessibility check); T-089 lists it. The same flow with the counting spy is automated by `AccessibilityPromptPolicyTests` and `AccessibilityExplainerUITests`.
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-040 · Clear history flows (unpinned and all; confirmation)
+### - [x] T-040 · Clear history flows (unpinned and all; confirmation)
 - **Module:** App + PopupUI · **Covers:** F-43, F-30 (AC1) · **Depends on:** T-038 · **Size:** M
 - **Files:** `App/Sources/PopupCoordinator+Clear.swift`, `Kit/S/ClipPopupUI/Views/FooterView.swift`, `Kit/S/ClipMenuBar/StatusItemController.swift` (menu items), `Tests/ClipAnyAppTests/ClearHistoryTests.swift`
 - **Outline:**
@@ -830,13 +830,14 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - The popup closes afterwards.
   - The search index is resynchronised.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `ClearHistoryTests.testClearUnpinnedWithConfirmationKeepsPins` (F-43 AC1, F-30 AC1)
     - `ClearHistoryTests.testClearAllRemovesPins` (F-43 AC2)
     - `ClearHistoryTests.testNoDialogWhenConfirmOff` (F-43 AC3)
     - `ClearHistoryTests.testPopupClosesAfterClear` (F-43 AC4)
     - `ClearHistoryTests.testFooterAndMenuClearUseSamePath`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - Also: `StatusItemControllerTests.testMenuClearItemsRequestClear`, `PopupViewModelTests.testClearChordsAndFooterGoToTheClearPath` (replaces T-032's `testClearAfterConfirmationCloses`: confirmation, clearing and closing moved from the view model to `PopupCoordinator.clearHistory`, the one path, and are covered by `ClearHistoryTests`).
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-041 · Erase all data
 - **Module:** App + Settings (UI) · **Covers:** NFR-10 · **Depends on:** T-036, T-038 · **Size:** M

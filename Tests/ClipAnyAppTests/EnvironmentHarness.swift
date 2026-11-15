@@ -112,6 +112,10 @@ final class EnvironmentHarness {
     let suiteName = "test-\(UUID().uuidString)"
     private(set) var activations = 0
     private(set) var terminations = 0
+    /// The answer to "Confirm before clearing" (F-43); no alert is ever shown.
+    var confirmsClear = true
+    /// The scopes the clear confirmation was asked about, in order.
+    private(set) var clearConfirmations: [ClearScope] = []
     private(set) var environment: AppEnvironment
 
     init(
@@ -140,10 +144,16 @@ final class EnvironmentHarness {
             pasteClock: ContinuousClock(),
             explainerClock: explainerClock,
             activateApp: { link.harness?.activations += 1 },
-            terminate: { link.harness?.terminations += 1 }
+            terminate: { link.harness?.terminations += 1 },
+            confirmClear: { scope in link.harness?.confirmClear(scope) ?? false }
         )
         environment = AppEnvironment(productName: "clipAny", dependencies: dependencies)
         link.harness = self
+    }
+
+    private func confirmClear(_ scope: ClearScope) -> Bool {
+        clearConfirmations.append(scope)
+        return confirmsClear
     }
 
     /// Starts the environment and waits for the store, index and monitor.

@@ -80,7 +80,8 @@ final class AppEnvironment {
             paster: paster,
             settingsWindow: settingsWindow,
             ignoreNextCopy: { link.environment?.ignoreNextCopy() },
-            terminate: dependencies.terminate
+            terminate: dependencies.terminate,
+            confirm: dependencies.confirmClear
         )
         viewModel = PopupViewModel(
             reader: history,
@@ -116,6 +117,9 @@ final class AppEnvironment {
         #if DEBUG
             explainer.model.debugPromptCount = dependencies.debugPromptCount
         #endif
+        // After a clear, no cleared text may stay searchable (F-43).
+        let capture = capture
+        popupCoordinator.onHistoryCleared = { await capture.rebuildIndex() }
         let paster = paster
         popup.onVisibilityChange = { isOpen in
             // Reopening within the paste delay abandons the paste (architecture §5).
