@@ -535,7 +535,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `AccessibilityPermissionTests.testTrustPollingStopsAtTimeout`
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-026 · Paster: copy, paste and plain paste, with a layout-aware ⌘V
+### - [x] T-026 · Paster: copy, paste and plain paste, with a layout-aware ⌘V
 - **Module:** Paster · **Covers:** F-21, F-22 (AC1, AC2 copy part), F-23 (AC1, AC2), F-03 (AC1 paste), F-05 (AC2), EC-22 · **Depends on:** T-017, T-025 · **Size:** L
 - **Files:** `Kit/S/ClipPaster/{Paster,KeyEventPoster,KeyCodeResolver,PasteOutcome}.swift`, `Kit/S/ClipTestSupport/{FakeKeyEventPoster,FakeKeyCodeResolver}.swift`, `Kit/T/ClipPasterTests/{PasterTests,KeyCodeResolverTests}.swift`
 - **Outline:**
@@ -545,7 +545,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - `KeyCodeResolver` uses `UCKeyTranslate` over the current layout with the ⌘ modifier to find the key that types "v" (EC-22). The layout data is injectable for tests.
   - The post delay is cancellable.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `PasterTests.testCopyWritesPasteboardOnly` (F-21)
     - `PasterTests.testPasteWhenTrustedPostsCommandV` (F-22 AC1)
     - `PasterTests.testPasteWhenUntrustedCopiesAndReturnsNeedsAccessibility` (F-22 AC2)
@@ -557,8 +557,8 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `KeyCodeResolverTests.testQWERTYReturnsANSIV`
     - `KeyCodeResolverTests.testDvorakQwertyCommandUsesQwertyV` (EC-22)
     - `KeyCodeResolverTests.testAZERTYFindsV`
-  - [ ] Coverage of `ClipPaster` is ≥80%.
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] Coverage of `ClipPaster` is ≥80%.
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-027 · Hotkeys: global popup hotkey service
 - **Module:** Hotkeys · **Covers:** F-08 (AC1–AC3), F-10 (AC2 default) · **Depends on:** T-011 · **Size:** M

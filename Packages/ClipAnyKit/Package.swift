@@ -68,6 +68,8 @@ let testSupportTarget: Target = .target(
 /// dependencies stay as ADR-0002 allows.
 let testDependencies: [String: [Target.Dependency]] = [
     "ClipMonitorTests": ["ClipHistory"],
+    // PasterTests write through the real PasteboardService onto a FakePasteboard.
+    "ClipPasterTests": ["ClipMonitor"],
 ]
 
 /// Test resources, by test target (copied as-is, read through `Bundle.module`).
