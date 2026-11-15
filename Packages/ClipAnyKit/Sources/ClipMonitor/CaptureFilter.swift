@@ -11,6 +11,9 @@ public enum SkipReason: Sendable, Equatable {
     case appNotListed
     /// The copy carries a user-ignored type (F-39 AC3).
     case ignoredType(String)
+    /// The user doesn't save this kind of content: Text, Images or Files is
+    /// unchecked (F-07).
+    case contentType(ItemKind)
     /// Recording is paused (F-41 AC1).
     case paused
     /// "Ignore next copy" consumed this copy (F-41 AC2).
@@ -52,10 +55,13 @@ public struct CaptureFilter: Sendable {
         rules: CaptureRules,
         runtime: RuntimeCaptureState
     ) -> CaptureDecision {
-        if let decision = markerStage(types: types) ?? appStage(source: source, rules: rules) ?? typeStage(types: types, rules: rules) {
-            return decision
+        let ruleDecision = markerStage(types: types)
+            ?? appStage(source: source, rules: rules)
+            ?? typeStage(types: types, rules: rules)
+            ?? contentTypeStage(types: types, rules: rules)
+        if let ruleDecision {
+            return ruleDecision
         }
-        // TODO(T-045): the content-type filter stage (F-07: saveText/saveImages/saveFiles).
         if runtime.isPaused {
             return .skip(.paused)
         }
@@ -94,5 +100,20 @@ public struct CaptureFilter: Sendable {
     /// Stage 3: user-ignored types (F-39 AC3). The markers were handled in stage 1.
     func typeStage(types: Set<String>, rules: CaptureRules) -> CaptureDecision? {
         types.intersection(rules.ignoredTypes).min().map { .skip(.ignoredType($0)) }
+    }
+
+    /// Stage 4: the saved content types (F-07). The kind is decided from the types
+    /// with the builder's own classifier (file > image > rich text > text), so a
+    /// file copy that also carries an icon and the file names as text is a file.
+    /// Content of no stored kind passes; the builder reports it as unsupported.
+    func contentTypeStage(types: Set<String>, rules: CaptureRules) -> CaptureDecision? {
+        guard let kind = KindClassifier.kind(ofTypes: types) else { return nil }
+        let saved = switch kind {
+        // A colour is stored as its hex text (F-06), so it follows Text.
+        case .text, .richText, .color: rules.saveText
+        case .image: rules.saveImages
+        case .file: rules.saveFiles
+        }
+        return saved ? nil : .skip(.contentType(kind))
     }
 }

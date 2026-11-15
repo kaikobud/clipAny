@@ -3,7 +3,7 @@ import ClipShared
 import Foundation
 import Observation
 
-/// Settings › Storage, P0 controls (F-35).
+/// Settings › Storage: saved content types (F-07) and the history size (F-35).
 @MainActor
 @Observable
 public final class StorageSettingsModel {
@@ -36,6 +36,26 @@ public final class StorageSettingsModel {
                 scheduleRetention()
             }
         }
+    }
+
+    // MARK: Saved content types (F-07)
+
+    /// "Save text": plain and rich text (and hex colours).
+    public var saveText: Bool {
+        get { settings.saveText }
+        set { settings.saveText = newValue }
+    }
+
+    /// "Save images" (F-07 AC1).
+    public var saveImages: Bool {
+        get { settings.saveImages }
+        set { settings.saveImages = newValue }
+    }
+
+    /// "Save files" (F-07 AC2).
+    public var saveFiles: Bool {
+        get { settings.saveFiles }
+        set { settings.saveFiles = newValue }
     }
 
     public var historySizeRange: ClosedRange<Int> {

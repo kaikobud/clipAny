@@ -914,16 +914,17 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 
 ## M2: P1 parity
 
-### - [ ] T-045 · Saved content-type filter (Text, Images, Files)
+### - [x] T-045 · Saved content-type filter (Text, Images, Files)
 - **Module:** ClipboardMonitor + Settings (UI) · **Covers:** F-07 · **Depends on:** T-021, T-036 · **Size:** S
 - **Files:** `Kit/S/ClipMonitor/CaptureFilter.swift`, `Kit/S/ClipSettingsUI/StorageTab.swift`, `Kit/T/ClipMonitorTests/CaptureFilterTests.swift`
 - **Outline:** Kind-based stage after the builder classifies the kind. Three checkboxes in the Storage tab.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `CaptureFilterTests.testImagesUncheckedSkipsScreenshot` (F-07 AC1)
     - `CaptureFilterTests.testFilesUncheckedTextStillRecorded` (F-07 AC2)
     - `CaptureFilterTests.testAllUncheckedRecordsNothing`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - Also: `CaptureFilterTests.testContentTypeStageRunsBeforePause` (stage order: … custom types → content type → paused / ignore next), `StorageSettingsModelTests.testSaveKindCheckboxesWriteCaptureRules`. The stage takes the kind from the copy's types with the builder's own `KindClassifier` (file > image > rich text > text), so it runs in the documented stage position, before paused / ignore next, and a skipped kind is never built (`SkipReason.contentType(kind)`).
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-046 · Ignore by regular expression
 - **Module:** ClipboardMonitor + Settings (UI) · **Covers:** F-40 · **Depends on:** T-021, T-036 · **Size:** M

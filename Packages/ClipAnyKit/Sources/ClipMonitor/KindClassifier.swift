@@ -11,7 +11,12 @@ enum KindClassifier {
 
     /// `nil` when nothing in the copy is something clipAny stores.
     static func kind(of representations: [Representation]) -> ItemKind? {
-        let types = Set(representations.map(\.type))
+        kind(ofTypes: Set(representations.map(\.type)))
+    }
+
+    /// The same decision from the type identifiers alone, before any building
+    /// (the content-type filter, F-07).
+    static func kind(ofTypes types: Set<String>) -> ItemKind? {
         if types.contains(PasteboardType.fileURL) {
             return .file
         }

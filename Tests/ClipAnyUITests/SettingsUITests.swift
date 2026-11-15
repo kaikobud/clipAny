@@ -42,7 +42,10 @@ extension SettingsUITests {
         let window = harness.app.windows["settingsWindow"]
         XCTAssertTrue(window.waitForExistence(timeout: 10), "the Settings window did not open")
         let tabs: [(String, [String])] = [
-            ("Storage", ["historySizeField", "historySizeStepper", "databaseSize"]),
+            (
+                "Storage",
+                ["saveTextToggle", "saveImagesToggle", "saveFilesToggle", "historySizeField", "historySizeStepper", "databaseSize"]
+            ),
             ("Ignore", ["appFilterMode", "addAppButton", "builtInType", "ignoredTypesList", "newTypeField"]),
             ("Advanced", ["pauseToggle", "checkIntervalField", "confirmClearToggle", "eraseAllDataButton"]),
         ]

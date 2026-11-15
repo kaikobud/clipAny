@@ -397,6 +397,18 @@
         }
       }
     },
+    "Copies of an unchecked kind aren’t added to the history." : {
+      "comment" : "Settings: note under the saved content checkboxes (F-07).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copies of an unchecked kind aren’t added to the history."
+          }
+        }
+      }
+    },
     "Data" : {
       "comment" : "Settings › Advanced section title.",
       "extractionState" : "manual",
@@ -1173,6 +1185,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Same as ⌥-clicking the menu bar icon."
+          }
+        }
+      }
+    },
+    "Save files" : {
+      "comment" : "Settings checkbox: store copied files (F-07).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save files"
+          }
+        }
+      }
+    },
+    "Save images" : {
+      "comment" : "Settings checkbox: store image copies (F-07).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save images"
+          }
+        }
+      }
+    },
+    "Save text" : {
+      "comment" : "Settings checkbox: store text copies (F-07).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save text"
+          }
+        }
+      }
+    },
+    "Saved content" : {
+      "comment" : "Settings › Storage section title (F-07).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved content"
           }
         }
       }

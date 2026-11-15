@@ -73,6 +73,65 @@ struct CaptureFilterTests {
         #expect(decide(source: textEdit, runtime: RuntimeCaptureState(ignoreNext: true)) == .skip(.ignoreNext))
     }
 
+    // MARK: Content-type filter (F-07)
+
+    @Test func testImagesUncheckedSkipsScreenshot() {
+        let rules = CaptureRules(saveImages: false)
+        // A screenshot copied to the clipboard is PNG (or TIFF) data only (F-07 AC1).
+        #expect(decide([PasteboardType.png], source: nil, rules: rules) == .skip(.contentType(.image)))
+        #expect(decide([PasteboardType.tiff, "com.apple.screencapture.metadata"], source: nil, rules: rules) ==
+            .skip(.contentType(.image)))
+        // Text and files are still recorded.
+        #expect(decide(text, source: textEdit, rules: rules) == .record)
+        #expect(decide([PasteboardType.fileURL], source: nil, rules: rules) == .record)
+        // With Images checked the screenshot is recorded.
+        #expect(decide([PasteboardType.png], source: nil) == .record)
+    }
+
+    @Test func testFilesUncheckedTextStillRecorded() {
+        let rules = CaptureRules(saveText: true, saveFiles: false)
+        // F-07 AC2: plain text is still recorded.
+        #expect(decide(text, source: textEdit, rules: rules) == .record)
+        #expect(decide([PasteboardType.rtf, PasteboardType.plainText], source: textEdit, rules: rules) == .record)
+        // Files are not, even when the copy also carries an icon image and the names as text.
+        let fileCopy: Set = [PasteboardType.fileURL, PasteboardType.tiff, PasteboardType.plainText]
+        #expect(decide(fileCopy, source: nil, rules: rules) == .skip(.contentType(.file)))
+        // Unchecking Text skips plain and rich text alike.
+        let noText = CaptureRules(saveText: false)
+        #expect(decide(text, source: textEdit, rules: noText) == .skip(.contentType(.text)))
+        #expect(decide([PasteboardType.html], source: textEdit, rules: noText) == .skip(.contentType(.richText)))
+        #expect(decide([PasteboardType.url], source: textEdit, rules: noText) == .skip(.contentType(.text)))
+    }
+
+    @Test func testAllUncheckedRecordsNothing() {
+        let rules = CaptureRules(saveText: false, saveImages: false, saveFiles: false)
+        let copies: [Set<String>] = [
+            text,
+            [PasteboardType.rtf],
+            [PasteboardType.png],
+            [PasteboardType.jpeg, PasteboardType.plainText],
+            [PasteboardType.fileURL],
+        ]
+        for types in copies {
+            guard case .skip(.contentType) = decide(types, source: textEdit, rules: rules) else {
+                Issue.record("\(types.sorted()) was not skipped by the content-type filter")
+                continue
+            }
+        }
+        // Content clipAny doesn't store at all is left to the builder (`.unsupported`).
+        #expect(decide(["com.example.custom"], source: textEdit, rules: rules) == .record)
+    }
+
+    @Test func testContentTypeStageRunsBeforePause() {
+        let rules = CaptureRules(saveImages: false, ignoredTypes: ["com.example.secret"])
+        let paused = RuntimeCaptureState(isPaused: true, ignoreNext: true)
+        // Custom types come first, then the content type, then paused / ignore next.
+        #expect(decide([PasteboardType.png, "com.example.secret"], source: nil, rules: rules, runtime: paused) ==
+            .skip(.ignoredType("com.example.secret")))
+        #expect(decide([PasteboardType.png], source: nil, rules: rules, runtime: paused) == .skip(.contentType(.image)))
+        #expect(decide(text, source: nil, rules: rules, runtime: paused) == .skip(.paused))
+    }
+
     @Test func testStagesRunInOrder() {
         let rules = CaptureRules(ignoredApps: ["com.apple.Terminal"], ignoredTypes: ["com.example.secret"])
         let everything = text.union(["com.example.secret", "org.nspasteboard.ConcealedType"])

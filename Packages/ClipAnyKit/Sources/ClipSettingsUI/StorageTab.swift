@@ -1,11 +1,28 @@
 import SwiftUI
 
-/// Settings › Storage, P0 controls (requirements §5).
+/// Settings › Storage (requirements §5): saved content types, history size, database size.
 struct StorageTab: View {
     @Bindable var model: StorageSettingsModel
 
     var body: some View {
         Form {
+            Section(String(localized: "Saved content", comment: "Settings › Storage section title (F-07).")) {
+                Toggle(String(localized: "Save text", comment: "Settings checkbox: store text copies (F-07)."), isOn: $model.saveText)
+                    .toggleStyle(.checkbox)
+                    .accessibilityIdentifier("saveTextToggle")
+                Toggle(String(localized: "Save images", comment: "Settings checkbox: store image copies (F-07)."), isOn: $model.saveImages)
+                    .toggleStyle(.checkbox)
+                    .accessibilityIdentifier("saveImagesToggle")
+                Toggle(String(localized: "Save files", comment: "Settings checkbox: store copied files (F-07)."), isOn: $model.saveFiles)
+                    .toggleStyle(.checkbox)
+                    .accessibilityIdentifier("saveFilesToggle")
+                Text(String(
+                    localized: "Copies of an unchecked kind aren’t added to the history.",
+                    comment: "Settings: note under the saved content checkboxes (F-07)."
+                ))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
             Section(String(localized: "History", comment: "Settings › Storage section title.")) {
                 LabeledContent(String(localized: "History size", comment: "Settings: the maximum number of unpinned items (F-35).")) {
                     HStack {

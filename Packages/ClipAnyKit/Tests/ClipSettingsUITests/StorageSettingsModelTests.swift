@@ -27,6 +27,24 @@ struct StorageSettingsModelTests {
         #expect(model.historySizeRange == 1 ... 9999)
     }
 
+    /// F-07: the three checkboxes default on and reach the capture rules.
+    @Test func testSaveKindCheckboxesWriteCaptureRules() {
+        let model = model()
+        #expect(model.saveText && model.saveImages && model.saveFiles)
+
+        model.saveImages = false
+        model.saveFiles = false
+        #expect(!settings.store.saveImages && !settings.store.saveFiles)
+        #expect(settings.store.captureRules.saveText)
+        #expect(!settings.store.captureRules.saveImages)
+        #expect(!settings.store.captureRules.saveFiles)
+
+        model.saveText = false
+        model.saveImages = true
+        #expect(!settings.store.captureRules.saveText)
+        #expect(settings.store.captureRules.saveImages)
+    }
+
     /// F-35 AC2: lowering 200 → 50 asks the store to evict down to 50 within 1 s.
     @Test func testLoweringSizeAppliesRetentionWithin1s() async {
         let model = model()
