@@ -1,5 +1,4 @@
 import AppKit
-import ClipHistory
 import ClipShared
 import os
 
