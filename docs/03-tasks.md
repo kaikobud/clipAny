@@ -759,7 +759,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `AdvancedSettingsModelTests.testConfirmBeforeClearingDefaultOn` (F-43)
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-037 · Launch at login (`SMAppService`)
+### - [x] T-037 · Launch at login (`SMAppService`)
 - **Module:** Settings · **Covers:** F-54 · **Depends on:** T-035 · **Size:** S
 - **Files:** `Kit/S/ClipSettings/{LoginItemController,LoginItemStatus}.swift`, `Kit/S/ClipTestSupport/FakeLoginItemController.swift`, `Kit/S/ClipSettingsUI/GeneralTab.swift` (toggle), `Kit/T/ClipSettingsTests/LoginItemControllerTests.swift`
 - **Outline:**
@@ -767,13 +767,13 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - `refresh()` runs when the Settings window becomes key.
   - The requires-approval row has an "Open Login Items" button.
 - **Definition of Done:**
-  - [ ] F-54 AC1 is verified manually on a signed build. Release checklist item: "log out and in, clipAny running and listed".
-  - [ ] Tests:
+  - [ ] F-54 AC1 is verified manually on a signed build. Release checklist item: "log out and in, clipAny running and listed". **Deferred:** needs a signed build in /Applications and a logout (no signing identity on this host, M4). The guided check is `ManualUITests.testLaunchAtLoginRegistersOnSignedBuild` in the Manual plan; T-089 lists it in the release checklist.
+  - [x] Tests:
     - `LoginItemControllerTests.testToggleRegistersAndUnregisters`
     - `LoginItemControllerTests.testRequiresApprovalStateShown`
     - `LoginItemControllerTests.testDefaultOffNeverAutoRegisters`
     - `LoginItemControllerTests.testRefreshReflectsExternalChange`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-038 · App composition: hotkey and status item → popup, actions → Paster and store, ⌘, → Settings
 - **Module:** App · **Covers:** F-01 (AC1), F-08 (AC1, AC2), F-11, F-13, F-21, F-22 (AC1), F-24 (AC1, AC2), F-33, F-34 (AC1), NFR-19 (start order) · **Depends on:** T-021, T-026, T-031, T-033, T-034, T-035, T-015, T-016 · **Size:** L

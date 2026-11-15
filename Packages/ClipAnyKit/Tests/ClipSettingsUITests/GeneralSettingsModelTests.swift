@@ -11,9 +11,12 @@ struct GeneralSettingsModelTests {
     private let settings = TestSettings()
     private let accessibility = SpyAccessibilityPermission(trusted: true)
     private let conflicts = FakeConflictChecker()
+    private let loginItem = FakeLoginItemController()
 
     private func model(stored: [HotkeyName: KeyboardShortcuts.Shortcut] = [:]) -> GeneralSettingsModel {
-        GeneralSettingsModel(settings: settings.store, accessibility: accessibility, conflicts: conflicts) { stored[$0] }
+        GeneralSettingsModel(settings: settings.store, accessibility: accessibility, conflicts: conflicts, loginItem: loginItem) {
+            stored[$0]
+        }
     }
 
     @Test func testAutoPasteToggleWritesSetting() {
@@ -68,5 +71,37 @@ struct GeneralSettingsModelTests {
         #expect(model.defaultHint(for: .deleteItem)?.contains("⌫") == true)
         #expect(model.defaultHint(for: .pinItem) == nil)
         #expect(model.defaultHint(for: .togglePopup) == nil)
+    }
+
+    /// F-54: the toggle drives the login item; opening Settings never registers it.
+    @Test func testLaunchAtLoginToggleUsesLoginItem() {
+        let model = model()
+        model.refresh()
+        #expect(!model.launchAtLogin)
+        #expect(loginItem.setEnabledCalls.isEmpty, "default off: never registered automatically")
+        #expect(loginItem.refreshCount == 1)
+
+        model.launchAtLogin = true
+        #expect(loginItem.setEnabledCalls == [true])
+        #expect(model.launchAtLogin)
+        model.launchAtLogin = false
+        #expect(loginItem.setEnabledCalls == [true, false])
+        #expect(!model.launchAtLogin)
+
+        loginItem.failsNextChange = true
+        model.launchAtLogin = true
+        #expect(model.loginItemError != nil)
+        #expect(!model.launchAtLogin)
+    }
+
+    /// ADR-0008: a registration awaiting approval offers "Open Login Items".
+    @Test func testRequiresApprovalOffersLoginItems() {
+        loginItem.statusAfterEnabling = .requiresApproval
+        let model = model()
+        model.launchAtLogin = true
+        #expect(model.loginItemNeedsApproval)
+        #expect(!model.launchAtLogin)
+        model.openLoginItems()
+        #expect(loginItem.openSettingsCount == 1)
     }
 }

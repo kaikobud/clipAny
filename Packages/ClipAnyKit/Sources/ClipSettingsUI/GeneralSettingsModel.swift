@@ -10,10 +10,15 @@ import Observation
 public final class GeneralSettingsModel {
     /// Warnings for the recorded popup shortcut (F-08 AC4, EC-16, EC-26); empty when none.
     public private(set) var popupShortcutWarnings: [String] = []
+    /// Launch at login (F-54), as last read from the login item.
+    public private(set) var loginItemStatus: LoginItemStatus
+    /// Why the last launch-at-login change failed, if it did.
+    public private(set) var loginItemError: String?
 
     @ObservationIgnored private let settings: SettingsStore
     @ObservationIgnored let accessibility: any AccessibilityPermissionProviding
     @ObservationIgnored private let conflicts: any ShortcutConflictChecking
+    @ObservationIgnored private let loginItem: any LoginItemControlling
     @ObservationIgnored private let currentShortcut: @MainActor (HotkeyName) -> KeyboardShortcuts.Shortcut?
 
     /// - Parameter currentShortcut: the stored shortcut of a name (KeyboardShortcuts by default).
@@ -21,6 +26,7 @@ public final class GeneralSettingsModel {
         settings: SettingsStore,
         accessibility: any AccessibilityPermissionProviding,
         conflicts: any ShortcutConflictChecking,
+        loginItem: any LoginItemControlling,
         currentShortcut: @escaping @MainActor (HotkeyName) -> KeyboardShortcuts.Shortcut? = { name in
             KeyboardShortcuts.getShortcut(for: name.keyboardShortcutsName)
         }
@@ -28,7 +34,39 @@ public final class GeneralSettingsModel {
         self.settings = settings
         self.accessibility = accessibility
         self.conflicts = conflicts
+        self.loginItem = loginItem
         self.currentShortcut = currentShortcut
+        loginItemStatus = loginItem.status
+    }
+
+    // MARK: Launch at login (F-54, ADR-0008)
+
+    /// On only when registered and approved. Off by default; never set automatically.
+    public var launchAtLogin: Bool {
+        get { loginItemStatus == .enabled }
+        set { setLaunchAtLogin(newValue) }
+    }
+
+    public func setLaunchAtLogin(_ enabled: Bool) {
+        do {
+            try loginItem.setEnabled(enabled)
+            loginItemError = nil
+        } catch {
+            loginItemError = String(
+                localized: "Launch at login couldn’t be changed. Try again, or check System Settings › General › Login Items.",
+                comment: "Settings: error under Launch at login."
+            )
+        }
+        loginItemStatus = loginItem.status
+    }
+
+    /// The registration waits for the user's approval in System Settings.
+    public var loginItemNeedsApproval: Bool {
+        loginItemStatus == .requiresApproval
+    }
+
+    public func openLoginItems() {
+        loginItem.openSystemSettings()
     }
 
     // MARK: Paste
@@ -57,9 +95,12 @@ public final class GeneralSettingsModel {
         popupShortcutWarnings = shortcut.map { conflicts.conflicts(for: $0).map(\.message) } ?? []
     }
 
-    /// Re-reads the stored popup shortcut and its conflicts.
+    /// Re-reads state that can change outside clipAny: the stored popup shortcut and
+    /// its conflicts, and the login item (ADR-0008: when the window becomes key).
     public func refresh() {
         shortcutDidChange(.togglePopup, to: currentShortcut(.togglePopup))
+        loginItem.refresh()
+        loginItemStatus = loginItem.status
     }
 
     /// The shortcut a local name uses when its recorder is empty: the matcher falls

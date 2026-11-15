@@ -30,6 +30,7 @@ final class AppEnvironment {
                 // clipAny's own registrations are not conflicts (Carbon reports them as taken).
                 Set(HotkeyName.global.compactMap { KeyboardShortcuts.getShortcut(for: $0.keyboardShortcutsName) })
             }),
+            loginItem: SystemLoginItemController(),
             maintenance: maintenance,
             productName: productName
         )

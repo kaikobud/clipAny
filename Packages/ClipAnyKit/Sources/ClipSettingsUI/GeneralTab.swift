@@ -7,6 +7,11 @@ struct GeneralTab: View {
 
     var body: some View {
         Form {
+            Section(String(localized: "Startup", comment: "Settings › General section title.")) {
+                Toggle(String(localized: "Launch at login", comment: "Settings toggle (F-54)."), isOn: $model.launchAtLogin)
+                    .accessibilityIdentifier("launchAtLoginToggle")
+                loginItemNotes
+            }
             Section(String(localized: "Popup", comment: "Settings › General section title.")) {
                 recorder(String(localized: "Open popup", comment: "Settings: the global popup shortcut."), .togglePopup)
             }
@@ -33,6 +38,33 @@ struct GeneralTab: View {
         }
         .formStyle(.grouped)
         .onAppear { model.refresh() }
+    }
+
+    @ViewBuilder
+    private var loginItemNotes: some View {
+        if model.loginItemNeedsApproval {
+            HStack {
+                Text(String(localized: "Approve in System Settings", comment: "Settings: the login item waits for approval (ADR-0008)."))
+                    .font(.caption)
+                Spacer()
+                Button(String(localized: "Open Login Items", comment: "Settings button: opens System Settings › Login Items.")) {
+                    model.openLoginItems()
+                }
+                .accessibilityIdentifier("openLoginItemsButton")
+            }
+        } else if model.loginItemStatus == .notFound {
+            Text(String(
+                localized: "Launch at login is available when the app runs from the Applications folder.",
+                comment: "Settings: the login item can't be found (e.g. a development build)."
+            ))
+            .font(.caption)
+            .foregroundStyle(.secondary)
+        }
+        if let error = model.loginItemError {
+            Text(error)
+                .font(.caption)
+                .foregroundStyle(.red)
+        }
     }
 
     private func recorder(_ title: String, _ name: HotkeyName) -> some View {

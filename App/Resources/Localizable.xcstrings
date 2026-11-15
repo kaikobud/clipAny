@@ -145,6 +145,18 @@
         }
       }
     },
+    "Approve in System Settings" : {
+      "comment" : "Settings: the login item waits for approval (ADR-0008).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approve in System Settings"
+          }
+        }
+      }
+    },
     "Choose the apps to add to the list." : {
       "comment" : "App picker message.",
       "extractionState" : "manual",
@@ -493,6 +505,42 @@
         }
       }
     },
+    "Launch at login" : {
+      "comment" : "Settings toggle (F-54).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Launch at login"
+          }
+        }
+      }
+    },
+    "Launch at login couldn’t be changed. Try again, or check System Settings › General › Login Items." : {
+      "comment" : "Settings: error under Launch at login.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Launch at login couldn’t be changed. Try again, or check System Settings › General › Login Items."
+          }
+        }
+      }
+    },
+    "Launch at login is available when the app runs from the Applications folder." : {
+      "comment" : "Settings: the login item can't be found (e.g. a development build).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Launch at login is available when the app runs from the Applications folder."
+          }
+        }
+      }
+    },
     "Listed apps" : {
       "comment" : "VoiceOver: the ignore list of apps.",
       "extractionState" : "manual",
@@ -609,6 +657,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No settings here yet."
+          }
+        }
+      }
+    },
+    "Open Login Items" : {
+      "comment" : "Settings button: opens System Settings › Login Items.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Login Items"
           }
         }
       }
@@ -945,6 +1005,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spotlight: Show Spotlight search"
+          }
+        }
+      }
+    },
+    "Startup" : {
+      "comment" : "Settings › General section title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Startup"
           }
         }
       }

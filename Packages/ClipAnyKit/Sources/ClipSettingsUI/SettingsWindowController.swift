@@ -27,12 +27,13 @@ public final class SettingsWindowController {
         settings: SettingsStore,
         accessibility: any AccessibilityPermissionProviding,
         conflicts: any ShortcutConflictChecking,
+        loginItem: any LoginItemControlling,
         maintenance: any SettingsMaintenanceActions,
         productName: String,
         activate: @escaping @MainActor () -> Void = { NSApp.activate() }
     ) {
         self.activate = activate
-        general = GeneralSettingsModel(settings: settings, accessibility: accessibility, conflicts: conflicts)
+        general = GeneralSettingsModel(settings: settings, accessibility: accessibility, conflicts: conflicts, loginItem: loginItem)
         storage = StorageSettingsModel(settings: settings, maintenance: maintenance)
         ignore = IgnoreSettingsModel(settings: settings)
         advanced = AdvancedSettingsModel(settings: settings)
@@ -86,7 +87,8 @@ public final class SettingsWindowController {
         window.orderOut(nil)
     }
 
-    /// Re-reads state that can change outside clipAny (shortcut conflicts).
+    /// Re-reads state that can change outside clipAny (shortcut conflicts, the login
+    /// item, the database size).
     private func windowDidBecomeKey() {
         general.refresh()
         Task { await storage.refreshDatabaseSize() }

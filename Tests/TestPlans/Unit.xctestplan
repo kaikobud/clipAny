@@ -23,7 +23,10 @@
         "containerPath" : "container:clipAny.xcodeproj",
         "identifier" : "77E3DA02218CB4BA0C342173",
         "name" : "ClipAnyUITests"
-      }
+      },
+      "skippedTests" : [
+        "ManualUITests"
+      ]
     }
   ],
   "version" : 1

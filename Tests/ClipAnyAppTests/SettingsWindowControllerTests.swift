@@ -32,18 +32,39 @@ private final class NoMaintenance: SettingsMaintenanceActions {
     }
 }
 
+@MainActor
+private final class StubLoginItem: LoginItemControlling {
+    private(set) var refreshCount = 0
+    private(set) var changes = 0
+    var status: LoginItemStatus {
+        .disabled
+    }
+
+    func setEnabled(_: Bool) throws {
+        changes += 1
+    }
+
+    func refresh() {
+        refreshCount += 1
+    }
+
+    func openSystemSettings() {}
+}
+
 /// The Settings window inside the app (ADR-0009, F-33).
 @MainActor
 @Suite(.serialized)
 struct SettingsWindowControllerTests {
     private let suiteName = "test-\(UUID().uuidString)"
     private let maintenance = NoMaintenance()
+    private let loginItem = StubLoginItem()
 
     private func makeController(activate: @escaping @MainActor () -> Void = { NSApp.activate() }) -> SettingsWindowController {
         SettingsWindowController(
             settings: SettingsStore(defaults: UserDefaults(suiteName: suiteName) ?? UserDefaults()),
             accessibility: StubAccessibility(),
             conflicts: NoConflicts(),
+            loginItem: loginItem,
             maintenance: maintenance,
             productName: "clipAny",
             activate: activate
@@ -80,6 +101,7 @@ struct SettingsWindowControllerTests {
         #expect(activations == 1)
         #expect(controller.isVisible)
         #expect(controller.window.canBecomeKey)
+        #expect(loginItem.changes == 0, "showing Settings never registers the login item (F-54 default off)")
         #expect(controller.selectedTab == .general)
         #expect(controller.window.title.contains("clipAny"))
         #expect(controller.window.styleMask.contains(.closable))
