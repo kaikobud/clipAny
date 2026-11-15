@@ -39,11 +39,11 @@ final class PopupUITests: XCTestCase {
         XCTAssertTrue(harness.waitForRowCount(3), "expected the 3 seeded rows")
         XCTAssertTrue(harness.row(containing: items[0]).isSelected, "item 1 is preselected")
 
-        harness.app.typeKey(.downArrow, modifierFlags: [])
-        harness.app.typeKey(.downArrow, modifierFlags: [])
+        harness.searchField.typeKey(.downArrow, modifierFlags: [])
+        harness.searchField.typeKey(.downArrow, modifierFlags: [])
         XCTAssertTrue(harness.row(containing: items[2]).isSelected, "↓ twice selects item 3")
 
-        harness.app.typeKey(.return, modifierFlags: [])
+        harness.searchField.typeKey(.return, modifierFlags: [])
 
         XCTAssertEqual(harness.waitForPasteboardString(items[2]), items[2], "↩ puts item 3 on the pasteboard")
         XCTAssertTrue(harness.searchField.waitForNonExistence(timeout: 5), "the popup closes after ↩")

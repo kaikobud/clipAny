@@ -22,9 +22,11 @@ final class LaunchUITests: XCTestCase {
 
     @MainActor
     func testAppLaunchesWithoutDockIconAndOneStatusItem() throws {
-        let app = XCUIApplication()
+        // UI-test mode: throwaway data, settings and pasteboard, no global hotkeys.
+        let harness = UITestApp(openPopup: false)
+        let app = harness.app
         app.launch()
-        defer { app.terminate() }
+        defer { harness.tearDown() }
 
         let running = NSRunningApplication.runningApplications(withBundleIdentifier: appBundleIdentifier)
         XCTAssertEqual(running.count, 1)
@@ -36,8 +38,10 @@ final class LaunchUITests: XCTestCase {
 
     @MainActor
     func testQuitMenuItemTerminatesTheApp() throws {
-        let app = XCUIApplication()
+        let harness = UITestApp(openPopup: false)
+        let app = harness.app
         app.launch()
+        defer { harness.tearDown() }
 
         // A left click opens the popup (F-13); the menu is on right-click (T-034).
         let statusItem = try ownStatusItems(of: app).firstMatch

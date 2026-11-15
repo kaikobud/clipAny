@@ -43,6 +43,10 @@ struct UITestApp {
 
     // MARK: Popup
 
+    /// Keys are sent to this element rather than to the app: XCTest computes the
+    /// target's display from its frame, and an app whose only windows are the popup
+    /// and status-bar windows has a degenerate frame on macOS 26+ (the runner aborted
+    /// in `SLSGetDisplaysWithRect`).
     var searchField: XCUIElement {
         app.searchFields["popupSearchField"]
     }

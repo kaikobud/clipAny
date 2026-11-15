@@ -29,4 +29,16 @@ final class ManualUITests: XCTestCase {
         let isOn = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == 1"), object: toggle)
         XCTAssertEqual(XCTWaiter().wait(for: [isOn], timeout: 120), .completed, "Launch at login did not turn on")
     }
+
+    /// F-08 AC1 (T-038), guided: real global hotkeys can't be pressed by automation.
+    /// The tester puts another app in full screen and presses ⇧⌘C within 2 minutes;
+    /// the popup must appear over it.
+    @MainActor
+    func testHotkeyOverFullScreenAppOpensPopup() throws {
+        try requireManualRun("Launch clipAny, make another app full screen, press ⇧⌘C: the popup opens over it.")
+        let app = XCUIApplication()
+        app.launch()
+        defer { app.terminate() }
+        XCTAssertTrue(app.windows["popupPanel"].waitForExistence(timeout: 120), "⇧⌘C did not open the popup")
+    }
 }

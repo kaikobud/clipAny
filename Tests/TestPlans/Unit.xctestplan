@@ -8,7 +8,9 @@
   ],
   "defaultOptions" : {
     "mainThreadCheckerEnabled" : true,
-    "testTimeoutsEnabled" : true
+    "testTimeoutsEnabled" : true,
+    "systemAttachmentLifetime" : "keepNever",
+    "uiTestingScreenshotsLifetime" : "keepNever"
   },
   "testTargets" : [
     {

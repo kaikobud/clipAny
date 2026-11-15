@@ -60,7 +60,15 @@ targets:
       - path: App/Sources
       - path: App/Resources
         optional: true
+      # DEBUG-only seam for the -ClipAnyFakeAccessibility launch argument and the
+      # app-hosted prompt-policy tests (T-039, ADR-0014 §6). Release builds exclude
+      # it (EXCLUDED_SOURCE_FILE_NAMES below); ClipTestSupport stays out of every
+      # package product (ADR-0002).
+      - path: Packages/ClipAnyKit/Sources/ClipTestSupport/SpyAccessibilityPermission.swift
     settings:
+      configs:
+        Release:
+          EXCLUDED_SOURCE_FILE_NAMES: SpyAccessibilityPermission.swift
       base:
         PRODUCT_NAME: $(APP_PRODUCT_NAME)
         # A fixed Swift module name, so tests can `@testable import ClipAnyApp`
@@ -81,6 +89,11 @@ targets:
     platform: macOS
     sources:
       - path: Tests/ClipAnyAppTests
+      # The package's test fakes, compiled into this bundle (ClipTestSupport is in
+      # no product, ADR-0002). The spy comes from the app's Debug build instead.
+      - path: Packages/ClipAnyKit/Sources/ClipTestSupport
+        excludes:
+          - SpyAccessibilityPermission.swift
       # A copy of the committed project definition, so app-hosted tests can compare
       # the built product with it without reading the checkout at run time (the
       # app process may lack file access to it, e.g. under ~/Documents).

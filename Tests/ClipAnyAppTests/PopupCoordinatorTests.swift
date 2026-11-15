@@ -1,0 +1,137 @@
+import AppKit
+import Carbon.HIToolbox
+import ClipPopupUI
+import ClipShared
+import Testing
+@testable import ClipAnyApp
+
+/// Hotkey and status item → popup, actions → Paster and store, ⌘, → Settings (T-038).
+@MainActor
+@Suite(.serialized)
+struct PopupCoordinatorTests {
+    /// F-08 AC1, AC2: the hotkey opens the popup; pressing it again closes it.
+    @Test func testHotkeyTogglesPopup() async {
+        let harness = EnvironmentHarness()
+        await harness.start()
+
+        harness.registry.press(.togglePopup)
+        await harness.waitUntil { harness.popup.isOpen }
+        #expect(harness.popup.isOpen)
+
+        harness.registry.press(.togglePopup)
+        await harness.waitUntil { !harness.popup.isOpen }
+        #expect(!harness.popup.isOpen)
+        await harness.tearDown()
+    }
+
+    /// F-13 AC1: a click on the icon opens the popup directly below it, centred.
+    @Test func testStatusClickOpensAnchoredPopup() async {
+        let harness = EnvironmentHarness()
+        await harness.start()
+        let anchor = CGRect(x: 700, y: 875, width: 30, height: 25)
+
+        harness.environment.popupCoordinator.statusItemPrimaryClick(anchor: anchor)
+
+        #expect(harness.popup.isOpen)
+        let frame = harness.popup.panel.frame
+        #expect(abs(frame.maxY - anchor.minY) < 1)
+        #expect(abs(frame.midX - anchor.midX) < 1)
+
+        // The icon's own click handler goes the same way (and toggles).
+        harness.environment.statusItem?.handleClick(modifiers: [], isRightClick: false)
+        #expect(!harness.popup.isOpen)
+        await harness.tearDown()
+    }
+
+    /// F-21 AC1: ↩ on item 2 copies it, closes the popup and moves it to item 1.
+    @Test func testReturnCopiesClosesAndMovesToTop() async throws {
+        let harness = EnvironmentHarness()
+        await harness.start()
+        await harness.copy("alpha")
+        await harness.copy("beta")
+        #expect(harness.titles == ["beta", "alpha"])
+
+        await harness.openPopup()
+        #expect(harness.pressKey(UInt16(kVK_DownArrow), "\u{F701}"))
+        await harness.environment.viewModel.handle(.select(.primary))
+
+        #expect(!harness.popup.isOpen)
+        #expect(harness.environment.popupCoordinator.lastOutcome == .copied)
+        let written = try #require(harness.pasteboard.writes.last)
+        #expect(written.flatMap(\.self).contains { $0.data == Data("alpha".utf8) })
+        #expect(harness.poster.strokes.isEmpty)
+
+        // The monitor sees clipAny's own write and moves the item up (EC-25, I-02).
+        await harness.poll()
+        await harness.waitUntil { harness.titles.first == "alpha" }
+        #expect(harness.titles == ["alpha", "beta"])
+        await harness.tearDown()
+    }
+
+    /// F-22 AC1: ⌥↩ pastes (⌘V posted) when trusted.
+    @Test func testOptionReturnPastesWhenTrusted() async {
+        let harness = EnvironmentHarness(trusted: true)
+        await harness.start()
+        await harness.copy("beta")
+        await harness.openPopup()
+
+        await harness.environment.viewModel.handle(.select(.alternate))
+
+        #expect(harness.environment.popupCoordinator.lastOutcome == .pasted)
+        #expect(harness.poster.strokes == [KeyStroke(keyCode: harness.keyCodes.keyCode, command: true)])
+        #expect(harness.pasteboard.writes.count == 1)
+        #expect(!harness.popup.isOpen)
+        await harness.tearDown()
+    }
+
+    /// F-24 AC1, AC2: with "Paste automatically" ↩ pastes and ⌥↩ only copies.
+    @Test func testAutoPasteSwapsRoles() async {
+        let harness = EnvironmentHarness(trusted: true)
+        await harness.start()
+        harness.environment.settings.autoPaste = true
+        await harness.copy("beta")
+
+        await harness.openPopup()
+        await harness.environment.viewModel.handle(.select(.primary))
+        #expect(harness.environment.popupCoordinator.lastOutcome == .pasted)
+        #expect(harness.poster.strokes.count == 1)
+
+        await harness.openPopup()
+        await harness.environment.viewModel.handle(.select(.alternate))
+        #expect(harness.environment.popupCoordinator.lastOutcome == .copied)
+        #expect(harness.poster.strokes.count == 1, "⌥↩ only copies")
+        #expect(harness.pasteboard.writes.count == 2)
+        await harness.tearDown()
+    }
+
+    /// F-33 AC1: ⌘, in the popup opens Settings (activation requested) and closes the popup.
+    @Test func testCommandCommaOpensSettings() async {
+        let harness = EnvironmentHarness()
+        await harness.start()
+        await harness.copy("x")
+        await harness.openPopup()
+
+        #expect(harness.pressKey(UInt16(kVK_ANSI_Comma), ",", modifiers: .command))
+
+        #expect(harness.environment.settingsWindow.isVisible)
+        #expect(harness.activations == 1)
+        #expect(!harness.popup.isOpen)
+        await harness.tearDown()
+    }
+
+    /// F-34 AC1: Esc closes the popup and leaves the pasteboard alone.
+    @Test func testEscapeClosesWithoutPasteboardChange() async {
+        let harness = EnvironmentHarness()
+        await harness.start()
+        await harness.copy("keep me")
+        let changeCount = harness.pasteboard.changeCount
+        await harness.openPopup()
+
+        #expect(harness.pressKey(UInt16(kVK_Escape), "\u{1B}"))
+
+        #expect(!harness.popup.isOpen)
+        #expect(harness.pasteboard.changeCount == changeCount)
+        #expect(harness.pasteboard.writes.isEmpty)
+        await harness.tearDown()
+    }
+}

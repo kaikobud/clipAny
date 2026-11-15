@@ -13,7 +13,9 @@
         "key" : "CLIPANY_MANUAL",
         "value" : "1"
       }
-    ]
+    ],
+    "systemAttachmentLifetime" : "keepNever",
+    "uiTestingScreenshotsLifetime" : "keepNever"
   },
   "testTargets" : [
     {

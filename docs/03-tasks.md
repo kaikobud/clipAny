@@ -775,7 +775,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `LoginItemControllerTests.testRefreshReflectsExternalChange`
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-038 · App composition: hotkey and status item → popup, actions → Paster and store, ⌘, → Settings
+### - [x] T-038 · App composition: hotkey and status item → popup, actions → Paster and store, ⌘, → Settings
 - **Module:** App · **Covers:** F-01 (AC1), F-08 (AC1, AC2), F-11, F-13, F-21, F-22 (AC1), F-24 (AC1, AC2), F-33, F-34 (AC1), NFR-19 (start order) · **Depends on:** T-021, T-026, T-031, T-033, T-034, T-035, T-015, T-016 · **Size:** L
 - **Files:** `App/Sources/{AppEnvironment,AppDelegate,CaptureCoordinator,PopupCoordinator,LifecycleCoordinator}.swift`, `Kit/S/ClipPopupUI/PopupController.swift`, `Tests/ClipAnyAppTests/{AppEnvironmentTests,PopupCoordinatorTests}.swift`, `Tests/ClipAnyUITests/EndToEndUITests.swift`
 - **Outline:**
@@ -786,7 +786,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - Sleep and wake are forwarded.
   - DEBUG launch args `-ClipAnyUITestMode YES` and `CLIPANY_DATA_DIR` for UI tests.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `AppEnvironmentTests.testBuildsGraphWithFakes`
     - `AppEnvironmentTests.testStatusItemCreatedBeforeStoreOpens`
     - `PopupCoordinatorTests.testHotkeyTogglesPopup` (F-08 AC1, AC2)
@@ -797,8 +797,8 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `PopupCoordinatorTests.testCommandCommaOpensSettings` (F-33 AC1)
     - `PopupCoordinatorTests.testEscapeClosesWithoutPasteboardChange` (F-34 AC1)
     - `EndToEndUITests.testCopyAppearsInPopupWithin1s` (F-01 AC1)
-  - [ ] Manual (Manual plan): ⇧⌘C over a full-screen app opens the popup (F-08 AC1).
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [ ] Manual (Manual plan): ⇧⌘C over a full-screen app opens the popup (F-08 AC1). **Deferred:** a real global hotkey can't be pressed by automation (and UI-test mode keeps the hotkeys unregistered so tests never take ⇧⌘C from the user). Guided check: `ManualUITests.testHotkeyOverFullScreenAppOpensPopup` (Manual plan, `CLIPANY_MANUAL=1`); T-089 lists it. The hotkey → popup path itself is covered by `PopupCoordinatorTests.testHotkeyTogglesPopup`.
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-039 · Accessibility prompt rule: explainer sheet, "Grant access…", auto-paste enable flow, revocation
 - **Module:** App + Permissions + Settings (UI) · **Covers:** NFR-12, F-22 (AC2), F-24 (AC3, AC4), EC-29 · **Depends on:** T-038 · **Size:** M

@@ -12,7 +12,7 @@
     /// - `CLIPANY_PASTEBOARD_NAME` (environment): monitor and write this named
     ///   pasteboard instead of the general one, so UI tests never touch the user's clipboard.
     /// - `CLIPANY_DATA_DIR` (environment): the data directory (`AppPaths`).
-    struct UITestLaunchOptions: Equatable {
+    struct UITestLaunchOptions: Equatable, Sendable {
         static let modeFlag = "-ClipAnyUITestMode"
         static let seedFlag = "-ClipAnyUITestSeed"
         static let openPopupFlag = "-ClipAnyUITestOpenPopup"
