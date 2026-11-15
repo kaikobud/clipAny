@@ -1,0 +1,77 @@
+import ClipSearch
+import ClipSettings
+import ClipShared
+import Observation
+
+/// Searching (F-14, F-15; architecture §9).
+///
+/// - The mode comes from `SettingsStore.searchMode` (default Exact). Changing it in
+///   Settings while a query is shown searches that query again.
+/// - Every query change cancels the search in flight; only the latest result is
+///   applied.
+/// - Ordering follows I-08: the pin grouping is kept (F-27); within a group Exact
+///   and Regex keep the active sort, and Fuzzy orders by score. Mixed hits carry the
+///   score of the stage that produced them (0 for its exact and regex stages), so
+///   ranking them by score orders fuzzy-stage hits by score and leaves the others in
+///   sort order.
+/// - An invalid regular expression gives no hits, so the list shows the "no
+///   results" state (F-15 AC4).
+extension PopupViewModel {
+    /// The engine the current setting selects.
+    public var searchMode: SearchMode {
+        SearchMode(rawValue: settings.searchMode.rawValue) ?? .exact
+    }
+
+    /// Whether rows are ranked by score within their group (I-08).
+    var ranksByScore: Bool {
+        searchMode == .fuzzy || searchMode == .mixed
+    }
+
+    func queryDidChange() {
+        pendingSearch?.cancel()
+        if query.isEmpty {
+            pendingSearch = nil
+            hits = nil
+            rebuild(selecting: .first)
+        } else {
+            runSearch(selecting: .first)
+        }
+    }
+
+    func runSearch(selecting policy: SelectionPolicy) {
+        pendingSearch?.cancel()
+        let query = query
+        let mode = searchMode
+        let search = search
+        pendingSearch = Task { [weak self] in
+            do {
+                let found = try await search.search(query, mode: mode)
+                guard let self, !Task.isCancelled, self.query == query, searchMode == mode else { return }
+                hits = Dictionary(found.map { ($0.id, $0) }) { first, _ in first }
+                rebuild(selecting: policy)
+            } catch {
+                // CancellationError only: a newer keystroke replaced this search.
+            }
+        }
+    }
+
+    /// Follows the search-mode setting while started (one registration per change).
+    func observeSearchMode(generation: Int) {
+        _ = withObservationTracking {
+            settings.searchMode
+        } onChange: { [weak self] in
+            Task { @MainActor [weak self] in
+                guard let self, settingsGeneration == generation else { return }
+                observeSearchMode(generation: generation)
+                searchModeDidChange()
+            }
+        }
+    }
+
+    /// A new mode: the shown query is searched again with it (the first row is
+    /// selected, as for a new query).
+    private func searchModeDidChange() {
+        guard !query.isEmpty else { return }
+        runSearch(selecting: .first)
+    }
+}

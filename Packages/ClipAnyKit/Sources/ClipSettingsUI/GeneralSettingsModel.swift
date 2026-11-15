@@ -102,6 +102,27 @@ public final class GeneralSettingsModel {
         set { settings.alwaysPastePlain = newValue }
     }
 
+    // MARK: Search (F-15)
+
+    /// "Search mode": Exact by default.
+    public var searchMode: SearchModeSetting {
+        get { settings.searchMode }
+        set { settings.searchMode = newValue }
+    }
+
+    /// The menu's title for each mode.
+    public static func title(of mode: SearchModeSetting) -> String {
+        switch mode {
+        case .exact: String(localized: "Exact", comment: "Search mode (F-15): case-insensitive substring.")
+        case .fuzzy: String(localized: "Fuzzy", comment: "Search mode (F-15): the typed characters in order.")
+        case .regex: String(
+                localized: "Regular expression",
+                comment: "A regular expression: the Ignore tab’s field for a new pattern (F-40) and a search mode (F-15)."
+            )
+        case .mixed: String(localized: "Mixed", comment: "Search mode (F-15): exact, then fuzzy, then regular expression.")
+        }
+    }
+
     // MARK: Shortcuts
 
     /// The recorder changed a shortcut (or the window opened, `shortcut` = the stored one).

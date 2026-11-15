@@ -1,4 +1,5 @@
 import ClipHotkeys
+import ClipSettings
 import SwiftUI
 
 /// Settings › General, P0 controls (requirements §5).
@@ -14,6 +15,27 @@ struct GeneralTab: View {
             }
             Section(String(localized: "Popup", comment: "Settings › General section title.")) {
                 recorder(String(localized: "Open popup", comment: "Settings: the global popup shortcut."), .togglePopup)
+            }
+            Section(String(localized: "Search", comment: "Settings › General section title (F-15).")) {
+                Picker(
+                    String(localized: "Search mode", comment: "Settings: how typing in the popup filters the list (F-15)."),
+                    selection: $model.searchMode
+                ) {
+                    ForEach(SearchModeSetting.allCases, id: \.self) { mode in
+                        Text(GeneralSettingsModel.title(of: mode)).tag(mode)
+                    }
+                }
+                .accessibilityIdentifier("searchModePicker")
+                Text(String(
+                    localized: """
+                    Fuzzy finds the typed characters in order (“hlo” finds “hello”). Mixed tries exact, then fuzzy, \
+                    then regular expression.
+                    """,
+                    comment: "Settings: explanation under Search mode (F-15)."
+                ))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             }
             Section(String(localized: "Pasting", comment: "Settings › General section title.")) {
                 Toggle(String(localized: "Paste automatically", comment: "Settings toggle (F-24)."), isOn: $model.autoPaste)

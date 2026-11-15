@@ -175,7 +175,10 @@ struct IgnoreTab: View {
             .accessibilityIdentifier("ignoredRegexList")
             HStack {
                 TextField(
-                    String(localized: "Regular expression", comment: "Settings: field for a new regular expression (F-40)."),
+                    String(
+                        localized: "Regular expression",
+                        comment: "A regular expression: the Ignore tab’s field for a new pattern (F-40) and a search mode (F-15)."
+                    ),
                     text: $newRegex
                 )
                 .font(.callout.monospaced())

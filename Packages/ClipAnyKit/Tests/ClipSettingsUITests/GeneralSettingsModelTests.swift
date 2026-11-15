@@ -19,6 +19,16 @@ struct GeneralSettingsModelTests {
         }
     }
 
+    /// F-15: the Search mode menu (default Exact) writes the setting.
+    @Test func testSearchModeMenuWritesSetting() {
+        let model = model()
+        #expect(model.searchMode == .exact)
+        model.searchMode = .mixed
+        #expect(settings.store.searchMode == .mixed)
+        let titles = SearchModeSetting.allCases.map(GeneralSettingsModel.title(of:))
+        #expect(titles == ["Exact", "Fuzzy", "Regular expression", "Mixed"])
+    }
+
     @Test func testAutoPasteToggleWritesSetting() {
         let model = model()
         #expect(!model.autoPaste)

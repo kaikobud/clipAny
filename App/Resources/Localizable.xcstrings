@@ -541,6 +541,18 @@
         }
       }
     },
+    "Exact" : {
+      "comment" : "Search mode (F-15): case-insensitive substring.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exact"
+          }
+        }
+      }
+    },
     "File" : {
       "comment" : "VoiceOver: the kind of a history item.",
       "extractionState" : "manual",
@@ -549,6 +561,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "File"
+          }
+        }
+      }
+    },
+    "Fuzzy" : {
+      "comment" : "Search mode (F-15): the typed characters in order.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fuzzy"
+          }
+        }
+      }
+    },
+    "Fuzzy finds the typed characters in order (“hlo” finds “hello”). Mixed tries exact, then fuzzy, then regular expression." : {
+      "comment" : "Settings: explanation under Search mode (F-15).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fuzzy finds the typed characters in order (“hlo” finds “hello”). Mixed tries exact, then fuzzy, then regular expression."
           }
         }
       }
@@ -885,6 +921,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mission Control: Show Desktop"
+          }
+        }
+      }
+    },
+    "Mixed" : {
+      "comment" : "Search mode (F-15): exact, then fuzzy, then regular expression.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mixed"
           }
         }
       }
@@ -1238,7 +1286,7 @@
       }
     },
     "Regular expression" : {
-      "comment" : "Settings: field for a new regular expression (F-40).",
+      "comment" : "A regular expression: the Ignore tab’s field for a new pattern (F-40) and a search mode (F-15).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -1417,6 +1465,18 @@
         }
       }
     },
+    "Search" : {
+      "comment" : "Settings › General section title (F-15).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search"
+          }
+        }
+      }
+    },
     "Search clipboard history" : {
       "comment" : "VoiceOver label of the popup's search field.",
       "extractionState" : "manual",
@@ -1425,6 +1485,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Search clipboard history"
+          }
+        }
+      }
+    },
+    "Search mode" : {
+      "comment" : "Settings: how typing in the popup filters the list (F-15).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search mode"
           }
         }
       }

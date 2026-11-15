@@ -42,16 +42,20 @@ public final class PopupViewModel {
 
     @ObservationIgnored private let reader: any HistoryReading
     @ObservationIgnored private let editor: any HistoryEditing
-    @ObservationIgnored private let search: any SearchServing
-    @ObservationIgnored private let settings: SettingsStore
+    @ObservationIgnored let search: any SearchServing
+    @ObservationIgnored let settings: SettingsStore
     @ObservationIgnored private weak var actions: (any PopupActions)?
     /// For the preview auto-open timer (T-059).
     @ObservationIgnored let clock: any Clock<Duration>
     @ObservationIgnored private let chooseKey: PinKeyChooser
     @ObservationIgnored private var summaries: [ClipSummary] = []
-    @ObservationIgnored private var hits: [ItemID: SearchHit]?
+    /// The current query's hits; `nil` while the query is empty.
+    @ObservationIgnored var hits: [ItemID: SearchHit]?
     @ObservationIgnored private var observation: Task<Void, Never>?
-    @ObservationIgnored private(set) var pendingSearch: Task<Void, Never>?
+    @ObservationIgnored var pendingSearch: Task<Void, Never>?
+    /// Bumped by `start()` and `stop()`; a settings observation from an older
+    /// generation stops re-registering.
+    @ObservationIgnored var settingsGeneration = 0
     @ObservationIgnored private let logger = Log.logger(.popup)
 
     public init(
@@ -83,6 +87,8 @@ public final class PopupViewModel {
     /// popup is closed so it opens instantly.
     public func start() {
         guard observation == nil else { return }
+        settingsGeneration &+= 1
+        observeSearchMode(generation: settingsGeneration)
         let stream = reader.summaryChanges(sort: settings.sortOrder)
         observation = Task { [weak self] in
             do {
@@ -98,6 +104,7 @@ public final class PopupViewModel {
     }
 
     public func stop() {
+        settingsGeneration &+= 1
         observation?.cancel()
         observation = nil
         pendingSearch?.cancel()
@@ -306,35 +313,7 @@ extension PopupViewModel {
         }
     }
 
-    private func queryDidChange() {
-        pendingSearch?.cancel()
-        if query.isEmpty {
-            pendingSearch = nil
-            hits = nil
-            rebuild(selecting: .first)
-        } else {
-            runSearch(selecting: .first)
-        }
-    }
-
-    private func runSearch(selecting policy: SelectionPolicy) {
-        pendingSearch?.cancel()
-        let query = query
-        let mode = SearchMode(rawValue: settings.searchMode.rawValue) ?? .exact
-        let search = search
-        pendingSearch = Task { [weak self] in
-            do {
-                let found = try await search.search(query, mode: mode)
-                guard let self, !Task.isCancelled, self.query == query else { return }
-                hits = Dictionary(found.map { ($0.id, $0) }) { first, _ in first }
-                rebuild(selecting: policy)
-            } catch {
-                // CancellationError only: a newer keystroke replaced this search.
-            }
-        }
-    }
-
-    private enum SelectionPolicy {
+    enum SelectionPolicy {
         /// The first row (open, typing, clearing the query).
         case first
         /// The same item if it is still listed, else the row at the same index (EC-30).
@@ -343,10 +322,9 @@ extension PopupViewModel {
         case index(Int)
     }
 
-    private func rebuild(selecting policy: SelectionPolicy) {
+    func rebuild(selecting policy: SelectionPolicy) {
         let previousIndex = selection.flatMap { id in rows.firstIndex { $0.id == id } }
-        let mode = SearchMode(rawValue: settings.searchMode.rawValue) ?? .exact
-        rows = RowModel.rows(from: summaries, hits: hits, placement: settings.pinPlacement, rankByScore: mode == .fuzzy)
+        rows = RowModel.rows(from: summaries, hits: hits, placement: settings.pinPlacement, rankByScore: ranksByScore)
         guard !rows.isEmpty else {
             selection = nil
             return

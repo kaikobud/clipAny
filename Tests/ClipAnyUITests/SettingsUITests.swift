@@ -8,7 +8,8 @@ final class SettingsUITests: XCTestCase {
     }
 
     /// ⌘, in the popup opens Settings, focused (F-33 AC1); General shows the popup
-    /// shortcut recorder, the three in-popup recorders and the paste toggles.
+    /// shortcut recorder, the three in-popup recorders, the paste toggles and the
+    /// Search mode menu.
     @MainActor
     func testGeneralTabShowsShortcutRecorders() {
         let harness = UITestApp(seed: ["settings test"])
@@ -28,6 +29,7 @@ final class SettingsUITests: XCTestCase {
         }
         XCTAssertTrue(window.descendants(matching: .any)["autoPasteToggle"].exists)
         XCTAssertTrue(window.descendants(matching: .any)["alwaysPlainToggle"].exists)
+        XCTAssertTrue(window.descendants(matching: .any)["searchModePicker"].exists, "missing the Search mode menu (F-15)")
     }
 }
 

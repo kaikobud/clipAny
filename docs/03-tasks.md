@@ -996,18 +996,19 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - Regex matching uses `ClipShared.BoundedRegex` (T-046), compiled once per call with `.caseInsensitive` and no `.anchorsMatchLines`. One search may spend `RegexSearchEngine.defaultTimeLimit` (250 ms) matching; a pathological pattern is stopped there, the documents not yet searched are left out and it is logged (no content). Per ADR-0005, regex matches `text`, then `ocrText`, and highlights come from the matches in `title`.
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-050 · Search-mode setting and wiring into the view model
+### - [x] T-050 · Search-mode setting and wiring into the view model
 - **Module:** PopupUI + Settings (UI) · **Covers:** F-15 · **Depends on:** T-049, T-038 · **Size:** S
 - **Files:** `Kit/S/ClipPopupUI/PopupViewModel+Search.swift`, `Kit/S/ClipSettingsUI/GeneralTab.swift` (Search mode menu), `Kit/T/ClipPopupUITests/PopupViewModelSearchTests.swift`
 - **Outline:** The mode comes from settings. Ordering per I-08. The "no results" state is shown for an invalid regex.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `PopupViewModelSearchTests.testDefaultModeExact`
     - `PopupViewModelSearchTests.testModeSettingSelectsEngine` (F-15)
     - `PopupViewModelSearchTests.testInvalidRegexShowsNoResultsState` (F-15 AC4)
     - `PopupViewModelSearchTests.testFuzzyOrdersByScoreWithinGroups`
     - `PopupViewModelSearchTests.testResultsKeepPinGrouping`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - Also: `PopupViewModelSearchTests.testModeChangeResearchesCurrentQuery` (changing the mode in Settings re-runs the shown query), `GeneralSettingsModelTests.testSearchModeMenuWritesSetting`, and `SettingsUITests.testGeneralTabShowsShortcutRecorders` now checks the Search mode menu. The search code moved from `PopupViewModel.swift` into `PopupViewModel+Search.swift`. Mixed results are ranked by score too: its exact and regex stages score 0, so only fuzzy-stage hits are reordered (I-08).
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-051 · Sort order (Last copied, First copied, Number of copies)
 - **Module:** HistoryStore + PopupUI + Settings (UI) · **Covers:** F-36 · **Depends on:** T-038 · **Size:** S
