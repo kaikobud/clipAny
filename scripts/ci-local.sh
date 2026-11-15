@@ -91,9 +91,9 @@ step_test_unit() {
 
 step_coverage() {
     use_xcode
-    # Exports coverage.lcov, writes coverage-summary.txt and applies the gate
-    # (report-only until T-044 sets COVERAGE_ENFORCE=1).
-    scripts/coverage-gate.sh
+    # Exports coverage.lcov, writes coverage-summary.txt and applies the ≥80% gate
+    # (on since T-044: COVERAGE_ENFORCE defaults to 1, and ci.yml sets it too).
+    COVERAGE_ENFORCE="${COVERAGE_ENFORCE:-1}" scripts/coverage-gate.sh
 }
 
 step_module_deps() {

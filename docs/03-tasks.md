@@ -898,16 +898,17 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - [ ] Manual (release checklist): `fs_usage -w -f filesys clipAny` during 100 copies shows writes only under the data directory and the preferences plist (NFR-09). **Deferred:** it needs the app running against the real `~/Library/Application Support/clipAny` and the real pasteboard, which automated runs must not touch (Coordinator rule); T-089 lists it.
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-044 · M1 close: coverage gate on, v1 fixture database committed
+### - [x] T-044 · M1 close: coverage gate on, v1 fixture database committed
 - **Module:** INFRA · **Covers:** INFRA · **Depends on:** T-008, T-015, T-016, T-022, T-023, T-024, T-026 · **Size:** S
 - **Files:** `.github/workflows/ci.yml` (`COVERAGE_ENFORCE=1`), `Kit/Tests/Fixtures/history-v1.sqlite`, `Kit/T/ClipHistoryTests/MigrationTests.swift`, `Kit/S/ClipTestSupport/FixtureDatabaseBuilder.swift`
 - **Outline:**
   - Turn on the gate.
   - Generate the v1 fixture (20 items, 2 pins, 1 image blob reference without the blob) with a builder and commit it.
 - **Definition of Done:**
-  - [ ] CI is red if `ClipMonitor`, `ClipHistory`, `ClipSearch` or `ClipPaster` drops under 80% line coverage. Each is currently ≥80%, as shown in `coverage-summary.txt`.
-  - [ ] Tests: `MigrationTests.testV1FixtureOpensAndListsItems`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] CI is red if `ClipMonitor`, `ClipHistory`, `ClipSearch` or `ClipPaster` drops under 80% line coverage. Each is currently ≥80%, as shown in `coverage-summary.txt`. (`COVERAGE_ENFORCE: "1"` in `ci.yml`; `scripts/coverage-gate.sh` and the `coverage` step of `scripts/ci-local.sh` default to enforcing, so `make ci` enforces too; `scripts/coverage-gate.sh --self-test` shows a 79% target failing with the gate set and with it unset.)
+  - [x] Tests: `MigrationTests.testV1FixtureOpensAndListsItems`
+    - Also: `MigrationTests.testV1FixtureMatchesBuilder` (the committed file, opened read-only, holds the builder's rows, `v1_initial` only and a rollback journal), `MigrationTests.testWriteV1Fixture` (regenerates the fixture; runs only with `CLIPANY_WRITE_FIXTURES=1`, skipped otherwise). The fixture is `Packages/ClipAnyKit/Tests/Fixtures/history-v1.sqlite`: 20 items, 2 pins (keys B and C), 1 image whose blob file is missing.
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ---
 

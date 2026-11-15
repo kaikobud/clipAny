@@ -4,11 +4,12 @@
 #   scripts/coverage-gate.sh                       export coverage.lcov, print the llvm-cov report,
 #                                                  write coverage-summary.txt, then apply the gate
 #   scripts/coverage-gate.sh --check-summary FILE  apply the gate to an existing summary
-#   scripts/coverage-gate.sh --self-test           a 79% fixture must fail with COVERAGE_ENFORCE=1
+#   scripts/coverage-gate.sh --self-test           a 79% fixture must fail with COVERAGE_ENFORCE=1 and by default
 #
 # Needs `swift test --enable-code-coverage` to have run first (the test-unit step).
-# COVERAGE_ENFORCE=0 (default, M0) only reports; COVERAGE_ENFORCE=1 (from T-044) fails
-# when a gated target is below COVERAGE_THRESHOLD (default 80) percent line coverage.
+# COVERAGE_ENFORCE=1 (the default since T-044, M1 close) fails when a gated target is
+# below COVERAGE_THRESHOLD (default 80) percent line coverage; COVERAGE_ENFORCE=0 only
+# reports (for local experiments, never in CI).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -17,7 +18,7 @@ LCOV="$ROOT/coverage.lcov"
 SUMMARY="$ROOT/coverage-summary.txt"
 GATED_TARGETS=(ClipMonitor ClipHistory ClipSearch ClipPaster)
 THRESHOLD="${COVERAGE_THRESHOLD:-80}"
-ENFORCE="${COVERAGE_ENFORCE:-0}"
+ENFORCE="${COVERAGE_ENFORCE:-1}"
 
 export_and_summarize() {
     local codecov bundle
@@ -99,7 +100,7 @@ check_summary() {
         echo "coverage-gate: FAILED ($failures gated target(s) below ${THRESHOLD}% or unmeasured, COVERAGE_ENFORCE=1)" >&2
         return 1
     else
-        echo "coverage-gate: report only ($failures gated target(s) below ${THRESHOLD}% or unmeasured; COVERAGE_ENFORCE=0 until T-044)"
+        echo "coverage-gate: report only ($failures gated target(s) below ${THRESHOLD}% or unmeasured; COVERAGE_ENFORCE=0)"
     fi
 }
 
@@ -151,6 +152,18 @@ EOF
     run_case "79% with COVERAGE_ENFORCE=1 fails" 1 "$tmp/summary-79.txt" nonzero
     run_case "79% with COVERAGE_ENFORCE=0 only reports" 0 "$tmp/summary-79.txt" zero
     run_case "80% with COVERAGE_ENFORCE=1 passes" 1 "$tmp/summary-80.txt" zero
+
+    # The default (no COVERAGE_ENFORCE in the environment) enforces since T-044.
+    status=0
+    env -u COVERAGE_ENFORCE COVERAGE_THRESHOLD=80 bash "$ROOT/scripts/coverage-gate.sh" --check-summary "$tmp/summary-79.txt" \
+        >"$tmp/out" 2>&1 || status=$?
+    if [[ $status -ne 0 ]]; then
+        echo "ok    79% with COVERAGE_ENFORCE unset fails: the gate is on by default (exit $status)"
+    else
+        echo "FAIL  79% with COVERAGE_ENFORCE unset passed: the gate must be on by default"
+        sed 's/^/        /' "$tmp/out"
+        failures=$((failures + 1))
+    fi
 
     if ((failures > 0)); then
         echo "coverage-gate self-test: $failures case(s) failed" >&2

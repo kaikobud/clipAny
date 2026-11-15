@@ -17,8 +17,9 @@ permissions:
 
 env:
   CI: "true"
-  # Report-only in M0; T-044 turns the ≥80% gate on (scripts/coverage-gate.sh).
-  COVERAGE_ENFORCE: "0"
+  # The ≥80% line-coverage gate on ClipMonitor, ClipHistory, ClipSearch and ClipPaster
+  # (scripts/coverage-gate.sh), on since M1 close (T-044).
+  COVERAGE_ENFORCE: "1"
 
 jobs:
   lint:
