@@ -137,12 +137,15 @@ struct ShortcutConflictDetectorTests {
             "12": ["enabled": false, "value": ["parameters": [65535, 1, commandFlag], "type": "standard"]],
             "bad": ["enabled": true],
         ]
+        let code = kHISymbolicHotKeyCode as String
+        let modifiers = kHISymbolicHotKeyModifiers as String
+        let enabled = kHISymbolicHotKeyEnabled as String
         let copied: [[String: Any]] = [
-            ["kHISymbolicHotKeyCode": 49, "kHISymbolicHotKeyModifiers": cmdKey, "kHISymbolicHotKeyEnabled": true],
-            ["kHISymbolicHotKeyCode": 0, "kHISymbolicHotKeyModifiers": cmdKey | shiftKey, "kHISymbolicHotKeyEnabled": true],
-            ["kHISymbolicHotKeyCode": kVK_ANSI_4, "kHISymbolicHotKeyModifiers": cmdKey | shiftKey, "kHISymbolicHotKeyEnabled": true],
-            ["kHISymbolicHotKeyCode": 7, "kHISymbolicHotKeyModifiers": controlKey, "kHISymbolicHotKeyEnabled": true],
-            ["kHISymbolicHotKeyCode": 8, "kHISymbolicHotKeyModifiers": controlKey, "kHISymbolicHotKeyEnabled": false],
+            [code: 49, modifiers: cmdKey, enabled: true],
+            [code: 0, modifiers: cmdKey | shiftKey, enabled: true],
+            [code: kVK_ANSI_4, modifiers: cmdKey | shiftKey, enabled: true],
+            [code: 7, modifiers: controlKey, enabled: true],
+            [code: 8, modifiers: controlKey, enabled: false],
         ]
 
         let merged = SystemSymbolicHotkeys.merge(copied: copied, preferences: preferences)

@@ -88,16 +88,12 @@ public enum SystemSymbolicHotkeys {
 
     /// Names each `CopySymbolicHotKeys` entry by the preferences entry (or known
     /// default) with the same key and modifiers. Disabled entries are dropped.
-    ///
-    /// The entry keys are the string values of `kHISymbolicHotKeyCode`,
-    /// `kHISymbolicHotKeyModifiers` and `kHISymbolicHotKeyEnabled`; the imported
-    /// constants are mutable C globals that Swift 6 strict concurrency rejects.
     static func merge(copied: [[String: Any]], preferences: [String: Any]) -> [SymbolicHotkey] {
         let named = parsePreferences(preferences) + knownDefaults
         return copied.compactMap { entry in
-            guard let keyCode = (entry["kHISymbolicHotKeyCode"] as? NSNumber)?.intValue,
-                  let modifiers = (entry["kHISymbolicHotKeyModifiers"] as? NSNumber)?.intValue,
-                  (entry["kHISymbolicHotKeyEnabled"] as? NSNumber)?.boolValue ?? true
+            guard let keyCode = (entry[kHISymbolicHotKeyCode as String] as? NSNumber)?.intValue,
+                  let modifiers = (entry[kHISymbolicHotKeyModifiers as String] as? NSNumber)?.intValue,
+                  (entry[kHISymbolicHotKeyEnabled as String] as? NSNumber)?.boolValue ?? true
             else { return nil }
             let hotkey = SymbolicHotkey(id: nil, keyCode: keyCode, carbonModifiers: modifiers)
             let id = named.first { $0.keyCode == hotkey.keyCode && $0.carbonModifiers == hotkey.carbonModifiers }?.id
