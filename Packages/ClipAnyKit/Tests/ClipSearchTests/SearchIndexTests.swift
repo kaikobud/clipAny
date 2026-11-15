@@ -197,6 +197,22 @@ struct SearchIndexTests {
         #expect(try await index.search(long, mode: .fuzzy).map(\.id) == [ItemID(3)])
     }
 
+    /// Each mode runs its own engine (F-15); an invalid regex is an empty result,
+    /// not an error (AC4).
+    @Test func testStandardEnginesPerMode() async throws {
+        #expect(SearchIndex.standardEngine(for: .exact) is ExactSearchEngine)
+        #expect(SearchIndex.standardEngine(for: .regex) is RegexSearchEngine)
+        #expect(SearchIndex.standardEngine(for: .mixed) is MixedSearchEngine)
+        let index = SearchIndex()
+        await index.replaceAll([doc(1, "abc"), doc(2, "a-b-c"), doc(3, "555-1234")])
+
+        #expect(try await index.search("abc", mode: .exact).map(\.id) == [ItemID(1)])
+        #expect(try await index.search("abc", mode: .fuzzy).map(\.id) == [ItemID(1), ItemID(2)])
+        #expect(try await index.search(#"^\d{3}-\d{4}$"#, mode: .regex).map(\.id) == [ItemID(3)])
+        #expect(try await index.search("(", mode: .regex).isEmpty)
+        #expect(try await index.search("a.c", mode: .mixed).map(\.id) == [ItemID(1)])
+    }
+
     @Test func testIncrementalNarrowing() async throws {
         let engine = SpyEngine()
         let index = SearchIndex { _ in engine }

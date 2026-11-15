@@ -44,8 +44,10 @@ public actor SearchIndex: SearchServing {
             ExactSearchEngine()
         case .fuzzy:
             FuzzySearchEngine()
-        case .regex, .mixed:
-            ExactSearchEngine() // TODO(T-049): RegexSearchEngine and MixedSearchEngine.
+        case .regex:
+            RegexSearchEngine()
+        case .mixed:
+            MixedSearchEngine()
         }
     }
 

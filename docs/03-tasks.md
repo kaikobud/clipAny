@@ -977,14 +977,14 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - Matching is per field (title, text, OCR text; a document scores its best field; highlights come from the title only). Case folding compares each haystack scalar with the query scalar's lowercase, uppercase and titlecase forms, precomputed once per query, so the inner loop never allocates. Hits stay in document order with their scores; the view model ranks them (T-050, I-08).
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-049 · Regex and Mixed search engines
+### - [x] T-049 · Regex and Mixed search engines
 - **Module:** Search · **Covers:** F-15 (AC3–AC7) · **Depends on:** T-048 · **Size:** M
 - **Files:** `Kit/S/ClipSearch/{RegexSearchEngine,MixedSearchEngine}.swift`, `Kit/T/ClipSearchTests/{RegexSearchEngineTests,MixedSearchEngineTests}.swift`
 - **Outline:**
   - `NSRegularExpression` compiled inside the call, with `.caseInsensitive` and no `anchorsMatchLines`.
   - Mixed composes the three engines with short-circuiting.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `RegexSearchEngineTests.testAnchoredPhonePattern` (F-15 AC3)
     - `RegexSearchEngineTests.testInvalidPatternReturnsEmptyNoCrash` (F-15 AC4)
     - `RegexSearchEngineTests.testCaseInsensitive`
@@ -992,7 +992,9 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `MixedSearchEngineTests.testRegexStageWhenExactAndFuzzyEmpty` (F-15 AC6)
     - `MixedSearchEngineTests.testFuzzyStageWhenExactEmpty` (F-15 AC7)
     - `MixedSearchEngineTests.testLaterStagesNotRunAfterHit` (spy engines)
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - Also: `RegexSearchEngineTests.testMatchesTextAndOCRBeyondTitle`, `RegexSearchEngineTests.testCatastrophicPatternBoundedByTimeLimit` (`(a+)+$` over 199 adversarial documents with a 50 ms budget returns in well under 5 s), `RegexSearchEngineTests.testCancelledSearchThrows`, `MixedSearchEngineTests.testInvalidRegexStageGivesNoResults`, `MixedSearchEngineTests.test1000CharQueryNoCrash` (NFR-07, EC-19: a 1,000-character query, plain and as 1,000 "(", through all three stages), `SearchIndexTests.testStandardEnginesPerMode`.
+    - Regex matching uses `ClipShared.BoundedRegex` (T-046), compiled once per call with `.caseInsensitive` and no `.anchorsMatchLines`. One search may spend `RegexSearchEngine.defaultTimeLimit` (250 ms) matching; a pathological pattern is stopped there, the documents not yet searched are left out and it is logged (no content). Per ADR-0005, regex matches `text`, then `ocrText`, and highlights come from the matches in `title`.
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-050 · Search-mode setting and wiring into the view model
 - **Module:** PopupUI + Settings (UI) · **Covers:** F-15 · **Depends on:** T-049, T-038 · **Size:** S

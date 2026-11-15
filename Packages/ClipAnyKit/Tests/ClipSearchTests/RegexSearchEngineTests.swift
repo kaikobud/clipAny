@@ -1,0 +1,78 @@
+import ClipShared
+import Foundation
+import Testing
+@testable import ClipSearch
+
+struct RegexSearchEngineTests {
+    private let engine = RegexSearchEngine()
+
+    private func doc(_ id: Int64, _ title: String, text: String? = nil, ocr: String? = nil) -> SearchDocument {
+        SearchDocument(id: ItemID(id), title: title, text: text ?? title, ocrText: ocr)
+    }
+
+    @Test func testAnchoredPhonePattern() async throws {
+        let docs = [doc(1, "555-1234"), doc(2, "call 555-1234"), doc(3, "note", text: "note\n555-1234")]
+
+        // F-15 AC3: `^` and `$` anchor to the whole text, not to lines.
+        let hits = try await engine.search(#"^\d{3}-\d{4}$"#, in: docs)
+
+        #expect(hits.map(\.id) == [ItemID(1)])
+        #expect(hits.first?.titleHighlights == [0 ..< 8])
+        // Unanchored, all three match.
+        #expect(try await engine.search(#"\d{3}-\d{4}"#, in: docs).map(\.id) == [ItemID(1), ItemID(2), ItemID(3)])
+    }
+
+    @Test func testInvalidPatternReturnsEmptyNoCrash() async throws {
+        let docs = [doc(1, "(parenthesis)"), doc(2, "plain")]
+
+        // F-15 AC4: "(" is not a valid pattern: no hits, no error.
+        #expect(try await engine.search("(", in: docs).isEmpty)
+        #expect(try await engine.search("[a-", in: docs).isEmpty)
+        #expect(try await engine.search("*", in: docs).isEmpty)
+        // An empty query lists everything.
+        #expect(try await engine.search("", in: docs).map(\.id) == [ItemID(1), ItemID(2)])
+    }
+
+    @Test func testCaseInsensitive() async throws {
+        let docs = [doc(1, "Invoice 2024"), doc(2, "RECEIPT")]
+
+        #expect(try await engine.search("^invoice", in: docs).map(\.id) == [ItemID(1)])
+        #expect(try await engine.search("receipt|INVOICE", in: docs).map(\.id) == [ItemID(1), ItemID(2)])
+        #expect(try await engine.search("i", in: [doc(3, "Ii i")]).first?.titleHighlights == [0 ..< 1, 1 ..< 2, 3 ..< 4])
+    }
+
+    @Test func testMatchesTextAndOCRBeyondTitle() async throws {
+        let deep = doc(1, "Notes", text: "Notes\n" + String(repeating: "x", count: 4500) + " zebra")
+        let image = doc(2, "", text: "", ocr: "Total: 42 EUR")
+
+        let hits = try await engine.search(#"zebra|\d+ eur"#, in: [deep, image])
+
+        #expect(hits.map(\.id) == [ItemID(1), ItemID(2)])
+        let highlights = hits.map(\.titleHighlights)
+        #expect(highlights == [[], []])
+    }
+
+    /// A catastrophic pattern is stopped at the time limit; the search returns what it
+    /// found, without hanging or crashing.
+    @Test(.timeLimit(.minutes(1)))
+    func testCatastrophicPatternBoundedByTimeLimit() async throws {
+        let slow = RegexSearchEngine(timeLimit: .milliseconds(50))
+        let docs = [doc(1, "aaaa")] + (2 ... 200).map { doc(Int64($0), String(repeating: "a", count: 40) + "b") }
+        let start = ContinuousClock.now
+
+        let hits = try await slow.search("(a+)+$", in: docs)
+
+        #expect(ContinuousClock.now - start < .seconds(5))
+        #expect(hits.map(\.id) == [ItemID(1)])
+        #expect(RegexSearchEngine.defaultTimeLimit <= .milliseconds(250))
+    }
+
+    @Test func testCancelledSearchThrows() async {
+        let docs = (0 ..< 1000).map { doc(Int64($0), "item \($0)") }
+        let task = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try await RegexSearchEngine().search("item", in: docs)
+        }
+        await #expect(throws: CancellationError.self) { try await task.value }
+    }
+}
