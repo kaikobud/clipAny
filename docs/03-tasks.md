@@ -639,7 +639,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `PopupPanelTests.testCloseDoesNotChangePasteboard` (F-34 AC1)
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-031 · Popup placement calculator with clamping
+### - [x] T-031 · Popup placement calculator with clamping
 - **Module:** PopupUI · **Covers:** F-11 (AC1–AC4), F-12 (AC2 clamping), F-13 (anchor), EC-14, EC-15 · **Depends on:** T-030 · **Size:** M
 - **Files:** `Kit/S/ClipPopupUI/{PopupPlacement,ScreenProvider,FrontWindowProvider}.swift`, `Kit/T/ClipPopupUITests/PopupPlacementTests.swift`
 - **Outline:**
@@ -647,7 +647,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - `FrontWindowProvider` reads `kCGWindowBounds` for the previous app's PID at layer 0, converting coordinates.
   - Screen and mouse come from the injectable `ScreenProviding`.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `PopupPlacementTests.testCursorTopLeftWithin20pt` (F-11 AC1)
     - `PopupPlacementTests.testMenuBarIconBelowStatusItem` (F-11 AC2, F-13 AC1)
     - `PopupPlacementTests.testWindowCentre` (F-11 AC3)
@@ -656,7 +656,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `PopupPlacementTests.testClampedNearRightEdgeStaysOnDisplay1` (F-12 AC2, EC-14)
     - `PopupPlacementTests.testDisplayAboveMain` (EC-14)
     - `PopupPlacementTests.testCGWindowBoundsConversion`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-032 · `PopupViewModel`: list, query, selection and commands
 - **Module:** PopupUI · **Covers:** F-14, F-19, F-20 (AC1–AC3), F-21, F-25 (AC1), F-26, F-34 (AC2), EC-30 · **Depends on:** T-024, T-029 · **Size:** L
