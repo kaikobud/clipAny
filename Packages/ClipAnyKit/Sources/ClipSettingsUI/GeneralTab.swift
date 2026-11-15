@@ -24,6 +24,24 @@ struct GeneralTab: View {
                 ))
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                if model.showsAutoPasteExplanation {
+                    Label {
+                        Text(String(
+                            localized: """
+                            To paste for you, the app sends ⌘V to the app you were using, which needs Accessibility \
+                            access. Allow it in the dialog or in System Settings › Privacy & Security › Accessibility. \
+                            Until then, items are copied and you press ⌘V yourself.
+                            """,
+                            comment: "Settings: shown after turning on Paste automatically without Accessibility access (F-24 AC3)."
+                        ))
+                        .fixedSize(horizontal: false, vertical: true)
+                    } icon: {
+                        Image(systemName: "hand.raised.fill")
+                            .accessibilityHidden(true)
+                    }
+                    .font(.caption)
+                    .accessibilityIdentifier("autoPasteExplanation")
+                }
                 Toggle(
                     String(localized: "Always paste without formatting", comment: "Settings toggle (F-23)."),
                     isOn: $model.alwaysPastePlain

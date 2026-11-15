@@ -14,6 +14,9 @@ public final class GeneralSettingsModel {
     public private(set) var loginItemStatus: LoginItemStatus
     /// Why the last launch-at-login change failed, if it did.
     public private(set) var loginItemError: String?
+    /// "Paste automatically" was turned on without Accessibility access: Settings
+    /// explains why the permission is needed (F-24 AC3, ADR-0014 §5).
+    public private(set) var showsAutoPasteExplanation = false
 
     @ObservationIgnored private let settings: SettingsStore
     @ObservationIgnored let accessibility: any AccessibilityPermissionProviding
@@ -77,8 +80,20 @@ public final class GeneralSettingsModel {
         set { setAutoPaste(newValue) }
     }
 
+    /// Turning it on without Accessibility access explains why the permission is
+    /// needed and shows the system prompt: one of the two prompt sites (ADR-0014 (a),
+    /// NFR-12). The setting stays on; a later paste that is refused shows the
+    /// explanation sheet instead (EC-29).
     public func setAutoPaste(_ enabled: Bool) {
+        let wasEnabled = settings.autoPaste
         settings.autoPaste = enabled
+        guard enabled else {
+            showsAutoPasteExplanation = false
+            return
+        }
+        guard !wasEnabled, !accessibility.isTrusted else { return }
+        showsAutoPasteExplanation = true
+        accessibility.requestSystemPrompt(reason: .userEnabledAutoPaste)
     }
 
     /// "Always paste without formatting" (F-23 AC3).

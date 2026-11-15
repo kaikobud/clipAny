@@ -41,4 +41,34 @@ final class ManualUITests: XCTestCase {
         defer { app.terminate() }
         XCTAssertTrue(app.windows["popupPanel"].waitForExistence(timeout: 120), "⇧⌘C did not open the popup")
     }
+
+    /// NFR-12, F-22 AC2, F-24 AC4 (T-039) with the real TCC state, guided. Before:
+    /// `tccutil reset Accessibility com.clipany.app`. The Debug build runs in UI-test
+    /// mode with the **real** Accessibility check (no fake): launch, copy, ↩ and ⌥↩
+    /// must show no system prompt (the tester watches); ⌥↩ shows clipAny's sheet.
+    /// Clicking "Grant access…" must then show the system prompt (the tester confirms
+    /// and denies it).
+    @MainActor
+    func testFreshInstallNoTCCPromptUntilGrantAccess() throws {
+        try requireManualRun(
+            "tccutil reset Accessibility com.clipany.app; watch for the system prompt: none on launch, copy, ↩, ⌥↩; "
+                + "⌥↩ shows clipAny's sheet; clicking Grant access… shows the system prompt."
+        )
+        let harness = UITestApp(seed: ["manual tcc item"])
+        harness.launch()
+        defer { harness.tearDown() }
+        XCTAssertTrue(harness.searchField.waitForExistence(timeout: 10))
+        harness.pasteboard.clearContents()
+        harness.pasteboard.setString("manual copy", forType: .string)
+        XCTAssertTrue(harness.row(containing: "manual copy").waitForExistence(timeout: 5))
+        harness.searchField.typeKey(.return, modifierFlags: [])
+        harness.app.terminate()
+        harness.app.launch()
+        XCTAssertTrue(harness.searchField.waitForExistence(timeout: 10))
+        harness.searchField.typeKey(.return, modifierFlags: .option)
+        let sheet = harness.app.windows["accessibilityExplainer"]
+        XCTAssertTrue(sheet.waitForExistence(timeout: 5), "⌥↩ shows clipAny's explanation, not the system prompt")
+        sheet.buttons["grantAccessButton"].click()
+        // The tester confirms that the system Accessibility prompt is now shown.
+    }
 }

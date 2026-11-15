@@ -19,13 +19,21 @@
     ///   in-memory store, a private pasteboard, no global hotkeys and a never-trusted
     ///   `SpyAccessibilityPermission`, so hosted tests never touch the user's history,
     ///   preferences, clipboard or Accessibility (TCC) state.
+    /// - **Fake Accessibility** (`-ClipAnyFakeAccessibility untrusted|trusted`, alone or
+    ///   with UI-test mode): `SpyAccessibilityPermission` with that trust instead of
+    ///   AX, and a key poster that never posts, so neither a prompt nor a CGEvent can
+    ///   reach the system (ADR-0014 §6). Prompt requests are only counted.
     struct DebugLaunchConfiguration {
         enum Mode: Equatable {
             case uiTests(UITestLaunchOptions)
             case testHost
+            /// Production services except Accessibility and key posting.
+            case fakeAccessibilityOnly
         }
 
         let mode: Mode
+        let fakeAccessibility: UITestLaunchOptions.FakeAccessibility?
+        let environment: [String: String]
 
         /// Environment keys Xcode sets in a process that hosts XCTest bundles.
         static let testHostEnvironmentKeys = ["XCTestConfigurationFilePath", "XCTestBundlePath", "XCTestSessionIdentifier"]
@@ -35,28 +43,40 @@
             environment: [String: String] = ProcessInfo.processInfo.environment
         ) -> DebugLaunchConfiguration? {
             let options = UITestLaunchOptions(arguments: arguments, environment: environment)
+            let fake = options.fakeAccessibility
             if options.isEnabled {
-                return DebugLaunchConfiguration(mode: .uiTests(options))
+                return DebugLaunchConfiguration(mode: .uiTests(options), fakeAccessibility: fake, environment: environment)
             }
             if testHostEnvironmentKeys.contains(where: { environment[$0] != nil }) {
-                return DebugLaunchConfiguration(mode: .testHost)
+                return DebugLaunchConfiguration(mode: .testHost, fakeAccessibility: fake ?? .untrusted, environment: environment)
+            }
+            if fake != nil {
+                return DebugLaunchConfiguration(mode: .fakeAccessibilityOnly, fakeAccessibility: fake, environment: environment)
             }
             return nil
         }
 
         @MainActor
         func dependencies() -> AppDependencies {
-            switch mode {
+            var dependencies = switch mode {
             case let .uiTests(options): uiTestDependencies(options)
             case .testHost: testHostDependencies()
+            case .fakeAccessibilityOnly: AppDependencies.production(defaults: .standard, config: .current)
             }
+            if let fakeAccessibility {
+                let spy = SpyAccessibilityPermission(trusted: fakeAccessibility == .trusted)
+                dependencies.accessibility = spy
+                dependencies.keyPoster = NonPostingKeyPoster()
+                dependencies.debugPromptCount = { spy.promptRequests.count }
+            }
+            return dependencies
         }
 
         @MainActor
         private func uiTestDependencies(_ options: UITestLaunchOptions) -> AppDependencies {
             let config = AppConfig.current
             var dependencies = AppDependencies.production(defaults: options.makeSettingsDefaults(), config: config)
-            let dataDirectory = ProcessInfo.processInfo.environment[AppPaths.dataDirectoryEnvironmentKey]
+            let dataDirectory = environment[AppPaths.dataDirectoryEnvironmentKey]
                 .flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0, isDirectory: true) }
                 ?? FileManager.default.temporaryDirectory.appendingPathComponent("clipany-uitest-\(UUID().uuidString)", isDirectory: true)
             dependencies.openStore = {
@@ -80,9 +100,16 @@
             dependencies.openStore = { try HistoryStore.inMemory() }
             let pasteboardName = "\(config.bundleIdentifier).testhost.\(UUID().uuidString)"
             dependencies.pasteboard = { SystemPasteboard(NSPasteboard(name: NSPasteboard.Name(pasteboardName))) }
-            dependencies.accessibility = SpyAccessibilityPermission(trusted: false)
             dependencies.startsHotkeys = false
             return dependencies
+        }
+    }
+
+    /// Never posts: with a fake "trusted" state, a real CGEvent could reach the
+    /// system without real trust (ADR-0014 §3). It only logs.
+    struct NonPostingKeyPoster: KeyEventPosting {
+        func post(_ stroke: KeyStroke) throws {
+            Log.logger(.paster).debug("fake Accessibility: not posting key code \(stroke.keyCode, privacy: .public)")
         }
     }
 #endif

@@ -18,6 +18,9 @@ public enum PopupCloseReason: Sendable, Equatable {
     /// Esc (F-34), the hotkey again (F-08 AC2), an action that copies or pastes,
     /// key focus moving to another app (ADR-0006), or anything else.
     case escape, hotkey, action, resignedKey, other
+    /// clipAny shows one of its own windows (Settings, About): the previous app is
+    /// not re-activated, or it would take activation from that window (F-33).
+    case openingOwnWindow
 }
 
 /// Owns the popup panel and its SwiftUI content (ADR-0006, architecture §3.9, §8).
@@ -123,7 +126,9 @@ public final class PopupController {
         panel.orderOut(nil)
         viewModel.didClose()
         thumbnails.purge()
-        tracker.restoreIfNeeded()
+        if reason != .openingOwnWindow {
+            tracker.restoreIfNeeded()
+        }
         logger.debug("popup closed (\(String(describing: reason), privacy: .public))")
         onVisibilityChange?(false)
     }

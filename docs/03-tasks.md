@@ -800,7 +800,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - [ ] Manual (Manual plan): ⇧⌘C over a full-screen app opens the popup (F-08 AC1). **Deferred:** a real global hotkey can't be pressed by automation (and UI-test mode keeps the hotkeys unregistered so tests never take ⇧⌘C from the user). Guided check: `ManualUITests.testHotkeyOverFullScreenAppOpensPopup` (Manual plan, `CLIPANY_MANUAL=1`); T-089 lists it. The hotkey → popup path itself is covered by `PopupCoordinatorTests.testHotkeyTogglesPopup`.
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-039 · Accessibility prompt rule: explainer sheet, "Grant access…", auto-paste enable flow, revocation
+### - [x] T-039 · Accessibility prompt rule: explainer sheet, "Grant access…", auto-paste enable flow, revocation
 - **Module:** App + Permissions + Settings (UI) · **Covers:** NFR-12, F-22 (AC2), F-24 (AC3, AC4), EC-29 · **Depends on:** T-038 · **Size:** M
 - **Files:** `App/Sources/AccessibilityExplainerWindow.swift`, `Kit/S/ClipSettingsUI/GeneralSettingsModel.swift` (auto-paste on → explanation + `requestSystemPrompt(.userEnabledAutoPaste)`), `App/Sources/PopupCoordinator.swift` (outcome → sheet), `Tests/ClipAnyAppTests/AccessibilityPromptPolicyTests.swift`, `Tests/ClipAnyUITests/AccessibilityExplainerUITests.swift`, `Tests/TestPlans/Manual.xctestplan` (TCC scenario)
 - **Outline:**
@@ -809,7 +809,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - A DEBUG launch arg `-ClipAnyFakeAccessibility untrusted|trusted` injects `SpyAccessibilityPermission` for UI tests.
   - The policy tests drive the real composition root with the spy.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `AccessibilityPromptPolicyTests.testFreshInstallLaunchCopySelectDeleteNeverPrompts` (F-24 AC4, NFR-12)
     - `AccessibilityPromptPolicyTests.testOptionReturnUntrustedShowsSheetAndCopiesWithoutPrompt` (F-22 AC2)
     - `AccessibilityPromptPolicyTests.testOptionDigitAndPlainPasteUntrustedShowSameSheet` (F-22 AC2)
@@ -818,8 +818,8 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `AccessibilityPromptPolicyTests.testRevokedWithAutoPasteShowsSheetOnReturn` (EC-29)
     - `AccessibilityPromptPolicyTests.testExplainerUpdatesWhenTrustGranted`
     - `AccessibilityExplainerUITests.testPasteWithoutPermissionShowsSheet`
-  - [ ] Manual (Manual plan): `tccutil reset Accessibility com.clipany.app`, then launch, copy, ↩, ⌥↩ → no TCC prompt. Clicking "Grant access…" → TCC prompt appears.
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [ ] Manual (Manual plan): `tccutil reset Accessibility com.clipany.app`, then launch, copy, ↩, ⌥↩ → no TCC prompt. Clicking "Grant access…" → TCC prompt appears. **Deferred:** a real TCC prompt must not be triggered by automated runs on this host (Coordinator rule). Guided check: `ManualUITests.testFreshInstallNoTCCPromptUntilGrantAccess` (Manual plan, `CLIPANY_MANUAL=1`; Debug build in UI-test mode with the real Accessibility check); T-089 lists it. The same flow with the counting spy is automated by `AccessibilityPromptPolicyTests` and `AccessibilityExplainerUITests`.
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-040 · Clear history flows (unpinned and all; confirmation)
 - **Module:** App + PopupUI · **Covers:** F-43, F-30 (AC1) · **Depends on:** T-038 · **Size:** M

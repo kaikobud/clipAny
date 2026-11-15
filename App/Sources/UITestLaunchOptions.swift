@@ -12,11 +12,14 @@
     /// - `CLIPANY_PASTEBOARD_NAME` (environment): monitor and write this named
     ///   pasteboard instead of the general one, so UI tests never touch the user's clipboard.
     /// - `CLIPANY_DATA_DIR` (environment): the data directory (`AppPaths`).
+    /// - `-ClipAnyFakeAccessibility untrusted|trusted`: see `DebugLaunchConfiguration`
+    ///   (works with or without UI-test mode).
     struct UITestLaunchOptions: Equatable, Sendable {
         static let modeFlag = "-ClipAnyUITestMode"
         static let seedFlag = "-ClipAnyUITestSeed"
         static let openPopupFlag = "-ClipAnyUITestOpenPopup"
         static let openSettingsFlag = "-ClipAnyUITestOpenSettings"
+        static let fakeAccessibilityFlag = "-ClipAnyFakeAccessibility"
         static let pasteboardEnvironmentKey = "CLIPANY_PASTEBOARD_NAME"
         /// The settings suite UI tests use instead of the app's preferences domain.
         static var settingsSuiteName: String {
@@ -28,6 +31,12 @@
         let opensPopup: Bool
         let opensSettings: Bool
         let pasteboardName: String?
+        /// `-ClipAnyFakeAccessibility`: `nil` when absent or not `untrusted`/`trusted`.
+        let fakeAccessibility: FakeAccessibility?
+
+        enum FakeAccessibility: String, Equatable, Sendable {
+            case untrusted, trusted
+        }
 
         init(arguments: [String], environment: [String: String]) {
             func value(after flag: String) -> String? {
@@ -42,6 +51,7 @@
             opensPopup = isYes(Self.openPopupFlag)
             opensSettings = isYes(Self.openSettingsFlag)
             pasteboardName = environment[Self.pasteboardEnvironmentKey].flatMap { $0.isEmpty ? nil : $0 }
+            fakeAccessibility = value(after: Self.fakeAccessibilityFlag).flatMap { FakeAccessibility(rawValue: $0.lowercased()) }
         }
 
         /// A wiped settings suite, so UI tests start from the defaults and never

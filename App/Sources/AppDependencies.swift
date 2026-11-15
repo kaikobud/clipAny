@@ -36,6 +36,8 @@ struct AppDependencies {
     var monitorClock: any Clock<Duration>
     /// The paster's post-delay clock.
     var pasteClock: any Clock<Duration>
+    /// The explanation sheet's trust-polling clock.
+    var explainerClock: any Clock<Duration> = ContinuousClock()
     /// Activates clipAny for the Settings window.
     var activateApp: @MainActor () -> Void
     var terminate: @MainActor () -> Void
@@ -43,6 +45,8 @@ struct AppDependencies {
     var seed: [String] = []
     /// DEBUG UI tests: open the popup once the history is loaded.
     var opensPopupWhenReady = false
+    /// DEBUG fake Accessibility: the spy's prompt count, shown to UI tests.
+    var debugPromptCount: (@MainActor () -> Int)?
 
     static func production(defaults: UserDefaults, config: AppConfig) -> AppDependencies {
         AppDependencies(

@@ -44,6 +44,7 @@ final class AppEnvironment {
     let popup: PopupController
     let capture: CaptureCoordinator
     let lifecycle: LifecycleCoordinator
+    let explainer: AccessibilityExplainerWindow
     private(set) var statusItem: StatusItemController?
     private(set) var store: HistoryStore?
     private(set) var monitor: ClipboardMonitor?
@@ -100,6 +101,7 @@ final class AppEnvironment {
             statusItemFrame: { link.environment?.statusItem?.anchorFrame },
             bindings: { LocalBindings.current(registry: registry, pinKeys: $0) }
         )
+        explainer = AccessibilityExplainerWindow(dependencies, productName: productName)
         lifecycle = LifecycleCoordinator(willSleep: { link.environment?.systemWillSleep() }, didWake: { link.environment?.systemDidWake() })
 
         link.environment = self
@@ -108,6 +110,12 @@ final class AppEnvironment {
 
     private func connectPopup() {
         popupCoordinator.popup = popup
+        // A paste refused for lack of trust shows the explanation (ADR-0014 §4, F-22 AC2, EC-29).
+        let explainer = explainer
+        popupCoordinator.onNeedsAccessibility = { explainer.show() }
+        #if DEBUG
+            explainer.model.debugPromptCount = dependencies.debugPromptCount
+        #endif
         let paster = paster
         popup.onVisibilityChange = { isOpen in
             // Reopening within the paste delay abandons the paste (architecture §5).

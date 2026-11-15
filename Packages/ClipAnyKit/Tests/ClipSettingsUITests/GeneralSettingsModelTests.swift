@@ -104,4 +104,27 @@ struct GeneralSettingsModelTests {
         model.openLoginItems()
         #expect(loginItem.openSettingsCount == 1)
     }
+
+    /// F-24 AC3 (ADR-0014 (a)): turning it on untrusted explains and prompts once.
+    @Test func testEnablingAutoPasteUntrustedExplainsAndPromptsOnce() {
+        let untrusted = SpyAccessibilityPermission(trusted: false)
+        let model = GeneralSettingsModel(settings: settings.store, accessibility: untrusted, conflicts: conflicts, loginItem: loginItem)
+        model.autoPaste = true
+        #expect(settings.store.autoPaste, "the toggle stays on")
+        #expect(model.showsAutoPasteExplanation)
+        #expect(untrusted.promptRequests == [.userEnabledAutoPaste])
+        // Setting it on again doesn't prompt again; turning it off hides the explanation.
+        model.autoPaste = true
+        #expect(untrusted.promptRequests.count == 1)
+        model.autoPaste = false
+        #expect(!model.showsAutoPasteExplanation)
+        #expect(untrusted.promptRequests.count == 1)
+    }
+
+    @Test func testEnablingAutoPasteTrustedNeverPrompts() {
+        let model = model()
+        model.autoPaste = true
+        #expect(!model.showsAutoPasteExplanation)
+        #expect(accessibility.promptRequests.isEmpty)
+    }
 }

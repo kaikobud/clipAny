@@ -82,7 +82,7 @@ final class PopupCoordinator: PopupActions, StatusItemActions {
 
     /// F-33: Settings, focused; the popup closes.
     func openSettings() {
-        popup?.close(reason: .other)
+        popup?.close(reason: .openingOwnWindow)
         settingsWindow.show()
     }
 
@@ -91,7 +91,7 @@ final class PopupCoordinator: PopupActions, StatusItemActions {
     }
 
     func showAbout() {
-        popup?.close(reason: .other)
+        popup?.close(reason: .openingOwnWindow)
         NSApp.activate()
         NSApp.orderFrontStandardAboutPanel(nil)
     }

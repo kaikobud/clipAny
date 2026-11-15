@@ -76,23 +76,21 @@ final class NoFrontWindow: FrontWindowProviding {
     }
 }
 
-/// No other app: nothing is activated on close.
+/// A scriptable frontmost app; records re-activations.
 @MainActor
 final class FakeAppActivation: AppActivating {
-    var frontmostProcessID: pid_t? {
-        nil
-    }
+    /// The app that was frontmost before the popup (none by default).
+    var frontmostProcessID: pid_t?
+    var isOwnAppActive = false
+    private(set) var activated: [pid_t] = []
 
     var ownProcessID: pid_t {
         ProcessInfo.processInfo.processIdentifier
     }
 
-    var isOwnAppActive: Bool {
-        false
-    }
-
-    func activate(processID _: pid_t) -> Bool {
-        false
+    func activate(processID: pid_t) -> Bool {
+        activated.append(processID)
+        return true
     }
 }
 
@@ -108,7 +106,9 @@ final class EnvironmentHarness {
     let keyCodes = FakeKeyCodeResolver()
     let loginItem = FakeLoginItemController()
     let monitorClock = ManualClock()
+    let explainerClock = ManualClock()
     let screens = FakeScreens()
+    let apps = FakeAppActivation()
     let suiteName = "test-\(UUID().uuidString)"
     private(set) var activations = 0
     private(set) var terminations = 0
@@ -134,10 +134,11 @@ final class EnvironmentHarness {
             statusBar: NSStatusBar(),
             screens: screens,
             frontWindows: NoFrontWindow(),
-            appActivation: FakeAppActivation(),
+            appActivation: apps,
             frontmost: FrontmostAppTracker(notificationCenter: NotificationCenter(), initial: nil),
             monitorClock: monitorClock,
             pasteClock: ContinuousClock(),
+            explainerClock: explainerClock,
             activateApp: { link.harness?.activations += 1 },
             terminate: { link.harness?.terminations += 1 }
         )
@@ -214,6 +215,7 @@ final class EnvironmentHarness {
     }
 
     func tearDown() async {
+        environment.explainer.close()
         environment.popup.close(reason: .other)
         environment.settingsWindow.close()
         environment.statusItem?.remove()

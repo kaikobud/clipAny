@@ -134,4 +134,24 @@ struct PopupCoordinatorTests {
         #expect(harness.pasteboard.writes.isEmpty)
         await harness.tearDown()
     }
+
+    /// Opening Settings from the popup must not hand activation back to the previous
+    /// app (it would take focus from Settings, F-33); Esc does restore it (F-34 AC1).
+    @Test func testOpeningSettingsDoesNotReactivatePreviousApp() async {
+        let harness = EnvironmentHarness()
+        harness.apps.frontmostProcessID = 4242
+        harness.apps.isOwnAppActive = true // e.g. after the user clicked into clipAny
+        await harness.start()
+        await harness.copy("x")
+
+        await harness.openPopup()
+        #expect(harness.pressKey(UInt16(kVK_ANSI_Comma), ",", modifiers: .command))
+        #expect(harness.environment.settingsWindow.isVisible)
+        #expect(harness.apps.activated.isEmpty)
+
+        await harness.openPopup()
+        #expect(harness.pressKey(UInt16(kVK_Escape), "\u{1B}"))
+        #expect(harness.apps.activated == [4242])
+        await harness.tearDown()
+    }
 }
