@@ -1,0 +1,68 @@
+import AppKit
+import SwiftUI
+
+/// One history row (F-04 AC1, F-20 AC4, F-26 AC1). Semantic system colours only, so it
+/// works in light and dark mode and with Increase Contrast (NFR-14).
+struct HistoryRowView: View {
+    let row: RowModel
+    let isSelected: Bool
+    let imageHeight: Int
+    let thumbnail: NSImage?
+
+    var body: some View {
+        HStack(spacing: 8) {
+            content
+            Spacer(minLength: 4)
+            if row.showsPinIndicator {
+                Image(systemName: "pin.fill")
+                    .font(.caption)
+                    .opacity(0.8)
+            }
+            if let pinKeyHint = row.pinKeyHint {
+                hint(pinKeyHint)
+            }
+            if let shortcutHint = row.shortcutHint {
+                hint(shortcutHint)
+            }
+        }
+        .padding(.horizontal, 8)
+        .frame(minHeight: rowHeight)
+        .foregroundStyle(isSelected ? Color(nsColor: .alternateSelectedControlTextColor) : Color(nsColor: .labelColor))
+        .background {
+            if isSelected {
+                RoundedRectangle(cornerRadius: 5).fill(Color(nsColor: .selectedContentBackgroundColor))
+            }
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(row.accessibilityLabel)
+        .accessibilityHint(row.accessibilityHint ?? "")
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityIdentifier("historyRow")
+    }
+
+    private var rowHeight: CGFloat {
+        row.thumbnailPNG == nil ? PopupLayout.rowHeight : PopupLayout.imageRowHeight(imageHeight: imageHeight)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if let thumbnail, let size = row.thumbnailSize(imageHeight: imageHeight) {
+            Image(nsImage: thumbnail)
+                .resizable()
+                .interpolation(.medium)
+                .frame(width: size.width, height: size.height)
+                .padding(.vertical, 3)
+        } else {
+            Text(row.title)
+                .lineLimit(1)
+                .truncationMode(.tail)
+        }
+    }
+
+    private func hint(_ text: String) -> some View {
+        Text(text)
+            .font(.caption.monospaced())
+            .opacity(0.7)
+    }
+}

@@ -1,6 +1,342 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "About %@" : {
+      "comment" : "Popup footer button. The argument is the app name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About %@"
+          }
+        }
+      }
+    },
+    "Already used by %@. Choose another shortcut or change it in System Settings › Keyboard › Keyboard Shortcuts." : {
+      "comment" : "Shortcut registration failed. The argument is “another app”.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already used by %@. Choose another shortcut or change it in System Settings › Keyboard › Keyboard Shortcuts."
+          }
+        }
+      }
+    },
+    "Also used by macOS: %@." : {
+      "comment" : "Shortcut conflict. The argument is a macOS shortcut name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Also used by macOS: %@."
+          }
+        }
+      }
+    },
+    "Also used by the “%@” command." : {
+      "comment" : "Shortcut conflict with a menu command of this app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Also used by the “%@” command."
+          }
+        }
+      }
+    },
+    "Clear" : {
+      "comment" : "Popup footer button: clears the unpinned history.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        }
+      }
+    },
+    "Clear unpinned history (⌥⌘⌫)" : {
+      "comment" : "Tooltip of the popup's Clear button.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear unpinned history (⌥⌘⌫)"
+          }
+        }
+      }
+    },
+    "Clipboard History" : {
+      "comment" : "Title of the popup window (read by VoiceOver).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clipboard History"
+          }
+        }
+      }
+    },
+    "Colour" : {
+      "comment" : "VoiceOver: the kind of a history item.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colour"
+          }
+        }
+      }
+    },
+    "Command-%lld selects this item." : {
+      "comment" : "VoiceOver hint. The argument is a digit 1-9.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Command-%lld selects this item."
+          }
+        }
+      }
+    },
+    "Dock: Turn Dock hiding on/off" : {
+      "comment" : "macOS shortcut name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock: Turn Dock hiding on/off"
+          }
+        }
+      }
+    },
+    "File" : {
+      "comment" : "VoiceOver: the kind of a history item.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File"
+          }
+        }
+      }
+    },
+    "Image" : {
+      "comment" : "VoiceOver: the kind of a history item.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image"
+          }
+        }
+      }
+    },
+    "Input Sources: Select next source in Input menu" : {
+      "comment" : "macOS shortcut name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Input Sources: Select next source in Input menu"
+          }
+        }
+      }
+    },
+    "Input Sources: Select the previous input source" : {
+      "comment" : "macOS shortcut name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Input Sources: Select the previous input source"
+          }
+        }
+      }
+    },
+    "Keyboard: Move focus to active or next window" : {
+      "comment" : "macOS shortcut name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keyboard: Move focus to active or next window"
+          }
+        }
+      }
+    },
+    "Keyboard: Move focus to next window" : {
+      "comment" : "macOS shortcut name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keyboard: Move focus to next window"
+          }
+        }
+      }
+    },
+    "Keyboard: Move focus to status menus" : {
+      "comment" : "macOS shortcut name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keyboard: Move focus to status menus"
+          }
+        }
+      }
+    },
+    "Keyboard: Move focus to the Dock" : {
+      "comment" : "macOS shortcut name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keyboard: Move focus to the Dock"
+          }
+        }
+      }
+    },
+    "Keyboard: Move focus to the menu bar" : {
+      "comment" : "macOS shortcut name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keyboard: Move focus to the menu bar"
+          }
+        }
+      }
+    },
+    "Mission Control" : {
+      "comment" : "macOS shortcut name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mission Control"
+          }
+        }
+      }
+    },
+    "Mission Control: Application windows" : {
+      "comment" : "macOS shortcut name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mission Control: Application windows"
+          }
+        }
+      }
+    },
+    "Mission Control: Move left a space" : {
+      "comment" : "macOS shortcut name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mission Control: Move left a space"
+          }
+        }
+      }
+    },
+    "Mission Control: Move right a space" : {
+      "comment" : "macOS shortcut name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mission Control: Move right a space"
+          }
+        }
+      }
+    },
+    "Mission Control: Show Desktop" : {
+      "comment" : "macOS shortcut name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mission Control: Show Desktop"
+          }
+        }
+      }
+    },
+    "No history yet. Copy something to see it here." : {
+      "comment" : "Popup: the history is empty.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No history yet. Copy something to see it here."
+          }
+        }
+      }
+    },
+    "No results" : {
+      "comment" : "Popup: the search matches no item.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No results"
+          }
+        }
+      }
+    },
+    "Open Settings (⌘,)" : {
+      "comment" : "Tooltip of the popup's Settings button.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Settings (⌘,)"
+          }
+        }
+      }
+    },
+    "Pinned" : {
+      "comment" : "VoiceOver: the item is pinned.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinned"
+          }
+        }
+      }
+    },
     "Quit %@" : {
       "comment" : "Menu bar menu item that quits the app. The argument is the app name.",
       "extractionState" : "manual",
@@ -9,6 +345,186 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quit %@"
+          }
+        }
+      }
+    },
+    "Rich text" : {
+      "comment" : "VoiceOver: the kind of a history item.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rich text"
+          }
+        }
+      }
+    },
+    "Screenshots: Copy picture of screen to the clipboard" : {
+      "comment" : "macOS shortcut name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screenshots: Copy picture of screen to the clipboard"
+          }
+        }
+      }
+    },
+    "Screenshots: Copy picture of selected area to the clipboard" : {
+      "comment" : "macOS shortcut name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screenshots: Copy picture of selected area to the clipboard"
+          }
+        }
+      }
+    },
+    "Screenshots: Save picture of screen as a file" : {
+      "comment" : "macOS shortcut name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screenshots: Save picture of screen as a file"
+          }
+        }
+      }
+    },
+    "Screenshots: Save picture of selected area as a file" : {
+      "comment" : "macOS shortcut name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screenshots: Save picture of selected area as a file"
+          }
+        }
+      }
+    },
+    "Screenshots: Screenshot and recording options" : {
+      "comment" : "macOS shortcut name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screenshots: Screenshot and recording options"
+          }
+        }
+      }
+    },
+    "Search clipboard history" : {
+      "comment" : "VoiceOver label of the popup's search field.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search clipboard history"
+          }
+        }
+      }
+    },
+    "Settings…" : {
+      "comment" : "Popup footer button: opens Settings.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings…"
+          }
+        }
+      }
+    },
+    "Spotlight: Show Finder search window" : {
+      "comment" : "macOS shortcut name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotlight: Show Finder search window"
+          }
+        }
+      }
+    },
+    "Spotlight: Show Spotlight search" : {
+      "comment" : "macOS shortcut name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotlight: Show Spotlight search"
+          }
+        }
+      }
+    },
+    "Text" : {
+      "comment" : "VoiceOver: the kind of a history item.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text"
+          }
+        }
+      }
+    },
+    "This shortcut types “%@”, so it may be typed into password fields. Adding ⌘ or ⌃ avoids that." : {
+      "comment" : "Warning for an Option-only shortcut. The argument is the character it types.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This shortcut types “%@”, so it may be typed into password fields. Adding ⌘ or ⌃ avoids that."
+          }
+        }
+      }
+    },
+    "Type to search" : {
+      "comment" : "Placeholder of the popup's search field.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type to search"
+          }
+        }
+      }
+    },
+    "a macOS system shortcut" : {
+      "comment" : "Shortcut conflict: a system shortcut whose name is unknown.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a macOS system shortcut"
+          }
+        }
+      }
+    },
+    "another app" : {
+      "comment" : "Shortcut conflict: the owner of a taken hotkey is unknown.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "another app"
           }
         }
       }

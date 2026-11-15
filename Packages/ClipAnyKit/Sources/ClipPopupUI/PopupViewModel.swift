@@ -167,6 +167,24 @@ public final class PopupViewModel {
         }
     }
 
+    /// The footer's and menus' commands (F-33, F-53).
+    public func openSettings() {
+        actions?.openSettings()
+    }
+
+    public func showAbout() {
+        actions?.showAbout()
+    }
+
+    public func quit() {
+        actions?.quit()
+    }
+
+    /// The keys of the current pins, for `LocalBindings` (F-28).
+    public var pinKeys: Set<PinKey> {
+        Set(summaries.filter(\.isPinned).compactMap(\.pinKey))
+    }
+
     /// Selects a row directly (a click).
     public func select(_ id: ItemID) {
         if rows.contains(where: { $0.id == id }) {

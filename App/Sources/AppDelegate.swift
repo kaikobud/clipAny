@@ -15,10 +15,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// `StatusItemController` in T-034.
     private(set) var statusItem: NSStatusItem?
 
+    #if DEBUG
+        /// The popup UI tests' stand-in composition (until T-038).
+        private var uiTestHarness: UITestHarness?
+    #endif
+
     func applicationDidFinishLaunching(_: Notification) {
         let environment = AppEnvironment(bundle: .main)
         self.environment = environment
         statusItem = Self.makeTemporaryStatusItem(productName: environment.productName)
+        #if DEBUG
+            let options = UITestLaunchOptions.current
+            if options.isEnabled {
+                let harness = UITestHarness(options: options)
+                uiTestHarness = harness
+                harness.start(productName: environment.productName)
+            }
+        #endif
     }
 
     static func makeTemporaryStatusItem(productName: String) -> NSStatusItem {

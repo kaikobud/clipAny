@@ -1,0 +1,58 @@
+import CoreGraphics
+
+/// The popup list's structure and sizes, independent of SwiftUI (F-27, F-49, F-50).
+public enum PopupLayout {
+    /// The height of a text row.
+    public static let rowHeight: CGFloat = 26
+    public static let headerHeight: CGFloat = 30
+    public static let searchFieldHeight: CGFloat = 38
+    public static let footerHeight: CGFloat = 34
+    /// The default width of a popup the user never resized (F-49).
+    public static let defaultWidth: CGFloat = 450
+    public static let minimumWidth: CGFloat = 300
+
+    /// The rows in order, with a separator above the first row of the second group
+    /// (pins on top: below the pins; pins at the bottom: above them), F-27.
+    public static func entries(for rows: [RowModel]) -> [PopupListEntry] {
+        var entries: [PopupListEntry] = []
+        entries.reserveCapacity(rows.count + 1)
+        for row in rows {
+            if row.startsGroup {
+                entries.append(PopupListEntry(kind: .separator, row: nil, id: "separator"))
+            }
+            entries.append(PopupListEntry(kind: .row, row: row, id: "row-\(row.id.rawValue)"))
+        }
+        return entries
+    }
+
+    /// Header, search field and footer together.
+    public static func chromeHeight(showHeader: Bool, showSearchField: Bool, showFooter: Bool) -> CGFloat {
+        (showHeader ? headerHeight : 0) + (showSearchField ? searchFieldHeight : 0) + (showFooter ? footerHeight : 0)
+    }
+
+    /// The smallest popup height: room for three rows (F-49 AC2).
+    public static func minimumHeight(showHeader: Bool, showSearchField: Bool, showFooter: Bool) -> CGFloat {
+        height(forVisibleRows: 3, showHeader: showHeader, showSearchField: showSearchField, showFooter: showFooter)
+    }
+
+    /// The popup height that shows exactly `rows` text rows (F-50 AC3).
+    public static func height(forVisibleRows rows: Int, showHeader: Bool, showSearchField: Bool, showFooter: Bool) -> CGFloat {
+        chromeHeight(showHeader: showHeader, showSearchField: showSearchField, showFooter: showFooter) + CGFloat(rows) * rowHeight
+    }
+
+    /// The row height for an image row: the thumbnail plus padding, never below a text row.
+    public static func imageRowHeight(imageHeight: Int) -> CGFloat {
+        max(rowHeight, CGFloat(imageHeight) + 6)
+    }
+}
+
+/// One entry of the popup list: a row, or the separator between the two groups.
+public struct PopupListEntry: Identifiable, Equatable, Sendable {
+    public enum Kind: Equatable, Sendable {
+        case row, separator
+    }
+
+    public let kind: Kind
+    public let row: RowModel?
+    public let id: String
+}

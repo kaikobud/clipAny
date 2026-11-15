@@ -1,0 +1,61 @@
+import AppKit
+import ClipShared
+import SwiftUI
+
+/// The lazily rendered list (NFR-01): only visible rows build views. The selection is
+/// kept visible as it moves (F-19, F-50 AC3).
+struct HistoryListView: View {
+    @Bindable var viewModel: PopupViewModel
+    let imageHeight: Int
+    let thumbnails: ThumbnailCache
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.vertical) {
+                LazyVStack(spacing: 0) {
+                    ForEach(PopupLayout.entries(for: viewModel.rows)) { entry in
+                        if let row = entry.row {
+                            HistoryRowView(
+                                row: row,
+                                isSelected: row.id == viewModel.selection,
+                                imageHeight: imageHeight,
+                                thumbnail: thumbnails.image(for: row)
+                            )
+                            .id(row.id)
+                            .onTapGesture { activate(row.id) }
+                        } else {
+                            Divider()
+                                .padding(.vertical, 4)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                }
+                .padding(.horizontal, 6)
+                .padding(.vertical, 4)
+            }
+            .onChange(of: viewModel.selection) { _, selection in
+                if let selection {
+                    proxy.scrollTo(selection)
+                }
+            }
+            .onGeometryChange(for: CGFloat.self) { geometry in
+                geometry.size.height
+            } action: { height in
+                viewModel.visibleRowCount = max(1, Int(height / PopupLayout.rowHeight))
+            }
+        }
+        .accessibilityIdentifier("historyList")
+    }
+
+    /// A click selects the row and copies it; ⌥ pastes, ⌥⇧ pastes as plain text (F-21–F-23).
+    private func activate(_ id: ItemID) {
+        let flags = NSEvent.modifierFlags
+        let gesture: SelectGesture = if flags.contains(.option) {
+            flags.contains(.shift) ? .plain : .alternate
+        } else {
+            .primary
+        }
+        viewModel.select(id)
+        Task { await viewModel.handle(.select(gesture)) }
+    }
+}

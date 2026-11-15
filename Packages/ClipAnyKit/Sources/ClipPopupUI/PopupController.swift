@@ -1,0 +1,197 @@
+import AppKit
+import ClipHotkeys
+import ClipSettings
+import ClipShared
+import os
+import SwiftUI
+
+/// What opened the popup (architecture §3.9).
+public enum PopupOpenSource: Sendable, Equatable {
+    /// The global hotkey: placed per the "Popup at" setting (F-11).
+    case hotkey
+    /// A status item click: anchored below the icon (F-13).
+    case statusItem(anchor: CGRect?)
+}
+
+/// Why the popup closed.
+public enum PopupCloseReason: Sendable, Equatable {
+    /// Esc (F-34), the hotkey again (F-08 AC2), an action that copies or pastes,
+    /// key focus moving to another app (ADR-0006), or anything else.
+    case escape, hotkey, action, resignedKey, other
+}
+
+/// Owns the popup panel and its SwiftUI content (ADR-0006, architecture §3.9, §8).
+///
+/// The panel is created once and reused. Opening records the previous app,
+/// computes the frame with `PopupPlacement`, resets the view model, shows the panel
+/// without activating clipAny and focuses the search field. Key-downs go through
+/// `LocalShortcutMatcher` to the view model; unmatched keys reach the search field.
+@MainActor
+public final class PopupController {
+    public let panel: PopupPanel
+    public let viewModel: PopupViewModel
+    public let searchField = SearchFieldController()
+    /// Called after the panel opened or closed.
+    public var onVisibilityChange: ((Bool) -> Void)?
+
+    private let settings: SettingsStore
+    private let screens: any ScreenProviding
+    private let windows: any FrontWindowProviding
+    private let tracker: PreviousAppTracker
+    private let statusItemFrame: @MainActor () -> CGRect?
+    private let bindings: @MainActor (Set<PinKey>) -> LocalBindings
+    private let thumbnails = ThumbnailCache()
+    private let logger = Log.logger(.popup)
+    private var resizeObserver: (any NSObjectProtocol)?
+
+    /// - Parameters:
+    ///   - statusItemFrame: the status item's screen frame, `nil` when hidden (EC-15).
+    ///   - bindings: the in-popup shortcuts for the current pin keys (F-25, F-26, F-28).
+    public init(
+        viewModel: PopupViewModel,
+        settings: SettingsStore,
+        screens: any ScreenProviding,
+        windows: any FrontWindowProviding,
+        tracker: PreviousAppTracker,
+        productName: String,
+        statusItemFrame: @escaping @MainActor () -> CGRect? = { nil },
+        bindings: @escaping @MainActor (Set<PinKey>) -> LocalBindings = { keys in
+            var bindings = LocalBindings.defaults
+            bindings.pinKeys = keys
+            return bindings
+        },
+        panel: PopupPanel = PopupPanel()
+    ) {
+        self.viewModel = viewModel
+        self.settings = settings
+        self.screens = screens
+        self.windows = windows
+        self.tracker = tracker
+        self.statusItemFrame = statusItemFrame
+        self.bindings = bindings
+        self.panel = panel
+        panel.contentView = NSHostingView(rootView: PopupRootView(
+            viewModel: viewModel,
+            settings: settings,
+            searchField: searchField,
+            thumbnails: thumbnails,
+            productName: productName
+        ))
+        panel.keyDownHandler = { [weak self] event in
+            self?.handleKeyDown(event) ?? false
+        }
+        panel.resignKeyHandler = { [weak self] in
+            self?.close(reason: .resignedKey)
+        }
+        resizeObserver = NotificationCenter.default.addObserver(
+            forName: NSWindow.didEndLiveResizeNotification,
+            object: panel,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.panelDidEndResize() }
+        }
+    }
+
+    public var isOpen: Bool {
+        panel.isVisible
+    }
+
+    public func toggle(from source: PopupOpenSource) {
+        if isOpen {
+            close(reason: .hotkey)
+        } else {
+            open(from: source)
+        }
+    }
+
+    public func open(from source: PopupOpenSource) {
+        tracker.recordFrontmost()
+        let frame = PopupPlacement.frame(position: position(for: source), size: popupSize(), context: placementContext(for: source))
+        viewModel.willOpen()
+        panel.minSize = NSSize(width: PopupLayout.minimumWidth, height: minimumHeight)
+        panel.setFrame(frame, display: true)
+        panel.orderFrontRegardless()
+        panel.makeKey()
+        searchField.focus()
+        logger.debug("popup opened")
+        onVisibilityChange?(true)
+    }
+
+    public func close(reason: PopupCloseReason) {
+        guard isOpen else { return }
+        settings.lastPopupOrigin = panel.frame.origin
+        panel.orderOut(nil)
+        viewModel.didClose()
+        thumbnails.purge()
+        tracker.restoreIfNeeded()
+        logger.debug("popup closed (\(String(describing: reason), privacy: .public))")
+        onVisibilityChange?(false)
+    }
+
+    // MARK: Keys
+
+    /// `true` when the key was a popup command; otherwise the search field gets it.
+    func handleKeyDown(_ event: NSEvent) -> Bool {
+        guard let press = KeyPress(event: event) else { return false }
+        let matcher = LocalShortcutMatcher(bindings: bindings(viewModel.pinKeys))
+        let context = MatchContext(hasMarkedText: searchField.hasMarkedText, isPreviewOpen: viewModel.isPreviewOpen)
+        guard let command = matcher.command(for: press, context: context) else {
+            searchField.focus()
+            return false
+        }
+        Task { await viewModel.handle(command) }
+        return true
+    }
+
+    // MARK: Geometry
+
+    private func position(for source: PopupOpenSource) -> PopupPositionSetting {
+        if case .statusItem = source {
+            return .menuBarIcon
+        }
+        return settings.popupPosition
+    }
+
+    private func placementContext(for source: PopupOpenSource) -> PlacementContext {
+        let anchor: CGRect? = if case let .statusItem(anchor) = source {
+            anchor ?? statusItemFrame()
+        } else {
+            statusItemFrame()
+        }
+        return PlacementContext(
+            mouse: screens.mouseLocation(),
+            screens: screens.snapshot(),
+            statusItemFrame: anchor,
+            frontWindowFrame: tracker.previousProcessID.flatMap { windows.frontWindowFrame(processID: $0) },
+            lastOrigin: settings.lastPopupOrigin,
+            screenChoice: settings.popupScreen
+        )
+    }
+
+    /// The saved size (F-49), or N rows tall with "Maximum visible rows" (F-50 AC3).
+    func popupSize() -> CGSize {
+        let saved = settings.popupFrame?.size ?? SettingsDefaults.popupSize
+        guard settings.maxVisibleRows > 0 else {
+            return CGSize(width: saved.width, height: max(saved.height, minimumHeight))
+        }
+        let height = PopupLayout.height(
+            forVisibleRows: settings.maxVisibleRows,
+            showHeader: settings.showHeader,
+            showSearchField: settings.searchFieldVisibility == .always,
+            showFooter: settings.showFooter
+        )
+        return CGSize(width: saved.width, height: height)
+    }
+
+    private var minimumHeight: CGFloat {
+        PopupLayout.minimumHeight(
+            showHeader: settings.showHeader,
+            showSearchField: settings.searchFieldVisibility == .always,
+            showFooter: settings.showFooter
+        )
+    }
+
+    private func panelDidEndResize() {
+        settings.popupFrame = panel.frame
+    }
+}

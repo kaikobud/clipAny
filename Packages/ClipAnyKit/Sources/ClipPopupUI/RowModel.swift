@@ -1,5 +1,7 @@
 import ClipSearch
 import ClipShared
+import CoreGraphics
+import Foundation
 
 /// One row of the popup list (architecture §3.9). Built from a `ClipSummary`; no
 /// representation bytes (NFR-04).
@@ -39,6 +41,71 @@ public struct RowModel: Sendable, Equatable, Identifiable {
     /// The ⌘-number hint for rows 1–9 (F-20 AC4).
     public var quickSelectNumber: Int? {
         position <= 9 ? position : nil
+    }
+
+    // MARK: Display (T-033)
+
+    /// "⌘1"…"⌘9" for the first nine rows (F-20 AC4), else `nil`.
+    public var shortcutHint: String? {
+        quickSelectNumber.map { "⌘\($0)" }
+    }
+
+    /// Pinned rows show a pin glyph (F-26 AC1).
+    public var showsPinIndicator: Bool {
+        isPinned
+    }
+
+    /// "⌘K" for a pin with key K (F-28); `nil` for unpinned rows and pins without a key.
+    public var pinKeyHint: String? {
+        guard isPinned, let pinKey else { return nil }
+        return "⌘" + pinKey.rawValue.uppercased()
+    }
+
+    /// The PNG thumbnail an image row shows instead of its title (F-04 AC1).
+    public var thumbnailPNG: Data? {
+        summary.kind == .image ? summary.thumbnailPNG : nil
+    }
+
+    /// The thumbnail's display size: the image scaled down (never up) so that it is
+    /// at most `imageHeight` points tall, aspect ratio kept (F-04 AC1, F-51).
+    /// `nil` for rows without a thumbnail.
+    public func thumbnailSize(imageHeight: Int) -> CGSize? {
+        guard thumbnailPNG != nil else { return nil }
+        let maxHeight = CGFloat(max(imageHeight, 1))
+        guard let pixels = summary.pixelSize, pixels.width > 0, pixels.height > 0 else {
+            return CGSize(width: maxHeight, height: maxHeight)
+        }
+        let width = CGFloat(pixels.width)
+        let height = CGFloat(pixels.height)
+        let scale = min(1, maxHeight / height)
+        return CGSize(width: (width * scale).rounded(), height: (height * scale).rounded())
+    }
+
+    /// The item's kind, spoken by VoiceOver (F-57).
+    public var kindDescription: String {
+        switch summary.kind {
+        case .text: String(localized: "Text", comment: "VoiceOver: the kind of a history item.")
+        case .richText: String(localized: "Rich text", comment: "VoiceOver: the kind of a history item.")
+        case .image: String(localized: "Image", comment: "VoiceOver: the kind of a history item.")
+        case .file: String(localized: "File", comment: "VoiceOver: the kind of a history item.")
+        case .color: String(localized: "Colour", comment: "VoiceOver: the kind of a history item.")
+        }
+    }
+
+    /// VoiceOver: the title, the kind and whether the item is pinned (F-57).
+    public var accessibilityLabel: String {
+        var parts = [title, kindDescription]
+        if isPinned {
+            parts.append(String(localized: "Pinned", comment: "VoiceOver: the item is pinned."))
+        }
+        return parts.joined(separator: ", ")
+    }
+
+    /// VoiceOver: the quick-select shortcut of rows 1–9.
+    public var accessibilityHint: String? {
+        quickSelectNumber.map { number in
+            String(localized: "Command-\(number) selects this item.", comment: "VoiceOver hint. The argument is a digit 1-9.")
+        }
     }
 
     /// The list rows: pins and unpinned items as two groups in `placement` order

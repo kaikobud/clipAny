@@ -685,7 +685,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `PopupViewModelTests.testNoResultsState`
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-033 · Popup SwiftUI views: list, rows, search field, header and footer
+### - [x] T-033 · Popup SwiftUI views: list, rows, search field, header and footer
 - **Module:** PopupUI · **Covers:** F-14, F-19, F-20 (AC4), F-26 (AC1 indicator), F-27 (AC1 default Top), F-04 (AC1 row), NFR-01 (lazy rendering) · **Depends on:** T-032, T-030 · **Size:** L
 - **Files:** `Kit/S/ClipPopupUI/Views/{PopupRootView,HistoryListView,HistoryRowView,SearchFieldView,HeaderView,FooterView}.swift`, `Kit/T/ClipPopupUITests/{RowModelTests,PopupLayoutTests}.swift`, `Tests/ClipAnyUITests/PopupUITests.swift`
 - **Outline:**
@@ -695,14 +695,14 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - Footer: Clear, Settings, About, Quit.
   - Every string is in `Localizable.xcstrings`.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `RowModelTests.testShortcutHintOnlyForFirstNine` (F-20 AC4)
     - `RowModelTests.testPinnedRowHasIndicatorAndKey` (F-26 AC1)
     - `RowModelTests.testImageRowUsesThumbnail` (F-04 AC1)
     - `PopupLayoutTests.testPinsTopThenSeparator` (F-27 AC1)
     - `PopupUITests.testTypeToSearchFiltersList` (F-14 AC1)
     - `PopupUITests.testArrowNavigationAndReturnCopies` (F-19 AC1, F-21 AC1)
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-034 · MenuBar status item: click opens the popup, ⌥-click pauses
 - **Module:** MenuBar · **Covers:** F-13, F-41 (AC1), F-01 (AC2) · **Depends on:** T-011 · **Size:** M
