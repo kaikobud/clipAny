@@ -1,27 +1,44 @@
 import AppKit
 import ClipPopupUI
+import CoreGraphics
 import Testing
+
+/// Whether the window server can grant key status: an unlocked GUI session on the
+/// console. While the screen is locked, no app's window becomes key.
+enum InteractiveSession {
+    static var canBecomeKey: Bool {
+        guard let info = CGSessionCopyCurrentDictionary() as? [String: Any] else { return false }
+        return (info["CGSSessionScreenIsLocked"] as? Bool) != true && (info["kCGSSessionOnConsoleKey"] as? Bool) == true
+    }
+}
 
 /// ADR-0006 panel behaviour, inside the app (a real window server and NSApp).
 @MainActor
 @Suite(.serialized)
 struct PopupPanelTests {
-    private func shownPanel() -> PopupPanel {
+    private func orderedFrontPanel() -> PopupPanel {
         let panel = PopupPanel(contentRect: NSRect(x: 200, y: 200, width: 300, height: 200))
         panel.orderFrontRegardless()
-        panel.makeKey()
         return panel
     }
 
-    /// Lets the deferred resign-key decision run.
+    /// Lets deferred main-actor work (the resign-key decision) run.
     private func settle() async {
         for _ in 0 ..< 20 {
             await Task.yield()
         }
     }
 
+    /// Waits, with real sleeps so the run loop handles window-server events, until
+    /// `condition` holds or 2 s pass.
+    private func waitForWindowServer(_ condition: () -> Bool) async {
+        for _ in 0 ..< 200 where !condition() {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+    }
+
     @Test func testPanelIsNonActivatingAndCanBecomeKey() {
-        let panel = shownPanel()
+        let panel = orderedFrontPanel()
         defer { panel.orderOut(nil) }
 
         #expect(panel.styleMask.contains(.nonactivatingPanel))
@@ -31,9 +48,20 @@ struct PopupPanelTests {
         #expect(!panel.canBecomeMain)
         #expect(!panel.hidesOnDeactivate)
         #expect(!panel.becomesKeyOnlyIfNeeded)
-        #expect(panel.isKeyWindow)
         #expect(panel.isVisible)
         #expect(panel.accessibilityLabel()?.isEmpty == false)
+    }
+
+    /// The shown panel really takes key focus (needs an unlocked GUI session).
+    @Test(.enabled(if: InteractiveSession.canBecomeKey, "needs an unlocked GUI session to grant key status"))
+    func testShownPanelBecomesKey() async {
+        let panel = orderedFrontPanel()
+        defer { panel.orderOut(nil) }
+
+        panel.makeKey()
+        await waitForWindowServer { panel.isKeyWindow }
+
+        #expect(panel.isKeyWindow)
     }
 
     /// EC-15: every Space and over full-screen apps.
@@ -53,10 +81,11 @@ struct PopupPanelTests {
         #expect(panel.level > .statusBar)
     }
 
-    /// EC-16: key focus moving to the popup's own child panel (or another of
-    /// clipAny's windows) does not close it; leaving for another app does.
+    /// EC-16: the real resign-key path. Key focus moving to the popup's own child
+    /// panel or another of clipAny's windows does not request a close; leaving
+    /// clipAny does. The new key window is injected, so this runs in any session.
     @Test func testDoesNotCloseWhenOwnChildPanelBecomesKey() async {
-        let panel = shownPanel()
+        let panel = orderedFrontPanel()
         defer { panel.orderOut(nil) }
         var closeRequests = 0
         panel.resignKeyHandler = { closeRequests += 1 }
@@ -66,31 +95,64 @@ struct PopupPanelTests {
             panel.removeChildWindow(child)
             child.orderOut(nil)
         }
-
-        child.makeKey()
-        await settle()
-
-        #expect(child.isKeyWindow)
-        #expect(!panel.isKeyWindow)
-        #expect(closeRequests == 0)
-        #expect(panel.shouldCloseOnResignKey(newKeyWindow: child) == false)
-        // Another of clipAny's windows (e.g. Settings).
         let settings = NSWindow(contentRect: .zero, styleMask: .titled, backing: .buffered, defer: true)
-        #expect(panel.shouldCloseOnResignKey(newKeyWindow: settings) == false)
-        // Key focus left clipAny (another app's window is key: none of ours is).
-        #expect(panel.shouldCloseOnResignKey(newKeyWindow: nil))
-        // A window that isn't clipAny's.
+
+        panel.currentKeyWindow = { child }
+        panel.resignKey()
+        await settle()
+        #expect(closeRequests == 0)
+
+        panel.currentKeyWindow = { settings }
+        panel.resignKey()
+        await settle()
+        #expect(closeRequests == 0)
+
+        // Key focus left clipAny: no key window of ours.
+        panel.currentKeyWindow = { nil }
+        panel.resignKey()
+        await settle()
+        #expect(closeRequests == 1)
+
+        // A key window that isn't clipAny's.
         panel.isOwnWindow = { _ in false }
         #expect(panel.shouldCloseOnResignKey(newKeyWindow: settings))
+        #expect(panel.shouldCloseOnResignKey(newKeyWindow: child) == false)
         // Never once it is hidden.
         panel.orderOut(nil)
         #expect(panel.shouldCloseOnResignKey(newKeyWindow: nil) == false)
     }
 
+    /// EC-16 end to end: a real child panel takes key focus from the shown popup and
+    /// no close is requested (needs an unlocked GUI session).
+    @Test(.enabled(if: InteractiveSession.canBecomeKey, "needs an unlocked GUI session to grant key status"))
+    func testChildPanelTakingKeyFocusDoesNotRequestClose() async {
+        let panel = orderedFrontPanel()
+        defer { panel.orderOut(nil) }
+        var closeRequests = 0
+        panel.resignKeyHandler = { closeRequests += 1 }
+        let child = PopupPanel(contentRect: NSRect(x: 520, y: 200, width: 200, height: 200))
+        panel.addChildWindow(child, ordered: .above)
+        defer {
+            panel.removeChildWindow(child)
+            child.orderOut(nil)
+        }
+        panel.makeKey()
+        await waitForWindowServer { panel.isKeyWindow }
+
+        child.makeKey()
+        await waitForWindowServer { child.isKeyWindow }
+        await settle()
+
+        #expect(child.isKeyWindow)
+        #expect(!panel.isKeyWindow)
+        #expect(closeRequests == 0)
+    }
+
     /// F-34 AC1: showing and closing the popup never touches the pasteboard.
     @Test func testCloseDoesNotChangePasteboard() async {
         let before = NSPasteboard.general.changeCount
-        let panel = shownPanel()
+        let panel = orderedFrontPanel()
+        panel.makeKey()
         await settle()
 
         panel.orderOut(nil)
@@ -102,7 +164,7 @@ struct PopupPanelTests {
 
     /// Key-downs reach the injected handler first; a handled key stops there.
     @Test func testKeyDownsFunnelIntoHandler() throws {
-        let panel = shownPanel()
+        let panel = orderedFrontPanel()
         defer { panel.orderOut(nil) }
         var received: [UInt16] = []
         panel.keyDownHandler = { event in

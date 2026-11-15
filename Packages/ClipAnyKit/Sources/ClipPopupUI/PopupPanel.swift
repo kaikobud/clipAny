@@ -25,6 +25,9 @@ public final class PopupPanel: NSPanel {
     /// Whether a window counts as clipAny's own (preview, Settings, alerts). Key
     /// focus moving to one of them never closes the popup (EC-16).
     public var isOwnWindow: (NSWindow) -> Bool = { window in NSApp.windows.contains { $0 === window } }
+    /// The app's key window after a resign (injectable: the window server decides
+    /// key status asynchronously, and grants it to no window while the screen is locked).
+    public var currentKeyWindow: () -> NSWindow? = { NSApp.keyWindow }
 
     public init(contentRect: NSRect = NSRect(x: 0, y: 0, width: 450, height: 500)) {
         super.init(contentRect: contentRect, styleMask: Self.panelStyleMask, backing: .buffered, defer: true)
@@ -81,7 +84,7 @@ public final class PopupPanel: NSPanel {
         // resign (focus bouncing back) then doesn't close the popup.
         Task { @MainActor [weak self] in
             guard let self else { return }
-            if shouldCloseOnResignKey(newKeyWindow: NSApp.keyWindow) {
+            if shouldCloseOnResignKey(newKeyWindow: currentKeyWindow()) {
                 resignKeyHandler?()
             }
         }
