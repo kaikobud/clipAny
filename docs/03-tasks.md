@@ -560,7 +560,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - [x] Coverage of `ClipPaster` is ≥80%.
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-027 · Hotkeys: global popup hotkey service
+### - [x] T-027 · Hotkeys: global popup hotkey service
 - **Module:** Hotkeys · **Covers:** F-08 (AC1–AC3), F-10 (AC2 default) · **Depends on:** T-011 · **Size:** M
 - **Files:** `Kit/S/ClipHotkeys/{ShortcutNames,HotkeyService,HotkeyEvent}.swift`, `Kit/T/ClipHotkeysTests/HotkeyServiceTests.swift`
 - **Outline:**
@@ -569,13 +569,13 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - Only the global names get handlers.
   - Events are bridged to an `AsyncStream`.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `HotkeyServiceTests.testDefaultTogglePopupIsShiftCommandC` (F-08)
     - `HotkeyServiceTests.testKeyDownEmitsToggleEvent`
     - `HotkeyServiceTests.testRebindingReplacesOldShortcut` (F-08 AC3)
     - `HotkeyServiceTests.testPastePreviousUnassignedByDefault` (F-10 AC2)
     - `HotkeyServiceTests.testLocalNamesNotRegisteredGlobally`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-028 · Shortcut conflict detection
 - **Module:** Hotkeys · **Covers:** F-08 (AC4), EC-16, EC-26 · **Depends on:** T-027 · **Size:** M
