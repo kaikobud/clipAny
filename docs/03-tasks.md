@@ -577,7 +577,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `HotkeyServiceTests.testLocalNamesNotRegisteredGlobally`
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-028 · Shortcut conflict detection
+### - [x] T-028 · Shortcut conflict detection
 - **Module:** Hotkeys · **Covers:** F-08 (AC4), EC-16, EC-26 · **Depends on:** T-027 · **Size:** M
 - **Files:** `Kit/S/ClipHotkeys/{ShortcutConflictDetector,SymbolicHotkeyNames}.swift`, `Kit/T/ClipHotkeysTests/ShortcutConflictDetectorTests.swift`
 - **Outline:**
@@ -586,13 +586,13 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - Detection of registration failures.
   - The ⌥-only character warning.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `ShortcutConflictDetectorTests.testDetectsSpotlightConflictByName` (F-08 AC4)
     - `ShortcutConflictDetectorTests.testUnknownSymbolicIDUsesGenericName`
     - `ShortcutConflictDetectorTests.testRegistrationFailureReported` (EC-26)
     - `ShortcutConflictDetectorTests.testOptionOnlyCharacterWarning` (EC-16)
     - `ShortcutConflictDetectorTests.testNoConflictForUnusedShortcut`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-029 · `LocalShortcutMatcher` (popup keys) and `ActionResolver` (role swap)
 - **Module:** Hotkeys + Shared · **Covers:** F-19, F-20 (AC1, AC2), F-23 (AC3), F-24 (AC1, AC2), F-25 (AC2), F-26, F-33, F-34, F-43 (chords), EC-21, EC-23 · **Depends on:** T-027 · **Size:** M
