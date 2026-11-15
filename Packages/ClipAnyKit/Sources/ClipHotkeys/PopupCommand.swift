@@ -1,0 +1,20 @@
+import ClipShared
+
+/// What a key press in the popup asks for (ADR-0007 §2, architecture §3.8).
+public enum PopupCommand: Sendable, Equatable {
+    case moveDown, moveUp, pageDown, pageUp
+    /// ↩ / ⌥↩ / ⌥⇧↩ on the selected row.
+    case select(SelectGesture)
+    /// ⌘n / ⌥n / ⌥⇧n on row n (1…9, F-20).
+    case quickSelect(Int, SelectGesture)
+    /// ⌘ + a pin's key (F-28).
+    case pin(PinKey)
+    case deleteSelected, togglePinSelected, togglePreview
+    /// ⌥⌘⌫ / ⇧⌥⌘⌫ (F-43).
+    case clear(ClearScope)
+    case openSettings
+    /// Esc: clears a non-empty query first, then closes (I-04).
+    case escape
+    /// Search-field editing (F-17): ⌃W, ⌃H, ⌃U and ⌘⌫.
+    case deleteWordBackward, deleteCharBackward, clearQuery
+}

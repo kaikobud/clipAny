@@ -594,7 +594,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `ShortcutConflictDetectorTests.testNoConflictForUnusedShortcut`
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-029 · `LocalShortcutMatcher` (popup keys) and `ActionResolver` (role swap)
+### - [x] T-029 · `LocalShortcutMatcher` (popup keys) and `ActionResolver` (role swap)
 - **Module:** Hotkeys + Shared · **Covers:** F-19, F-20 (AC1, AC2), F-23 (AC3), F-24 (AC1, AC2), F-25 (AC2), F-26, F-33, F-34, F-43 (chords), EC-21, EC-23 · **Depends on:** T-027 · **Size:** M
 - **Files:** `Kit/S/ClipHotkeys/{LocalShortcutMatcher,KeyPress,PopupCommand,LocalBindings}.swift`, `Kit/S/ClipShared/ActionResolver.swift`, `Kit/T/ClipHotkeysTests/LocalShortcutMatcherTests.swift`, `Kit/T/ClipSharedTests/ActionResolverTests.swift`
 - **Outline:**
@@ -604,7 +604,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - Customisable delete, pin and preview come from `LocalBindings`.
   - `ActionResolver` per architecture §3.1.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `LocalShortcutMatcherTests.testArrowAndEmacsNavigation` (F-19 AC3)
     - `LocalShortcutMatcherTests.testPageUpPageDown`
     - `LocalShortcutMatcherTests.testCommandDigitsQuickSelect` (F-20 AC1)
@@ -622,7 +622,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `ActionResolverTests.testDefaultRoles`
     - `ActionResolverTests.testRoleSwapWhenAutoPasteOn` (F-24 AC1, AC2)
     - `ActionResolverTests.testAlwaysPlainMakesPastePlain` (F-23 AC3)
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-030 · `PopupPanel`: non-activating `NSPanel`
 - **Module:** PopupUI · **Covers:** F-34 (AC1), EC-15, EC-16, EC-27 · **Depends on:** T-010 · **Size:** M
