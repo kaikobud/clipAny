@@ -658,7 +658,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `PopupPlacementTests.testCGWindowBoundsConversion`
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-032 · `PopupViewModel`: list, query, selection and commands
+### - [x] T-032 · `PopupViewModel`: list, query, selection and commands
 - **Module:** PopupUI · **Covers:** F-14, F-19, F-20 (AC1–AC3), F-21, F-25 (AC1), F-26, F-34 (AC2), EC-30 · **Depends on:** T-024, T-029 · **Size:** L
 - **Files:** `Kit/S/ClipPopupUI/{PopupViewModel,RowModel,PopupActions}.swift`, `Kit/S/ClipTestSupport/FakeHistory.swift`, `Kit/T/ClipPopupUITests/PopupViewModelTests.swift`
 - **Outline:**
@@ -668,7 +668,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - `handle(_:)` dispatches to `HistoryEditing` or `PopupActions`.
   - Esc behaviour per I-04.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `PopupViewModelTests.testFirstItemPreselectedOnOpen`
     - `PopupViewModelTests.testTypingFiltersAndSelectsFirst` (F-14 AC1)
     - `PopupViewModelTests.testClearingQueryRestoresList` (F-14 AC3)
@@ -683,7 +683,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `PopupViewModelTests.testFirstEscClearsQuerySecondCloses` (F-34 AC2)
     - `PopupViewModelTests.testLiveUpdateKeepsSelectionOnSameItem` (EC-30)
     - `PopupViewModelTests.testNoResultsState`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-033 · Popup SwiftUI views: list, rows, search field, header and footer
 - **Module:** PopupUI · **Covers:** F-14, F-19, F-20 (AC4), F-26 (AC1 indicator), F-27 (AC1 default Top), F-04 (AC1 row), NFR-01 (lazy rendering) · **Depends on:** T-032, T-030 · **Size:** L

@@ -1,0 +1,206 @@
+import ClipShared
+import Foundation
+
+/// An in-memory `HistoryReading` + `HistoryEditing` for view-model tests
+/// (architecture §11). Records every mutation and publishes the new summary list to
+/// every `summaryChanges` stream, like the store's `ValueObservation`.
+///
+/// Order: pins first (by `pinOrder`), then unpinned items in the order given,
+/// newest first. The sort argument is ignored.
+public actor FakeHistory: HistoryReading, HistoryEditing {
+    public enum FakeError: Error, Equatable {
+        case notFound(ItemID)
+    }
+
+    /// One `setPinned` call.
+    public struct PinCall: Sendable, Equatable {
+        public let pinned: Bool
+        public let id: ItemID
+        public let key: PinKey?
+
+        public init(pinned: Bool, id: ItemID, key: PinKey?) {
+            self.pinned = pinned
+            self.id = id
+            self.key = key
+        }
+    }
+
+    private var items: [ClipSummary]
+    private var contents: [ItemID: ClipContent] = [:]
+    private var continuations: [UUID: AsyncThrowingStream<[ClipSummary], any Error>.Continuation] = [:]
+    private var nextID: Int64
+
+    public private(set) var deleted: [[ItemID]] = []
+    public private(set) var pinCalls: [PinCall] = []
+    public private(set) var clearCalls: [ClearScope] = []
+
+    public init(_ summaries: [ClipSummary] = []) {
+        items = summaries
+        nextID = (summaries.map(\.id.rawValue).max() ?? 0) + 1
+    }
+
+    /// A text summary with `id` and `title`.
+    public static func text(_ id: Int64, _ title: String, pinKey: PinKey? = nil, pinOrder: Int? = nil) -> ClipSummary {
+        let date = Date(timeIntervalSince1970: 1_800_000_000 - Double(id))
+        return ClipSummary(
+            id: ItemID(id), kind: .text, title: title, isPinned: pinOrder != nil, pinKey: pinKey, pinOrder: pinOrder,
+            firstCopiedAt: date, lastCopiedAt: date, byteSize: Int64(title.utf8.count)
+        )
+    }
+
+    /// Replaces the history, as if copies arrived or were removed elsewhere (EC-30).
+    public func setSummaries(_ summaries: [ClipSummary]) {
+        items = summaries
+        publish()
+    }
+
+    public func setContent(_ content: ClipContent) {
+        contents[content.id] = content
+    }
+
+    // MARK: HistoryReading
+
+    public func summaries(sort _: ClipShared.SortOrder) -> [ClipSummary] {
+        ordered
+    }
+
+    public nonisolated func summaryChanges(sort _: ClipShared.SortOrder) -> AsyncThrowingStream<[ClipSummary], any Error> {
+        let (stream, continuation) = AsyncThrowingStream.makeStream(of: [ClipSummary].self, throwing: (any Error).self)
+        let id = UUID()
+        Task { await self.register(continuation, id: id) }
+        continuation.onTermination = { _ in
+            Task { await self.unregister(id) }
+        }
+        return stream
+    }
+
+    public func content(for id: ItemID) throws -> ClipContent {
+        guard let content = contents[id] else { throw FakeError.notFound(id) }
+        return content
+    }
+
+    public func searchDocuments() -> [SearchDocument] {
+        ordered.map { SearchDocument(id: $0.id, title: $0.displayTitle, text: $0.title) }
+    }
+
+    public func summary(at position: Int, sort _: ClipShared.SortOrder) -> ClipSummary? {
+        let unpinnedFirst = items.filter { !$0.isPinned } + ordered.filter(\.isPinned)
+        return unpinnedFirst.indices.contains(position - 1) ? unpinnedFirst[position - 1] : nil
+    }
+
+    public func databaseSizeBytes() -> Int64 {
+        items.reduce(0) { $0 + $1.byteSize }
+    }
+
+    // MARK: HistoryEditing
+
+    public func delete(_ ids: [ItemID]) {
+        deleted.append(ids)
+        items.removeAll { ids.contains($0.id) }
+        publish()
+    }
+
+    public func clear(_ scope: ClearScope) -> Int {
+        clearCalls.append(scope)
+        let before = items.count
+        items.removeAll { scope == .all || !$0.isPinned }
+        publish()
+        return before - items.count
+    }
+
+    public func setPinned(_ pinned: Bool, for id: ItemID, key: PinKey?) throws {
+        pinCalls.append(PinCall(pinned: pinned, id: id, key: key))
+        let order = pinned ? (items.compactMap(\.pinOrder).max() ?? -1) + 1 : nil
+        try update(id) { $0.withPin(pinned, key: pinned ? key : nil, order: order) }
+    }
+
+    public func setPinKey(_ key: PinKey?, for id: ItemID) throws {
+        try update(id) { $0.withPin($0.isPinned, key: key, order: $0.pinOrder) }
+    }
+
+    public func setCustomTitle(_ title: String?, for id: ItemID) throws {
+        try update(id) { $0.withCustomTitle(title) }
+    }
+
+    public func movePin(_ id: ItemID, to index: Int) throws {
+        var pins = ordered.filter(\.isPinned)
+        guard let from = pins.firstIndex(where: { $0.id == id }) else { throw FakeError.notFound(id) }
+        let pin = pins.remove(at: from)
+        pins.insert(pin, at: min(max(index, 0), pins.count))
+        let orders = Dictionary(uniqueKeysWithValues: pins.enumerated().map { ($0.element.id, $0.offset) })
+        items = items.map { $0.isPinned ? $0.withPin(true, key: $0.pinKey, order: orders[$0.id]) : $0 }
+        publish()
+    }
+
+    public func replaceText(_ text: String, for id: ItemID) throws {
+        try update(id) { $0.withTitle(text) }
+    }
+
+    public func insertManualText(_ text: String, at _: Date) -> ItemID {
+        let id = ItemID(nextID)
+        nextID += 1
+        items.insert(Self.text(id.rawValue, text), at: 0)
+        publish()
+        return id
+    }
+
+    public func applyRetention(_ policy: RetentionPolicy) -> [ItemID] {
+        let unpinned = items.filter { !$0.isPinned }
+        guard unpinned.count > policy.historyLimit else { return [] }
+        let evicted = unpinned.suffix(unpinned.count - policy.historyLimit).map(\.id)
+        items.removeAll { evicted.contains($0.id) }
+        publish()
+        return evicted
+    }
+
+    // MARK: Internals
+
+    private var ordered: [ClipSummary] {
+        items.filter(\.isPinned).sorted { ($0.pinOrder ?? 0) < ($1.pinOrder ?? 0) } + items.filter { !$0.isPinned }
+    }
+
+    private func update(_ id: ItemID, _ change: (ClipSummary) -> ClipSummary) throws {
+        guard let index = items.firstIndex(where: { $0.id == id }) else { throw FakeError.notFound(id) }
+        items[index] = change(items[index])
+        publish()
+    }
+
+    private func register(_ continuation: AsyncThrowingStream<[ClipSummary], any Error>.Continuation, id: UUID) {
+        continuations[id] = continuation
+        continuation.yield(ordered)
+    }
+
+    private func unregister(_ id: UUID) {
+        continuations[id] = nil
+    }
+
+    private func publish() {
+        let snapshot = ordered
+        for continuation in continuations.values {
+            continuation.yield(snapshot)
+        }
+    }
+}
+
+private extension ClipSummary {
+    func withPin(_ isPinned: Bool, key: PinKey?, order: Int?) -> ClipSummary {
+        copy(title: title, customTitle: customTitle, isPinned: isPinned, pinKey: key, pinOrder: order)
+    }
+
+    func withTitle(_ title: String) -> ClipSummary {
+        copy(title: title, customTitle: customTitle, isPinned: isPinned, pinKey: pinKey, pinOrder: pinOrder)
+    }
+
+    func withCustomTitle(_ customTitle: String?) -> ClipSummary {
+        copy(title: title, customTitle: customTitle, isPinned: isPinned, pinKey: pinKey, pinOrder: pinOrder)
+    }
+
+    private func copy(title: String, customTitle: String?, isPinned: Bool, pinKey: PinKey?, pinOrder: Int?) -> ClipSummary {
+        ClipSummary(
+            id: id, kind: kind, title: title, customTitle: customTitle, isPinned: isPinned, pinKey: pinKey, pinOrder: pinOrder,
+            copyCount: copyCount, firstCopiedAt: firstCopiedAt, lastCopiedAt: lastCopiedAt, source: source,
+            thumbnailPNG: thumbnailPNG, pixelSize: pixelSize, byteSize: byteSize, colorHex: colorHex, fileCount: fileCount,
+            isProtected: isProtected, collection: collection, expiresAt: expiresAt
+        )
+    }
+}

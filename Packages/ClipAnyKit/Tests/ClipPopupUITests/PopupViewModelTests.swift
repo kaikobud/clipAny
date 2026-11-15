@@ -1,0 +1,390 @@
+import ClipHotkeys
+import ClipSearch
+import ClipSettings
+import ClipShared
+import ClipTestSupport
+import Foundation
+import Testing
+@testable import ClipPopupUI
+
+/// Records what the view model asks the app to do.
+@MainActor
+private final class SpyActions: PopupActions {
+    struct Selection: Equatable {
+        let id: ItemID
+        let gesture: SelectGesture
+    }
+
+    var selections: [Selection] = []
+    var closeCount = 0
+    var settingsCount = 0
+    var clearConfirmations: [ClearScope] = []
+    var confirmsClear = true
+
+    func select(_ id: ItemID, gesture: SelectGesture) async {
+        selections.append(Selection(id: id, gesture: gesture))
+    }
+
+    func openSettings() {
+        settingsCount += 1
+    }
+
+    func quit() {}
+    func showAbout() {}
+
+    func confirmClear(_ scope: ClearScope) async -> Bool {
+        clearConfirmations.append(scope)
+        return confirmsClear
+    }
+
+    func copyText(_: String) async {}
+    func saveImage(_: ItemID) async {}
+
+    func closePopup() {
+        closeCount += 1
+    }
+}
+
+/// A view model over `FakeHistory`, a real `SearchIndex` and throwaway settings.
+@MainActor
+private final class Harness {
+    let history: FakeHistory
+    let index = SearchIndex()
+    let actions = SpyActions()
+    let suiteName = "test-\(UUID().uuidString)"
+    let settings: SettingsStore
+    let viewModel: PopupViewModel
+
+    init(_ summaries: [ClipSummary], pinKey: PinKey? = nil) async {
+        history = FakeHistory(summaries)
+        settings = SettingsStore(defaults: UserDefaults(suiteName: suiteName) ?? UserDefaults())
+        viewModel = PopupViewModel(
+            reader: history,
+            editor: history,
+            search: index,
+            settings: settings,
+            actions: actions,
+            clock: ManualClock(),
+            pinKeyChooser: { _ in pinKey }
+        )
+        await index.replaceAll(history.searchDocuments())
+        viewModel.willOpen()
+        await waitUntil { self.viewModel.rows.count == summaries.count }
+    }
+
+    deinit {
+        UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName)
+    }
+
+    var titles: [String] {
+        viewModel.rows.map(\.title)
+    }
+
+    var selectedTitle: String? {
+        viewModel.rows.first { $0.id == viewModel.selection }?.title
+    }
+
+    /// Types `text` (one change) and waits for its search.
+    func type(_ text: String) async {
+        viewModel.query = text
+        await viewModel.pendingSearch?.value
+    }
+
+    func send(_ commands: PopupCommand...) async {
+        for command in commands {
+            await viewModel.handle(command)
+        }
+    }
+
+    /// Lets the summary observation deliver; the suite's time limit stops a hang.
+    func waitUntil(_ condition: @MainActor () -> Bool) async {
+        while !condition() {
+            await Task.yield()
+        }
+    }
+}
+
+private func items(_ titles: String...) -> [ClipSummary] {
+    titles.enumerated().map { FakeHistory.text(Int64($0.offset + 1), $0.element) }
+}
+
+@MainActor
+@Suite(.timeLimit(.minutes(1)))
+struct PopupViewModelTests {
+    /// F-19: the first row is selected when the popup opens.
+    @Test func testFirstItemPreselectedOnOpen() async {
+        let harness = await Harness(items("c", "b", "a"))
+        await harness.send(.moveDown)
+        harness.viewModel.didClose()
+
+        harness.viewModel.willOpen()
+
+        #expect(harness.titles == ["c", "b", "a"])
+        #expect(harness.selectedTitle == "c")
+        #expect(harness.viewModel.query.isEmpty)
+    }
+
+    /// F-14 AC1: "inv" lists only "Invoice 2024", selected.
+    @Test func testTypingFiltersAndSelectsFirst() async {
+        let harness = await Harness(items("Receipt", "Invoice 2024"))
+        await harness.send(.moveDown)
+
+        await harness.type("inv")
+
+        #expect(harness.titles == ["Invoice 2024"])
+        #expect(harness.selectedTitle == "Invoice 2024")
+        #expect(harness.viewModel.rows.first?.titleHighlights == [0 ..< 3])
+    }
+
+    /// F-14 AC3: clearing the query restores the full list with item 1 selected.
+    @Test func testClearingQueryRestoresList() async {
+        let harness = await Harness(items("Receipt", "Invoice 2024", "Note"))
+        await harness.type("inv")
+
+        await harness.type("")
+
+        #expect(harness.titles == ["Receipt", "Invoice 2024", "Note"])
+        #expect(harness.selectedTitle == "Receipt")
+        let noHighlights = harness.viewModel.rows.allSatisfy(\.titleHighlights.isEmpty)
+        #expect(noHighlights)
+    }
+
+    /// F-19 AC1.
+    @Test func testDownTwiceSelectsThird() async {
+        let harness = await Harness((1 ... 10).map { FakeHistory.text(Int64($0), "item \($0)") })
+
+        await harness.send(.moveDown, .moveDown)
+
+        #expect(harness.selectedTitle == "item 3")
+    }
+
+    /// F-19 AC2: ↑ on the first row wraps to the last; ↓ on the last wraps to the first.
+    @Test func testUpFromFirstWrapsToLast() async {
+        let harness = await Harness(items("a", "b", "c"))
+
+        await harness.send(.moveUp)
+        #expect(harness.selectedTitle == "c")
+
+        await harness.send(.moveDown)
+        #expect(harness.selectedTitle == "a")
+    }
+
+    /// F-19 AC3: Page Down moves one visible page, without wrapping.
+    @Test func testPageDownMovesOnePage() async {
+        let harness = await Harness((1 ... 25).map { FakeHistory.text(Int64($0), "item \($0)") })
+        harness.viewModel.visibleRowCount = 10
+
+        await harness.send(.pageDown)
+        #expect(harness.selectedTitle == "item 11")
+        await harness.send(.pageDown, .pageDown)
+        #expect(harness.selectedTitle == "item 25")
+        await harness.send(.pageUp)
+        #expect(harness.selectedTitle == "item 15")
+        await harness.send(.pageUp, .pageUp)
+        #expect(harness.selectedTitle == "item 1")
+    }
+
+    /// F-20 AC1, AC2: ⌘2 / ⌥2 select row 2 with the matching gesture.
+    @Test func testQuickSelectCallsActionWithGesture() async {
+        let harness = await Harness(items("c", "b", "a"))
+
+        await harness.send(.quickSelect(2, .primary), .quickSelect(2, .alternate), .quickSelect(3, .plain))
+
+        #expect(harness.actions.selections == [
+            .init(id: ItemID(2), gesture: .primary),
+            .init(id: ItemID(2), gesture: .alternate),
+            .init(id: ItemID(3), gesture: .plain),
+        ])
+    }
+
+    /// F-20 AC3: ⌘7 with 3 items does nothing and the popup stays open.
+    @Test func testQuickSelectOutOfRangeDoesNothing() async {
+        let harness = await Harness(items("c", "b", "a"))
+
+        await harness.send(.quickSelect(7, .primary))
+
+        #expect(harness.actions.selections.isEmpty)
+        #expect(harness.actions.closeCount == 0)
+        #expect(harness.selectedTitle == "c")
+    }
+
+    /// F-21: ↩ selects the current row with the primary gesture (resolved later by ActionResolver).
+    @Test func testReturnSelectsWithPrimaryGesture() async {
+        let harness = await Harness(items("alpha", "beta"))
+        await harness.send(.moveDown)
+
+        await harness.send(.select(.primary))
+
+        #expect(harness.actions.selections == [.init(id: ItemID(2), gesture: .primary)])
+    }
+
+    /// F-25 AC1: item 2 is removed (and deleted in the store) and the next item is selected.
+    @Test func testDeleteSelectsNextItem() async {
+        let harness = await Harness(items("one", "two", "three", "four"))
+        await harness.send(.moveDown)
+
+        await harness.send(.deleteSelected)
+
+        #expect(await harness.history.deleted == [[ItemID(2)]])
+        #expect(harness.titles == ["one", "three", "four"])
+        #expect(harness.selectedTitle == "three")
+        // The store's update keeps the selection there.
+        await harness.waitUntil { harness.titles.count == 3 }
+        #expect(harness.selectedTitle == "three")
+        // Deleting the last row selects the new last row.
+        await harness.send(.moveUp, .moveUp, .deleteSelected)
+        #expect(harness.titles == ["one", "three"])
+        #expect(harness.selectedTitle == "three")
+    }
+
+    /// F-26: ⌥P pins with a free key, and unpins a pinned item.
+    @Test func testTogglePinCallsEditor() async throws {
+        let key = try #require(PinKey(rawValue: "K"))
+        let harness = await Harness(items("one", "two", "three", "four"), pinKey: key)
+        await harness.send(.moveDown, .moveDown, .moveDown)
+
+        await harness.send(.togglePinSelected)
+
+        #expect(await harness.history.pinCalls == [.init(pinned: true, id: ItemID(4), key: key)])
+        // The store moves it into the pinned group (Top by default) with its key; the selection follows it.
+        await harness.waitUntil { harness.viewModel.rows.first?.isPinned == true }
+        #expect(harness.titles == ["four", "one", "two", "three"])
+        #expect(harness.viewModel.rows.first?.pinKey == key)
+        #expect(harness.viewModel.rows[1].startsGroup)
+        #expect(harness.selectedTitle == "four")
+
+        await harness.send(.togglePinSelected)
+
+        #expect(await harness.history.pinCalls.last == .init(pinned: false, id: ItemID(4), key: nil))
+    }
+
+    /// The default chooser never reuses a pin's key and gives None when all are used (I-07).
+    @Test func testRandomPinKeyIsUnused() throws {
+        let used = Set(PinKey.allowed.dropLast())
+        #expect(PopupViewModel.randomUnusedKey(used) == PinKey.allowed.last)
+        #expect(PopupViewModel.randomUnusedKey(Set(PinKey.allowed)) == nil)
+        let key = try #require(PopupViewModel.randomUnusedKey([]))
+        #expect(PinKey.allowed.contains(key))
+    }
+
+    /// F-34 AC2 / I-04: the first Esc clears the query, the second closes.
+    @Test func testFirstEscClearsQuerySecondCloses() async {
+        let harness = await Harness(items("alpha", "beta"))
+        await harness.type("bet")
+
+        await harness.send(.escape)
+        #expect(harness.viewModel.query.isEmpty)
+        #expect(harness.actions.closeCount == 0)
+        #expect(harness.titles == ["alpha", "beta"])
+
+        await harness.send(.escape)
+        #expect(harness.actions.closeCount == 1)
+    }
+
+    /// EC-30: a copy arriving while open keeps the selection on the same item.
+    @Test func testLiveUpdateKeepsSelectionOnSameItem() async {
+        let harness = await Harness(items("a", "b", "c"))
+        await harness.send(.moveDown)
+        #expect(harness.selectedTitle == "b")
+
+        await harness.history.setSummaries([FakeHistory.text(9, "new")] + items("a", "b", "c"))
+        await harness.waitUntil { harness.titles.count == 4 }
+
+        #expect(harness.titles == ["new", "a", "b", "c"])
+        #expect(harness.selectedTitle == "b")
+
+        // The selected item disappears elsewhere: the row at the same index is selected.
+        await harness.history.setSummaries([FakeHistory.text(9, "new")] + items("a") + [FakeHistory.text(3, "c")])
+        await harness.waitUntil { harness.titles.count == 3 }
+        #expect(harness.selectedTitle == "c")
+    }
+
+    @Test func testNoResultsState() async {
+        let harness = await Harness(items("alpha", "beta"))
+        #expect(!harness.viewModel.noResults)
+
+        await harness.type("zzz")
+
+        #expect(harness.viewModel.rows.isEmpty)
+        #expect(harness.viewModel.noResults)
+        #expect(harness.viewModel.selection == nil)
+        await harness.send(.select(.primary), .moveDown, .deleteSelected, .togglePinSelected)
+        #expect(harness.actions.selections.isEmpty)
+        #expect(await harness.history.deleted.isEmpty)
+    }
+
+    /// F-28 AC1: ⌘K selects pin K (primary gesture), even when the query hides it.
+    @Test func testPinChordSelectsPin() async throws {
+        let key = try #require(PinKey(rawValue: "K"))
+        let harness = await Harness([FakeHistory.text(5, "home", pinKey: key, pinOrder: 0)] + items("a", "b"))
+        await harness.type("a")
+
+        try await harness.send(.pin(key), .pin(#require(PinKey(rawValue: "J"))))
+
+        #expect(harness.actions.selections == [.init(id: ItemID(5), gesture: .primary)])
+    }
+
+    /// F-27: pins at the bottom after a separator when the placement is Bottom.
+    @Test func testPinPlacementBottom() async {
+        let pinned = FakeHistory.text(5, "pin", pinOrder: 0)
+        let harness = await Harness([pinned] + items("a", "b"))
+        #expect(harness.titles == ["pin", "a", "b"])
+        #expect(harness.viewModel.rows.map(\.startsGroup) == [false, true, false])
+
+        harness.settings.pinPlacement = .bottom
+        harness.viewModel.willOpen()
+
+        #expect(harness.titles == ["a", "b", "pin"])
+        #expect(harness.viewModel.rows.map(\.startsGroup) == [false, false, true])
+        #expect(harness.viewModel.rows.map(\.quickSelectNumber) == [1, 2, 3])
+    }
+
+    /// F-43: confirmed clear goes to the store and closes; a declined one does nothing.
+    @Test func testClearAfterConfirmationCloses() async {
+        let harness = await Harness([FakeHistory.text(5, "pin", pinOrder: 0)] + items("a", "b"))
+        harness.actions.confirmsClear = false
+        await harness.send(.clear(.unpinned))
+        #expect(await harness.history.clearCalls.isEmpty)
+        #expect(harness.actions.closeCount == 0)
+
+        harness.actions.confirmsClear = true
+        await harness.send(.clear(.unpinned))
+
+        #expect(harness.actions.clearConfirmations == [.unpinned, .unpinned])
+        #expect(await harness.history.clearCalls == [.unpinned])
+        #expect(harness.actions.closeCount == 1)
+    }
+
+    /// F-17 field editing, ⌘, (F-33) and the preview toggle.
+    @Test func testFieldEditingSettingsAndPreview() async {
+        let harness = await Harness(items("foo bar"))
+        await harness.type("foo bar")
+
+        await harness.send(.deleteWordBackward)
+        #expect(harness.viewModel.query == "foo ")
+        await harness.send(.deleteCharBackward)
+        #expect(harness.viewModel.query == "foo")
+        await harness.send(.clearQuery)
+        #expect(harness.viewModel.query.isEmpty)
+        #expect(PopupViewModel.deletingWordBackward("foo bar  ") == "foo ")
+
+        await harness.send(.openSettings, .togglePreview)
+        #expect(harness.actions.settingsCount == 1)
+        #expect(harness.viewModel.isPreviewOpen)
+        harness.viewModel.didClose()
+        #expect(!harness.viewModel.isPreviewOpen)
+    }
+
+    /// Typing replaces the previous search: only the latest query's results show.
+    @Test func testNewQueryReplacesPreviousSearch() async {
+        let harness = await Harness(items("apple", "apricot", "banana"))
+
+        harness.viewModel.query = "ap"
+        harness.viewModel.query = "ban"
+        await harness.viewModel.pendingSearch?.value
+
+        #expect(harness.titles == ["banana"])
+        harness.viewModel.select(ItemID(1))
+        #expect(harness.selectedTitle == "banana")
+    }
+}
