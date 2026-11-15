@@ -36,7 +36,7 @@ public final class SettingsWindowController {
         general = GeneralSettingsModel(settings: settings, accessibility: accessibility, conflicts: conflicts, loginItem: loginItem)
         storage = StorageSettingsModel(settings: settings, maintenance: maintenance)
         ignore = IgnoreSettingsModel(settings: settings)
-        advanced = AdvancedSettingsModel(settings: settings)
+        advanced = AdvancedSettingsModel(settings: settings, maintenance: maintenance)
         let hosting = NSHostingController(rootView: SettingsRootView(
             navigation: navigation,
             general: general,

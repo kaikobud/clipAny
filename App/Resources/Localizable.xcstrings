@@ -397,6 +397,18 @@
         }
       }
     },
+    "Data" : {
+      "comment" : "Settings › Advanced section title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data"
+          }
+        }
+      }
+    },
     "Database size on disk" : {
       "comment" : "Settings: read-only label (F-35).",
       "extractionState" : "manual",
@@ -453,6 +465,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Done"
+          }
+        }
+      }
+    },
+    "Erase All Data" : {
+      "comment" : "Confirmation button: erase all data (NFR-10).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erase All Data"
+          }
+        }
+      }
+    },
+    "Erase All Data…" : {
+      "comment" : "Settings button: erase all data (NFR-10).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erase All Data…"
+          }
+        }
+      }
+    },
+    "Erase all data?" : {
+      "comment" : "Confirmation title: Erase all data (NFR-10).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erase all data?"
           }
         }
       }
@@ -1033,6 +1081,18 @@
         }
       }
     },
+    "Quit and reopen the app, then try again." : {
+      "comment" : "Settings › Advanced: what to do after Erase all data failed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quit and reopen the app, then try again."
+          }
+        }
+      }
+    },
     "Record only listed apps" : {
       "comment" : "App filter mode (F-38 AC3).",
       "extractionState" : "manual",
@@ -1077,6 +1137,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove"
+          }
+        }
+      }
+    },
+    "Reset History" : {
+      "comment" : "Alert button: securely erase the damaged history and start an empty one.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset History"
           }
         }
       }
@@ -1177,6 +1249,18 @@
         }
       }
     },
+    "Securely deletes the history, pinned items included, and resets every setting. The app then restarts." : {
+      "comment" : "Settings: note under Erase All Data (NFR-10).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Securely deletes the history, pinned items included, and resets every setting. The app then restarts."
+          }
+        }
+      }
+    },
     "Settings…" : {
       "comment" : "Popup footer button: opens Settings.",
       "extractionState" : "manual",
@@ -1249,6 +1333,30 @@
         }
       }
     },
+    "The data couldn’t be erased." : {
+      "comment" : "Settings › Advanced: Erase all data failed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The data couldn’t be erased."
+          }
+        }
+      }
+    },
+    "The history database is damaged. Reset History erases it securely and starts empty; Quit changes nothing." : {
+      "comment" : "Alert detail when the history database is damaged and can be reset.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The history database is damaged. Reset History erases it securely and starts empty; Quit changes nothing."
+          }
+        }
+      }
+    },
     "The item is on the clipboard: press ⌘V to paste it yourself. To paste it for you, %@ needs Accessibility access, which lets it send ⌘V to the app you were using. It doesn't read your screen or your keystrokes." : {
       "comment" : "Explainer text. The argument is the app name.",
       "extractionState" : "manual",
@@ -1257,6 +1365,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The item is on the clipboard: press ⌘V to paste it yourself. To paste it for you, %@ needs Accessibility access, which lets it send ⌘V to the app you were using. It doesn't read your screen or your keystrokes."
+          }
+        }
+      }
+    },
+    "This history comes from a newer version of %@. Quit, then install that version." : {
+      "comment" : "Alert detail when the history database comes from a newer app version. The argument is the app name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This history comes from a newer version of %@. Quit, then install that version."
           }
         }
       }
@@ -1317,6 +1437,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your history wasn’t changed. Quit, then open the app again."
+          }
+        }
+      }
+    },
+    "Your history, pinned items included, is securely deleted and all settings are reset. This can’t be undone." : {
+      "comment" : "Confirmation detail: Erase all data (NFR-10).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your history, pinned items included, is securely deleted and all settings are reset. This can’t be undone."
           }
         }
       }

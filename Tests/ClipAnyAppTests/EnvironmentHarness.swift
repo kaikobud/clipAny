@@ -6,6 +6,7 @@ import ClipPopupUI
 import ClipShared
 import Foundation
 import KeyboardShortcuts
+import os
 @testable import ClipAnyApp
 
 /// Stores shortcuts in memory and lets a test press a global hotkey.
@@ -116,18 +117,42 @@ final class EnvironmentHarness {
     var confirmsClear = true
     /// The scopes the clear confirmation was asked about, in order.
     private(set) var clearConfirmations: [ClearScope] = []
+    /// Erase all data and Reset history, recorded in order: "erase", "relaunch",
+    /// "terminate". The relaunch and the termination are never performed.
+    private(set) var steps: [String] = []
+    /// Each file the erase zero-filled, and whether it held only zeros then.
+    let zeroFills = ZeroFillRecorder()
+    /// Runs when the data-directory erase starts, before any file is touched.
+    var beforeErase: (@MainActor () async -> Void)?
+    /// When set, the data-directory erase throws it instead of erasing.
+    var eraseFailure: (any Error)?
+    /// The answer to the store-open-failure alert (architecture §6), and what it was shown.
+    var storeFailureChoice: StoreFailureChoice = .quit
+    private(set) var storeFailures: [StoreOpenFailure] = []
     private(set) var environment: AppEnvironment
 
+    /// - Parameter dataPaths: an on-disk history there (a temporary directory) instead
+    ///   of one in memory.
     init(
         trusted: Bool = false,
-        openStore: (@Sendable () async throws -> HistoryStore)? = nil
+        openStore: (@Sendable () async throws -> HistoryStore)? = nil,
+        dataPaths: AppPaths? = nil
     ) {
         accessibility = SpyAccessibilityPermission(trusted: trusted)
         let link = HarnessLink()
         let pasteboard = pasteboard
-        let dependencies = AppDependencies(
+        let zeroFills = zeroFills
+        let defaultOpenStore: @Sendable () async throws -> HistoryStore = if let dataPaths {
+            { try await HistoryStore.openOnDisk(paths: dataPaths) }
+        } else {
+            { try HistoryStore.inMemory() }
+        }
+        let providedPaths: (@Sendable () throws -> AppPaths)? = dataPaths.map { paths in { @Sendable in paths } }
+        var dependencies = AppDependencies(
             defaults: UserDefaults(suiteName: suiteName) ?? UserDefaults(),
-            openStore: openStore ?? { try HistoryStore.inMemory() },
+            defaultsDomain: suiteName,
+            openStore: openStore ?? defaultOpenStore,
+            dataPaths: providedPaths,
             pasteboard: { pasteboard },
             accessibility: accessibility,
             hotkeyRegistry: registry,
@@ -144,11 +169,34 @@ final class EnvironmentHarness {
             pasteClock: ContinuousClock(),
             explainerClock: explainerClock,
             activateApp: { link.harness?.activations += 1 },
-            terminate: { link.harness?.terminations += 1 },
+            terminate: {
+                link.harness?.terminations += 1
+                link.harness?.steps.append("terminate")
+            },
             confirmClear: { scope in link.harness?.confirmClear(scope) ?? false }
         )
+        Self.recordErasesAndFailures(in: &dependencies, link: link, zeroFills: zeroFills)
         environment = AppEnvironment(productName: "clipAny", dependencies: dependencies)
         link.harness = self
+    }
+
+    /// Erase all data and the store-open-failure alert, recorded instead of performed
+    /// (only the data-directory scrub really runs, on the temporary directory).
+    private static func recordErasesAndFailures(in dependencies: inout AppDependencies, link: HarnessLink, zeroFills: ZeroFillRecorder) {
+        dependencies.eraseDataDirectory = { paths in
+            guard let harness = link.harness else { return }
+            harness.steps.append("erase")
+            await harness.beforeErase?()
+            if let failure = harness.eraseFailure {
+                throw failure
+            }
+            try await HistoryStore.eraseOnDisk(paths: paths, afterZeroFill: zeroFills.record)
+        }
+        dependencies.relaunch = { link.harness?.steps.append("relaunch") }
+        dependencies.chooseAfterStoreFailure = { failure, _ in
+            link.harness?.storeFailures.append(failure)
+            return link.harness?.storeFailureChoice ?? .quit
+        }
     }
 
     private func confirmClear(_ scope: ClearScope) -> Bool {
@@ -231,6 +279,26 @@ final class EnvironmentHarness {
         environment.statusItem?.remove()
         await environment.shutdown()
         UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName)
+    }
+}
+
+/// Records the files a scrub zero-filled and whether each held only zeros at that
+/// point (the `afterZeroFill` seam of `HistoryStore.eraseOnDisk`).
+final class ZeroFillRecorder: Sendable {
+    struct Entry: Sendable, Equatable {
+        let name: String
+        let allZero: Bool
+    }
+
+    private let state = OSAllocatedUnfairLock<[Entry]>(initialState: [])
+
+    func record(_ url: URL) {
+        let allZero = (try? Data(contentsOf: url))?.allSatisfy { $0 == 0 } ?? false
+        state.withLock { $0.append(Entry(name: url.lastPathComponent, allZero: allZero)) }
+    }
+
+    var entries: [Entry] {
+        state.withLock { $0 }
     }
 }
 

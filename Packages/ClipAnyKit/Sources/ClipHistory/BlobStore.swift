@@ -6,13 +6,13 @@ import Foundation
 ///
 /// - Names are random (`<UUID>.bin`), so a name never reveals content identity.
 /// - Writes go to `.tmp-<UUID>` (0600), are `fsync`ed and renamed into place.
-/// - `scrub` overwrites the whole file with zeros, `fsync`s, truncates and unlinks.
+/// - `scrub` overwrites the whole file with zeros, `fsync`s, truncates and unlinks
+///   (`FileScrubber`, shared with Erase all data).
 actor BlobStore {
     /// Representations up to this size stay inline in SQLite.
     static let inlineLimit = 256 * 1024
     static let temporaryPrefix = ".tmp-"
     static let blobExtension = "bin"
-    private static let chunkSize = 1 << 20
 
     let directory: URL
     /// Test seam: called after a scrub's zero-fill and `fsync`, before truncation.
@@ -33,7 +33,7 @@ actor BlobStore {
         guard descriptor >= 0 else { throw Self.posixError("create", errno) }
         do {
             try data.withUnsafeBytes { buffer in
-                try Self.writeAll(descriptor, buffer)
+                try FileScrubber.writeAll(descriptor, buffer)
             }
             guard fsync(descriptor) == 0 else { throw Self.posixError("fsync", errno) }
             close(descriptor)
@@ -108,45 +108,7 @@ actor BlobStore {
     }
 
     private func scrubFile(at url: URL) throws {
-        let descriptor = open(url.path, O_WRONLY | O_CLOEXEC)
-        guard descriptor >= 0 else {
-            if errno == ENOENT {
-                return
-            }
-            throw Self.posixError("open for scrub", errno)
-        }
-        defer { close(descriptor) }
-        var info = stat()
-        guard fstat(descriptor, &info) == 0 else { throw Self.posixError("fstat", errno) }
-        let zeros = [UInt8](repeating: 0, count: Self.chunkSize)
-        var remaining = Int(info.st_size)
-        while remaining > 0 {
-            let count = min(remaining, zeros.count)
-            try zeros.withUnsafeBytes { buffer in
-                try Self.writeAll(descriptor, UnsafeRawBufferPointer(rebasing: buffer[0 ..< count]))
-            }
-            remaining -= count
-        }
-        guard fsync(descriptor) == 0 else { throw Self.posixError("fsync", errno) }
-        afterZeroFill?(url)
-        guard ftruncate(descriptor, 0) == 0 else { throw Self.posixError("ftruncate", errno) }
-        guard fsync(descriptor) == 0 else { throw Self.posixError("fsync", errno) }
-        guard unlink(url.path) == 0 || errno == ENOENT else { throw Self.posixError("unlink", errno) }
-    }
-
-    private static func writeAll(_ descriptor: Int32, _ buffer: UnsafeRawBufferPointer) throws {
-        guard let base = buffer.baseAddress else { return }
-        var offset = 0
-        while offset < buffer.count {
-            let written = Darwin.write(descriptor, base + offset, buffer.count - offset)
-            if written < 0 {
-                if errno == EINTR {
-                    continue
-                }
-                throw posixError("write", errno)
-            }
-            offset += written
-        }
+        try FileScrubber.scrub(at: url, afterZeroFill: afterZeroFill)
     }
 
     static func isBlobName(_ name: String) -> Bool {
@@ -155,6 +117,6 @@ actor BlobStore {
     }
 
     private static func posixError(_ operation: String, _ code: Int32) -> HistoryStoreError {
-        .blobIO("\(operation) failed: \(String(cString: strerror(code)))")
+        FileScrubber.posixError(operation, code)
     }
 }

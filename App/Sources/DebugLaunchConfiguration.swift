@@ -61,7 +61,8 @@
             var dependencies = switch mode {
             case let .uiTests(options): uiTestDependencies(options)
             case .testHost: testHostDependencies()
-            case .fakeAccessibilityOnly: AppDependencies.production(defaults: .standard, config: .current)
+            case .fakeAccessibilityOnly:
+                AppDependencies.production(defaults: .standard, defaultsDomain: AppConfig.current.bundleIdentifier, config: .current)
             }
             if let fakeAccessibility {
                 let spy = SpyAccessibilityPermission(trusted: fakeAccessibility == .trusted)
@@ -75,13 +76,19 @@
         @MainActor
         private func uiTestDependencies(_ options: UITestLaunchOptions) -> AppDependencies {
             let config = AppConfig.current
-            var dependencies = AppDependencies.production(defaults: options.makeSettingsDefaults(), config: config)
+            var dependencies = AppDependencies.production(
+                defaults: options.makeSettingsDefaults(),
+                defaultsDomain: UITestLaunchOptions.settingsSuiteName,
+                config: config
+            )
             let dataDirectory = environment[AppPaths.dataDirectoryEnvironmentKey]
                 .flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0, isDirectory: true) }
                 ?? FileManager.default.temporaryDirectory.appendingPathComponent("clipany-uitest-\(UUID().uuidString)", isDirectory: true)
-            dependencies.openStore = {
-                try await HistoryStore.openOnDisk(paths: AppPaths.rooted(at: dataDirectory))
-            }
+            let paths = AppPaths.rooted(at: dataDirectory)
+            dependencies.dataPaths = { paths }
+            dependencies.openStore = { try await HistoryStore.openOnDisk(paths: paths) }
+            // A relaunch would start the app outside UI-test mode, on the user's data.
+            dependencies.relaunch = Self.skipRelaunch
             let pasteboardName = options.pasteboardName ?? "\(config.bundleIdentifier).uitests.\(UUID().uuidString)"
             dependencies.pasteboard = { SystemPasteboard(NSPasteboard(name: NSPasteboard.Name(pasteboardName))) }
             dependencies.startsHotkeys = false
@@ -96,12 +103,23 @@
             let suiteName = config.bundleIdentifier + ".testhost"
             let defaults = UserDefaults(suiteName: suiteName) ?? UserDefaults()
             defaults.removePersistentDomain(forName: suiteName)
-            var dependencies = AppDependencies.production(defaults: defaults, config: config)
+            var dependencies = AppDependencies.production(defaults: defaults, defaultsDomain: suiteName, config: config)
             dependencies.openStore = { try HistoryStore.inMemory() }
+            dependencies.dataPaths = nil
+            dependencies.relaunch = Self.skipRelaunch
             let pasteboardName = "\(config.bundleIdentifier).testhost.\(UUID().uuidString)"
             dependencies.pasteboard = { SystemPasteboard(NSPasteboard(name: NSPasteboard.Name(pasteboardName))) }
             dependencies.startsHotkeys = false
             return dependencies
+        }
+    }
+
+    @MainActor
+    extension DebugLaunchConfiguration {
+        /// Test modes never start another instance: it would run outside the test
+        /// mode, on the user's real data, preferences and clipboard.
+        static func skipRelaunch() async {
+            Log.logger(.app).notice("test mode: relaunch after Erase all data skipped")
         }
     }
 

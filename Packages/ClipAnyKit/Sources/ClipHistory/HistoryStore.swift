@@ -50,6 +50,11 @@ public final class HistoryStore: Sendable {
     ///   `-shm` are 0600 (NFR-13). Modes are re-asserted at every open.
     /// - Throws ``HistoryStoreError/migrationFromFuture`` for a database written by a
     ///   newer clipAny, without changing it (§4.6).
+    /// - Throws ``HistoryStoreError/integrityFailed`` when `PRAGMA integrity_check`
+    ///   doesn't report "ok"; the app then offers Reset history or Quit (§6).
+    ///
+    /// Both checks run in ``preflight(_:)``, before the pool opens (GRDB's pool writes
+    /// to the file when it opens), so a refused database is left byte for byte as it was.
     public static func openOnDisk(
         paths: AppPaths,
         clock: any Clock<Duration> = ContinuousClock()
@@ -57,7 +62,9 @@ public final class HistoryStore: Sendable {
         let fileManager = FileManager.default
         try paths.createDataDirectory(fileManager: fileManager)
         // SQLite gives -wal and -shm the database file's mode, so create it 0600 first.
-        if !fileManager.fileExists(atPath: paths.databaseURL.path) {
+        if fileManager.fileExists(atPath: paths.databaseURL.path) {
+            try await preflight(paths.databaseURL.path)
+        } else {
             fileManager.createFile(
                 atPath: paths.databaseURL.path,
                 contents: nil,
@@ -119,6 +126,55 @@ public final class HistoryStore: Sendable {
             logger.info("swept \(removed, privacy: .public) orphan blob files")
         }
         return removed
+    }
+
+    /// Checks an existing database through a plain connection that never writes to
+    /// it (architecture §6, §4.6):
+    /// - `PRAGMA integrity_check` must report "ok", else ``HistoryStoreError/integrityFailed``
+    ///   (also when the file can't even be opened or read as a database);
+    /// - a schema from a newer clipAny throws ``HistoryStoreError/migrationFromFuture``.
+    ///
+    /// SQLite may leave an empty `-wal` and its `-shm` behind after reading a WAL
+    /// database; when this check created them, they are removed again.
+    static func preflight(_ path: String) async throws {
+        let fileManager = FileManager.default
+        let sidecars = [path + "-wal", path + "-shm"]
+        let existedBefore = sidecars.map { fileManager.fileExists(atPath: $0) }
+        defer {
+            let walIsEmpty = ((try? fileManager.attributesOfItem(atPath: sidecars[0]))?[.size] as? NSNumber)?.intValue == 0
+            if walIsEmpty, !existedBefore[0] {
+                for (sidecar, existed) in zip(sidecars, existedBefore) where !existed {
+                    try? fileManager.removeItem(atPath: sidecar)
+                }
+            }
+        }
+        let queue: DatabaseQueue
+        do {
+            queue = try DatabaseQueue(path: path, configuration: DatabaseFactory.configuration())
+        } catch {
+            Log.logger(.store).error("the history could not be opened for checking: \(String(describing: error), privacy: .public)")
+            throw HistoryStoreError.integrityFailed
+        }
+        let checked: (report: [String], superseded: Bool)?
+        do {
+            checked = try await queue.read { database in
+                try (String.fetchAll(database, sql: "PRAGMA integrity_check"), DatabaseFactory.migrator().hasBeenSuperseded(database))
+            }
+        } catch {
+            Log.logger(.store).error("integrity check could not run: \(String(describing: error), privacy: .public)")
+            checked = nil
+        }
+        try? queue.close()
+        guard let (report, superseded) = checked.map({ ($0.report, $0.superseded) }) else {
+            throw HistoryStoreError.integrityFailed
+        }
+        guard report == ["ok"] else {
+            Log.logger(.store).error("integrity check failed (\(report.count, privacy: .public) problems)")
+            throw HistoryStoreError.integrityFailed
+        }
+        if superseded {
+            throw HistoryStoreError.migrationFromFuture
+        }
     }
 
     static func migrate(_ writer: any DatabaseWriter) async throws {

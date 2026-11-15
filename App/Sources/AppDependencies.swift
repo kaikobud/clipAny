@@ -16,8 +16,12 @@ import Foundation
 @MainActor
 struct AppDependencies {
     var defaults: UserDefaults
+    /// The preferences domain behind `defaults`, removed by Erase all data (NFR-10).
+    var defaultsDomain: String
     /// Opens the history store (off the main actor).
     var openStore: @Sendable () async throws -> HistoryStore
+    /// The data directory behind `openStore` (NFR-09); `nil` for a history in memory.
+    var dataPaths: (@Sendable () throws -> AppPaths)?
     /// The pasteboard adapter, created inside `PasteboardService`.
     var pasteboard: @Sendable () -> any RawPasteboard
     var accessibility: any AccessibilityPermissionProviding
@@ -43,6 +47,12 @@ struct AppDependencies {
     var terminate: @MainActor () -> Void
     /// Asks before clearing the history (F-43); tests answer without an alert.
     var confirmClear: @MainActor (ClearScope) -> Bool = PopupCoordinator.confirmWithAlert
+    /// Scrubs and removes the data directory: Erase all data and Reset history.
+    var eraseDataDirectory: @MainActor (AppPaths) async throws -> Void = { try await HistoryStore.eraseOnDisk(paths: $0) }
+    /// Starts a new instance of the app after Erase all data. Test modes never relaunch.
+    var relaunch: @MainActor () async -> Void = {}
+    /// Asks Reset history or Quit when the history can't be opened (architecture §6).
+    var chooseAfterStoreFailure: @MainActor (StoreOpenFailure, _ productName: String) -> StoreFailureChoice = StoreFailureAlert.choose
     /// DEBUG UI tests: items put in the history before the index is built.
     var seed: [String] = []
     /// DEBUG UI tests: open the popup once the history is loaded.
@@ -50,13 +60,13 @@ struct AppDependencies {
     /// DEBUG fake Accessibility: the spy's prompt count, shown to UI tests.
     var debugPromptCount: (@MainActor () -> Int)?
 
-    static func production(defaults: UserDefaults, config: AppConfig) -> AppDependencies {
-        AppDependencies(
+    static func production(defaults: UserDefaults, defaultsDomain: String, config: AppConfig) -> AppDependencies {
+        let dataPaths: @Sendable () throws -> AppPaths = { try AppPaths.production(config: config) }
+        var dependencies = AppDependencies(
             defaults: defaults,
-            openStore: {
-                let paths = try AppPaths.production(config: config)
-                return try await HistoryStore.openOnDisk(paths: paths)
-            },
+            defaultsDomain: defaultsDomain,
+            openStore: { try await HistoryStore.openOnDisk(paths: dataPaths()) },
+            dataPaths: dataPaths,
             pasteboard: { SystemPasteboard.general() },
             accessibility: AccessibilityPermission(),
             hotkeyRegistry: KeyboardShortcutsRegistry(),
@@ -74,5 +84,7 @@ struct AppDependencies {
             activateApp: { NSApp.activate() },
             terminate: { NSApp.terminate(nil) }
         )
+        dependencies.relaunch = { await AppRelauncher.relaunch() }
+        return dependencies
     }
 }

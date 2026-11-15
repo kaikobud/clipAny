@@ -839,7 +839,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - Also: `StatusItemControllerTests.testMenuClearItemsRequestClear`, `PopupViewModelTests.testClearChordsAndFooterGoToTheClearPath` (replaces T-032's `testClearAfterConfirmationCloses`: confirmation, clearing and closing moved from the view model to `PopupCoordinator.clearHistory`, the one path, and are covered by `ClearHistoryTests`).
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-041 · Erase all data
+### - [x] T-041 · Erase all data
 - **Module:** App + Settings (UI) · **Covers:** NFR-10 · **Depends on:** T-036, T-038 · **Size:** M
 - **Files:** `App/Sources/EraseAllDataService.swift`, `Kit/S/ClipSettingsUI/AdvancedTab.swift` (button and confirmation), `Tests/ClipAnyAppTests/EraseAllDataTests.swift`
 - **Outline:**
@@ -849,14 +849,21 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   4. `removePersistentDomain(forName:)`.
   5. Relaunch through `NSWorkspace.openApplication` with `createsNewApplicationInstance`, then terminate.
   - The relauncher is injectable for tests.
+  - Store open failure (architecture §6, added by the Coordinator): if `integrity_check` or migration fails at launch, an alert offers "Reset history" (scrub the database and blobs through the same path as Erase all data, then recreate them) or "Quit". A history from a newer clipAny (§4.6) is never reset: Quit only.
 - **Definition of Done:**
-  - [ ] NFR-10 holds: afterwards the directory is absent, and the test defaults suite has no keys.
-  - [ ] Tests:
+  - [x] NFR-10 holds: afterwards the directory is absent, and the test defaults suite has no keys.
+  - [x] Tests:
     - `EraseAllDataTests.testDeletesDataDirectoryAndPreferences`
     - `EraseAllDataTests.testStopsMonitorAndClosesStoreBeforeDeleting`
     - `EraseAllDataTests.testRelaunchRequested`
     - `EraseAllDataTests.testCancelLeavesEverythingIntact`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - Also: `EraseAllDataTests.testScrubFailureKeepsPreferencesAndReports`, `HistoryStoreEraseTests.testEraseZeroFillsEveryFileThenRemovesDirectory`, `HistoryStoreEraseTests.testEraseOfMissingDirectoryIsNoOp`, `HistoryStoreEraseTests.testEraseRemovesSymlinksWithoutFollowingThem`, `AdvancedSettingsModelTests.testEraseAllDataAsksThenRuns`, `AdvancedSettingsModelTests.testEraseFailureShowsReasonAndSuggestion`
+  - [x] Store open failure offers Reset history or Quit; Reset scrubs (zero-fill, then unlink) and recreates an empty history, Quit leaves the database, WAL and blob files byte for byte unchanged (the `-shm` WAL index, which every reader rewrites and which holds no history, is compared by presence only). Tests (corrupted temp database):
+    - `StoreOpenFailureTests.testResetHistoryScrubsAndRecreates`
+    - `StoreOpenFailureTests.testQuitLeavesFilesUntouched`
+    - `StoreOpenFailureTests.testNewerHistoryOffersQuitOnly`
+    - `DatabaseSetupTests.testDamagedDatabaseFailsIntegrityCheckAtOpen`
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-042 · Network and dependency policy (no network except Sparkle)
 - **Module:** INFRA + Shared · **Covers:** NFR-08, EC-04 · **Depends on:** T-009 · **Size:** S

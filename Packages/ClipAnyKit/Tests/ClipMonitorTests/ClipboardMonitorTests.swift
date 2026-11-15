@@ -11,7 +11,9 @@ struct ClipboardMonitorTests {
 
     @Test func testRecordsNewCopyAfterOneInterval() async throws {
         let harness = try MonitorHarness()
+        #expect(await !harness.monitor.isRunning)
         await harness.monitor.start()
+        #expect(await harness.monitor.isRunning)
 
         harness.fake.copyText("alpha")
         await harness.advance(Self.interval - .milliseconds(1))
@@ -25,6 +27,7 @@ struct ClipboardMonitorTests {
         #expect(try await harness.titles() == ["alpha"])
         #expect(harness.clock.now.offset <= .seconds(1))
         await harness.monitor.stop()
+        #expect(await !harness.monitor.isRunning)
     }
 
     @Test func testTwoCopies300msApartAt200msInterval() async throws {

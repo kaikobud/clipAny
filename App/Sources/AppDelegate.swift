@@ -43,6 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 return debug.dependencies()
             }
         #endif
-        return .production(defaults: .standard, config: .current)
+        let config = AppConfig.current
+        return .production(defaults: .standard, defaultsDomain: config.bundleIdentifier, config: config)
     }
 }

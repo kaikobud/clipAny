@@ -44,7 +44,7 @@ extension SettingsUITests {
         let tabs: [(String, [String])] = [
             ("Storage", ["historySizeField", "historySizeStepper", "databaseSize"]),
             ("Ignore", ["appFilterMode", "addAppButton", "builtInType", "ignoredTypesList", "newTypeField"]),
-            ("Advanced", ["pauseToggle", "checkIntervalField", "confirmClearToggle"]),
+            ("Advanced", ["pauseToggle", "checkIntervalField", "confirmClearToggle", "eraseAllDataButton"]),
         ]
         for (tab, identifiers) in tabs {
             selectTab(tab, in: window)

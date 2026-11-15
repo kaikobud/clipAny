@@ -42,7 +42,49 @@ struct AdvancedTab: View {
                 )
                 .accessibilityIdentifier("confirmClearToggle")
             }
+            Section(String(localized: "Data", comment: "Settings › Advanced section title.")) {
+                Button(role: .destructive) {
+                    model.requestErase()
+                } label: {
+                    Text(Self.eraseTitle)
+                }
+                .disabled(model.isErasing)
+                .accessibilityLabel(Self.eraseTitle)
+                .accessibilityIdentifier("eraseAllDataButton")
+                Text(String(
+                    localized: "Securely deletes the history, pinned items included, and resets every setting. The app then restarts.",
+                    comment: "Settings: note under Erase All Data (NFR-10)."
+                ))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                if let failure = model.eraseFailure {
+                    Text(failure)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                        .accessibilityIdentifier("eraseFailureMessage")
+                }
+            }
         }
         .formStyle(.grouped)
+        .alert(
+            String(localized: "Erase all data?", comment: "Confirmation title: Erase all data (NFR-10)."),
+            isPresented: $model.isConfirmingErase
+        ) {
+            Button(String(localized: "Erase All Data", comment: "Confirmation button: erase all data (NFR-10)."), role: .destructive) {
+                Task { await model.confirmErase() }
+            }
+            .accessibilityIdentifier("confirmEraseButton")
+            Button(String(localized: "Cancel", comment: "Alert button."), role: .cancel) {
+                model.cancelErase()
+            }
+            .accessibilityIdentifier("cancelEraseButton")
+        } message: {
+            Text(String(
+                localized: "Your history, pinned items included, is securely deleted and all settings are reset. This can’t be undone.",
+                comment: "Confirmation detail: Erase all data (NFR-10)."
+            ))
+        }
     }
+
+    private static let eraseTitle = String(localized: "Erase All Data…", comment: "Settings button: erase all data (NFR-10).")
 }

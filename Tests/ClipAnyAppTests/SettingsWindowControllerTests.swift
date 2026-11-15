@@ -30,6 +30,8 @@ private final class NoMaintenance: SettingsMaintenanceActions {
     func databaseSizeBytes() async -> Int64? {
         nil
     }
+
+    func eraseAllData() async throws {}
 }
 
 @MainActor

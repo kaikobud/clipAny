@@ -8,4 +8,7 @@ public protocol SettingsMaintenanceActions: AnyObject {
     func applyRetention(_ policy: RetentionPolicy) async
     /// The database's size on disk; `nil` while the store isn't open.
     func databaseSizeBytes() async -> Int64?
+    /// Erase all data (NFR-10): scrubs the history, removes the preferences and
+    /// relaunches the app. Throws a `LocalizedError` when the data couldn't be erased.
+    func eraseAllData() async throws
 }

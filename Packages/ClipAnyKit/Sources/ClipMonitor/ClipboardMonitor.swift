@@ -85,6 +85,12 @@ public actor ClipboardMonitor {
         stopLoop()
     }
 
+    /// Between ``start()`` and ``stop()`` (asleep or not). Erase all data checks it
+    /// before scrubbing (NFR-10).
+    public var isRunning: Bool {
+        isStarted
+    }
+
     /// System sleep (`NSWorkspace.willSleepNotification`): polling stops (EC-13).
     public func pause() {
         isAsleep = true

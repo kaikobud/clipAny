@@ -45,4 +45,15 @@ final class SpyMaintenance: SettingsMaintenanceActions {
     func databaseSizeBytes() async -> Int64? {
         databaseSize
     }
+
+    private(set) var eraseCount = 0
+    /// Thrown by `eraseAllData()` when set.
+    var eraseError: (any Error)?
+
+    func eraseAllData() async throws {
+        eraseCount += 1
+        if let eraseError {
+            throw eraseError
+        }
+    }
 }

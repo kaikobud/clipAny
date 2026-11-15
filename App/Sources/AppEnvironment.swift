@@ -27,6 +27,8 @@ final class AppEnvironment {
     /// Start-up milestones, in the order they happened (NFR-19; tests).
     enum Milestone: Equatable {
         case statusItem, hotkeys, storeOpened, indexBuilt, monitorStarted, storeFailed
+        /// Reset history after a failed open scrubbed the data directory (§6).
+        case historyReset
     }
 
     let productName: String
@@ -45,6 +47,11 @@ final class AppEnvironment {
     let capture: CaptureCoordinator
     let lifecycle: LifecycleCoordinator
     let explainer: AccessibilityExplainerWindow
+    /// Settings › Advanced › Erase all data (NFR-10).
+    private(set) lazy var eraser = EraseAllDataService(
+        stopAndClose: { [weak self] in await self?.stopAndCloseForErase() },
+        dependencies: dependencies
+    )
     private(set) var statusItem: StatusItemController?
     private(set) var store: HistoryStore?
     private(set) var monitor: ClipboardMonitor?
@@ -109,7 +116,10 @@ final class AppEnvironment {
         connectPopup()
     }
 
+    /// Connects the popup's callbacks, and Settings' Erase all data (NFR-10).
     private func connectPopup() {
+        let eraser = eraser
+        maintenance.onEraseAllData = { try await eraser.eraseAllData() }
         popupCoordinator.popup = popup
         // A paste refused for lack of trust shows the explanation (ADR-0014 §4, F-22 AC2, EC-29).
         let explainer = explainer
@@ -182,15 +192,7 @@ final class AppEnvironment {
 
     /// Opens the store, builds the index and starts the monitor.
     private func openHistory() async {
-        let store: HistoryStore
-        do {
-            store = try await dependencies.openStore()
-        } catch {
-            logger.error("opening the history failed: \(String(describing: error), privacy: .public)")
-            milestones.append(.storeFailed)
-            presentStoreFailure()
-            return
-        }
+        guard let store = await openStoreOrRecover() else { return }
         self.store = store
         await seed(store)
         history.attach(store)
@@ -238,26 +240,6 @@ final class AppEnvironment {
         }
     }
 
-    private func presentStoreFailure() {
-        let alert = NSAlert()
-        alert.alertStyle = .critical
-        alert.messageText = String(
-            localized: "\(productName) couldn’t open its history.",
-            comment: "Alert title. The argument is the app name."
-        )
-        alert.informativeText = String(
-            localized: "Your history wasn’t changed. Quit, then open the app again.",
-            comment: "Alert detail when the history database can't be opened."
-        )
-        alert.addButton(withTitle: String(
-            localized: "Quit \(productName)",
-            comment: "Menu bar menu item that quits the app. The argument is the app name."
-        ))
-        NSApp.activate()
-        alert.runModal()
-        dependencies.terminate()
-    }
-
     // MARK: Sleep, wake, quit
 
     /// F-41 AC2: the monitor exists only after the store opens.
@@ -292,6 +274,67 @@ final class AppEnvironment {
             try await store?.checkpointTruncate()
         } catch {
             logger.error("checkpoint on quit failed: \(String(describing: error), privacy: .public)")
+        }
+    }
+}
+
+// MARK: - Store-open failure and Erase all data
+
+extension AppEnvironment {
+    /// Opens the store. When that fails (architecture §6) the user chooses:
+    /// - **Reset history**: the data directory is scrubbed through the same path as
+    ///   Erase all data, then a new, empty history is opened (offered once per launch,
+    ///   never for a history from a newer clipAny, §4.6);
+    /// - **Quit**: nothing is changed.
+    private func openStoreOrRecover() async -> HistoryStore? {
+        var alreadyReset = false
+        while true {
+            do {
+                return try await dependencies.openStore()
+            } catch {
+                logger.error("opening the history failed: \(String(describing: error), privacy: .public)")
+                milestones.append(.storeFailed)
+                let failure = StoreOpenFailure(error: error, hasDataDirectory: dependencies.dataPaths != nil, alreadyReset: alreadyReset)
+                let choice = dependencies.chooseAfterStoreFailure(failure, productName)
+                guard choice == .resetHistory, failure.canReset, let dataPaths = dependencies.dataPaths else {
+                    dependencies.terminate()
+                    return nil
+                }
+                alreadyReset = true
+                do {
+                    try await dependencies.eraseDataDirectory(dataPaths())
+                    milestones.append(.historyReset)
+                    logger.notice("history reset after a failed open")
+                } catch {
+                    // The next attempt fails again and offers Quit only.
+                    logger.error("resetting the history failed: \(String(describing: error), privacy: .public)")
+                }
+            }
+        }
+    }
+
+    /// Erase all data, steps 1 and 2 (NFR-10): waits for start-up, closes the popup,
+    /// stops the hotkeys, the monitor and every observer, then closes the store
+    /// (which checkpoints it). Afterwards nothing writes to the data directory.
+    func stopAndCloseForErase() async {
+        await startupTask?.value
+        popup.close(reason: .other)
+        explainer.close()
+        hotkeys.stop()
+        hotkeyTask?.cancel()
+        hotkeyTask = nil
+        lifecycle.stop()
+        dependencies.frontmost.stop()
+        capture.stop()
+        viewModel.stop()
+        await monitor?.stop()
+        guard let store else { return }
+        self.store = nil
+        do {
+            try await store.close()
+        } catch {
+            // The files are scrubbed next either way.
+            logger.error("closing the history before erasing failed: \(String(describing: error), privacy: .public)")
         }
     }
 }

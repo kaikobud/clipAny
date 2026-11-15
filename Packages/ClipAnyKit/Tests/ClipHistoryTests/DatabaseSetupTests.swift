@@ -103,15 +103,56 @@ struct DatabaseSetupTests {
             try database.execute(sql: "INSERT INTO grdb_migrations (identifier) VALUES ('v99_from_the_future')")
         }
         try await store.close()
+        let before = try Data(contentsOf: temp.paths.databaseURL)
 
         await #expect(throws: HistoryStoreError.migrationFromFuture) {
             _ = try await HistoryStore.openOnDisk(paths: temp.paths, clock: ManualClock())
         }
-        // Refusing doesn't touch the data: the marker is still there.
+        // Refusing doesn't touch the data: the file is unchanged and the marker is still there.
+        #expect(try Data(contentsOf: temp.paths.databaseURL) == before)
         let queue = try DatabaseQueue(path: temp.paths.databaseURL.path)
         let identifiers = try await queue.read { database in try String.fetchAll(database, sql: "SELECT identifier FROM grdb_migrations") }
         #expect(identifiers.contains("v99_from_the_future"))
         try queue.close()
+    }
+
+    /// Architecture §6: a damaged database fails `integrity_check` at open, before any
+    /// migration, and is left byte for byte as it was.
+    @Test func testDamagedDatabaseFailsIntegrityCheckAtOpen() async throws {
+        let temp = try TempDataDirectory()
+        defer { temp.remove() }
+        let store = try await HistoryStore.openOnDisk(paths: temp.paths, clock: ManualClock())
+        for index in 0 ..< 300 {
+            _ = try await store.insertManualText("item \(index)", at: Date(timeIntervalSince1970: Double(index)))
+        }
+        try await store.close()
+        try DatabaseDamage.overwriteMiddle(of: temp.paths.databaseURL)
+        let before = try Self.contents(of: temp)
+
+        await #expect(throws: HistoryStoreError.integrityFailed) {
+            _ = try await HistoryStore.openOnDisk(paths: temp.paths, clock: ManualClock())
+        }
+        #expect(try Self.contents(of: temp) == before)
+
+        // Without -wal and -shm (a copied file), the check leaves none behind either.
+        for suffix in ["-wal", "-shm"] {
+            try FileManager.default.removeItem(atPath: temp.paths.databaseURL.path + suffix)
+        }
+        let alone = try Self.contents(of: temp)
+        await #expect(throws: HistoryStoreError.integrityFailed) {
+            _ = try await HistoryStore.openOnDisk(paths: temp.paths, clock: ManualClock())
+        }
+        #expect(try Self.contents(of: temp) == alone)
+        #expect(alone.keys.sorted() == ["history.sqlite"])
+    }
+
+    /// Every file below `temp` by name, with its bytes. The `-shm` file is left out of
+    /// the bytes: it is SQLite's shared-memory WAL index, rewritten by every
+    /// connection that reads the database, and holds no history content.
+    private static func contents(of temp: TempDataDirectory) throws -> [String: Data] {
+        try Dictionary(uniqueKeysWithValues: temp.allFiles().map { file in
+            try (file.lastPathComponent, file.lastPathComponent.hasSuffix("-shm") ? Data() : Data(contentsOf: file))
+        })
     }
 
     @Test func testReopensExistingDatabase() async throws {
