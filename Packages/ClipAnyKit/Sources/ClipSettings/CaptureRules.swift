@@ -6,17 +6,15 @@ import Foundation
 public extension SettingsStore {
     /// A `Sendable` snapshot of everything `ClipMonitor` needs.
     var captureRules: CaptureRules {
-        var types = Set(ignoredTypes)
-        if ignoreRemoteDevices {
-            types.insert(CaptureRules.remoteClipboardType)
-        }
-        return CaptureRules(
+        // "Ignore copies from other devices" adds the Universal Clipboard type to
+        // `ignoredTypes` (F-61); `CaptureRules` does that from the flag.
+        CaptureRules(
             saveText: saveText,
             saveImages: saveImages,
             saveFiles: saveFiles,
             ignoredApps: Set(ignoredApps),
             appFilterMode: appFilterMode,
-            ignoredTypes: types,
+            ignoredTypes: Set(ignoredTypes),
             ignoreRemoteDevices: ignoreRemoteDevices,
             ignoredRegexes: ignoredRegexes,
             maxItemBytes: Int64(maxItemSizeMB) * 1_048_576,

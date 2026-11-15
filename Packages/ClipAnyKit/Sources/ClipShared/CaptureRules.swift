@@ -28,10 +28,17 @@ public struct CaptureRules: Sendable, Equatable {
     public var checkInterval: Duration
     public var retention: RetentionPolicy
 
-    /// The ignored types: always a superset of ``alwaysIgnoredTypes``. Setting a set
-    /// without the markers doesn't remove them.
+    /// The ignored types: always a superset of ``alwaysIgnoredTypes``, plus
+    /// ``remoteClipboardType`` while ``ignoreRemoteDevices`` is on (F-61). Setting a
+    /// set without the markers doesn't remove them.
     public var ignoredTypes: Set<String> {
-        get { customIgnoredTypes.union(Self.alwaysIgnoredTypes) }
+        get {
+            var types = customIgnoredTypes.union(Self.alwaysIgnoredTypes)
+            if ignoreRemoteDevices {
+                types.insert(Self.remoteClipboardType)
+            }
+            return types
+        }
         set { customIgnoredTypes = newValue }
     }
 

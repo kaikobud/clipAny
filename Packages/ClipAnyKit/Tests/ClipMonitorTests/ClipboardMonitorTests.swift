@@ -208,6 +208,42 @@ struct ClipboardMonitorTests {
         await harness.monitor.stop()
     }
 
+    /// F-41 AC2: "ignore next copy" skips exactly the next external copy; the one
+    /// after it is recorded. clipAny's own writes and a cleared pasteboard don't use it up.
+    @Test func testIgnoreNextSkipsExactlyOne() async throws {
+        let harness = try MonitorHarness()
+        await harness.monitor.start()
+        func copy(_ text: String) async -> MonitorEvent? {
+            harness.fake.copyText(text)
+            await harness.monitor.tick()
+            return await harness.nextEvent()
+        }
+
+        await harness.monitor.ignoreNextCopy()
+        #expect(await harness.monitor.isIgnoringNextCopy)
+        // Neither clipAny's own write nor an emptied pasteboard is "the next copy".
+        _ = await harness.service.write(ClipContent(id: ItemID(99), kind: .text, representations: [
+            Representation(pasteboardItemIndex: 0, type: PasteboardType.plainText, data: Data("own".utf8)),
+        ]), mode: .full)
+        await harness.monitor.tick()
+        harness.fake.externalClear()
+        await harness.monitor.tick()
+        #expect(await harness.monitor.isIgnoringNextCopy)
+
+        #expect(await copy("secret one") == .skipped(.ignoreNext))
+        #expect(await !harness.monitor.isIgnoringNextCopy)
+        #expect(await copy("second").map(Self.isRecorded) == true)
+        #expect(await copy("third").map(Self.isRecorded) == true)
+        #expect(try await harness.titles() == ["third", "second"])
+
+        // Armed twice before a copy: still one copy.
+        await harness.monitor.ignoreNextCopy()
+        await harness.monitor.ignoreNextCopy()
+        #expect(await copy("skipped") == .skipped(.ignoreNext))
+        #expect(await copy("kept").map(Self.isRecorded) == true)
+        await harness.monitor.stop()
+    }
+
     /// F-40: the monitor applies the ignore patterns of its current rules, compiled
     /// once per update; invalid ones are skipped (AC2).
     @Test func testIgnorePatternsFollowRuleUpdates() async throws {

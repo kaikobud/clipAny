@@ -409,6 +409,18 @@
         }
       }
     },
+    "Copies from your iPhone, iPad or another Mac arrive through Universal Clipboard. When this is on, they aren’t saved; when it’s off, they’re saved with the source “Other device”." : {
+      "comment" : "Settings › Ignore: explanation under Ignore copies from other devices (F-61, EC-20).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copies from your iPhone, iPad or another Mac arrive through Universal Clipboard. When this is on, they aren’t saved; when it’s off, they’re saved with the source “Other device”."
+          }
+        }
+      }
+    },
     "Copies of an unchecked kind aren’t added to the history." : {
       "comment" : "Settings: note under the saved content checkboxes (F-07).",
       "extractionState" : "manual",
@@ -597,6 +609,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ignore"
+          }
+        }
+      }
+    },
+    "Ignore copies from other devices" : {
+      "comment" : "Settings toggle (F-61).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignore copies from other devices"
           }
         }
       }
@@ -969,6 +993,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open popup"
+          }
+        }
+      }
+    },
+    "Other device" : {
+      "comment" : "Source of a copy that came from another Apple device through Universal Clipboard (EC-20).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other device"
+          }
+        }
+      }
+    },
+    "Other devices" : {
+      "comment" : "Settings › Ignore section title (F-61).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other devices"
           }
         }
       }

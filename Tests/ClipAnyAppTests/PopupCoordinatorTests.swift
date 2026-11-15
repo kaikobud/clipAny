@@ -43,6 +43,31 @@ struct PopupCoordinatorTests {
         await harness.tearDown()
     }
 
+    /// F-41 AC2 through the composed app: ⌥⇧-click on the icon makes the monitor skip
+    /// exactly the next copy; the one after it is recorded.
+    @Test func testOptionShiftClickIgnoresNextCopy() async throws {
+        let harness = EnvironmentHarness()
+        await harness.start()
+        let monitor = try #require(harness.environment.monitor)
+
+        harness.environment.statusItem?.handleClick(modifiers: [.option, .shift], isRightClick: false)
+        for _ in 0 ..< 300 where await !monitor.isIgnoringNextCopy {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(await monitor.isIgnoringNextCopy)
+        #expect(!harness.environment.settings.paused)
+
+        let handled = harness.environment.capture.handledEventCount
+        _ = harness.pasteboard.copyText("one-time secret")
+        await harness.poll()
+        await harness.waitUntil { harness.environment.capture.handledEventCount > handled }
+        await harness.copy("recorded again")
+
+        #expect(harness.titles == ["recorded again"])
+        #expect(await !monitor.isIgnoringNextCopy)
+        await harness.tearDown()
+    }
+
     /// F-21 AC1: ↩ on item 2 copies it, closes the popup and moves it to item 1.
     @Test func testReturnCopiesClosesAndMovesToTop() async throws {
         let harness = EnvironmentHarness()

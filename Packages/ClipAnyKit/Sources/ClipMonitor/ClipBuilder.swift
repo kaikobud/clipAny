@@ -13,8 +13,9 @@ import Foundation
 ///   bytes are kept unchanged (F-04 AC2).
 /// - `colorHex` for hex-colour text (F-06).
 public struct ClipBuilder: Sendable {
-    /// Types that describe a copy rather than hold its content; not stored.
-    static let metadataTypes: Set = [SourceAppResolver.sourceType]
+    /// Types that describe a copy rather than hold its content; not stored. (A
+    /// stored Universal Clipboard marker would make clipAny's own re-copy look remote.)
+    static let metadataTypes: Set = [SourceAppResolver.sourceType, CaptureRules.remoteClipboardType]
 
     public init() {}
 

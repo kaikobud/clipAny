@@ -79,6 +79,25 @@ struct IgnoreSettingsModelTests {
         #expect(model.regexes.map(\.pattern) == [#"^sk-[A-Za-z0-9]{20,}$"#])
     }
 
+    /// F-61: "Ignore copies from other devices" (off by default) adds the Universal
+    /// Clipboard type to the capture rules and removes it again; the editable type
+    /// list is left alone.
+    @Test func testRemoteToggleAddsAndRemovesType() {
+        let model = IgnoreSettingsModel(settings: settings.store)
+        let remote = CaptureRules.remoteClipboardType
+        #expect(!model.ignoreRemoteDevices)
+        #expect(!settings.store.captureRules.ignoredTypes.contains(remote))
+
+        model.ignoreRemoteDevices = true
+        #expect(settings.store.ignoreRemoteDevices)
+        #expect(settings.store.captureRules.ignoredTypes.contains(remote))
+        #expect(!model.editableTypes.contains(remote))
+
+        model.ignoreRemoteDevices = false
+        #expect(!settings.store.captureRules.ignoredTypes.contains(remote))
+        #expect(model.editableTypes == SettingsDefaults.ignoredTypes)
+    }
+
     /// F-38: picked apps are stored by bundle identifier once; the mode is a setting.
     @Test func testAddAppsAndMode() throws {
         let temp = try TemporaryApps()

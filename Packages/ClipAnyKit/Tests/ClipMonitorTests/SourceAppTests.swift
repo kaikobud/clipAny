@@ -1,5 +1,6 @@
 import AppKit
 import ClipShared
+import ClipTestSupport
 import Foundation
 import Testing
 @testable import ClipMonitor
@@ -64,6 +65,31 @@ struct SourceAppTests {
         #expect(resolver.resolve(snapshot(source: "com.apple.Safari"), frontmost: safari) == safari)
         // An empty declaration is ignored.
         #expect(resolver.resolve(snapshot(source: " "), frontmost: safari) == safari)
+    }
+
+    /// EC-20: a Universal Clipboard copy is recorded (by default) with the source
+    /// "Other device", whatever app is frontmost on the Mac and whatever it declares.
+    @Test func testRemoteCopySourceIsOtherDevice() async throws {
+        let resolver = SourceAppResolver { _ in "TextEdit" }
+        var remote = snapshot(source: "com.apple.TextEdit").items[0]
+        remote.append(TypedData(type: CaptureRules.remoteClipboardType, data: Data()))
+        let resolved = resolver.resolve(PasteboardSnapshot(changeCount: 2, items: [remote]), frontmost: safari)
+        #expect(resolved == SourceAppResolver.otherDevice)
+        #expect(resolved?.isRemoteDevice == true)
+        #expect(resolved?.bundleID == nil)
+        #expect(resolved?.name == "Other device")
+
+        // Through the monitor into the store: recorded, labelled, and the marker type
+        // itself isn't kept (pasting the item back must not look remote).
+        let harness = try MonitorHarness(frontmost: safari)
+        harness.fake.copyText("from my iPhone", extraTypes: [CaptureRules.remoteClipboardType])
+        await harness.monitor.tick()
+        let event = await harness.nextEvent()
+        let summary = try #require(try await harness.store.summaries(sort: .lastCopied).first)
+        #expect(event == .recorded(summary.id, kind: .text))
+        #expect(summary.source == SourceAppResolver.otherDevice)
+        let content = try await harness.store.content(for: summary.id)
+        #expect(!content.representations.contains { $0.type == CaptureRules.remoteClipboardType })
     }
 
     @Test func testInstalledAppNameUsesLaunchServices() {

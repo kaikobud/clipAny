@@ -123,6 +123,26 @@ struct StatusItemControllerTests {
         #expect(harness.actions.primaryAnchors.isEmpty)
     }
 
+    /// F-41 AC2: ⌥⇧-click asks for "ignore next copy" once per click; it neither
+    /// pauses recording nor opens the popup or the menu.
+    @Test func testOptionShiftClickIgnoresNext() async {
+        let harness = Harness()
+        defer { harness.controller.remove() }
+
+        harness.controller.handleClick(modifiers: [.option, .shift], isRightClick: false)
+        await harness.settle()
+        #expect(harness.actions.optionShiftClicks == 1)
+        #expect(harness.actions.optionClicks == 0)
+        #expect(harness.actions.primaryAnchors.isEmpty)
+        #expect(!harness.settings.paused)
+        #expect(!harness.controller.isShownPaused)
+
+        // Caps Lock doesn't change it; each click asks again.
+        harness.controller.handleClick(modifiers: [.option, .shift, .capsLock], isRightClick: false)
+        #expect(harness.actions.optionShiftClicks == 2)
+        #expect(harness.controller.statusItem?.menu == nil)
+    }
+
     @Test func testPausedSettingFromElsewhereDimsIcon() async {
         let harness = Harness()
         defer { harness.controller.remove() }

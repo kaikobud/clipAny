@@ -48,7 +48,10 @@ extension SettingsUITests {
             ),
             (
                 "Ignore",
-                ["appFilterMode", "addAppButton", "builtInType", "ignoredTypesList", "newTypeField", "ignoredRegexList", "newRegexField"]
+                [
+                    "appFilterMode", "addAppButton", "builtInType", "ignoredTypesList", "newTypeField", "ignoreRemoteDevicesToggle",
+                    "ignoredRegexList", "newRegexField",
+                ]
             ),
             ("Advanced", ["pauseToggle", "checkIntervalField", "confirmClearToggle", "eraseAllDataButton"]),
         ]

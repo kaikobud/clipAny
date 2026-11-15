@@ -73,6 +73,24 @@ struct CaptureFilterTests {
         #expect(decide(source: textEdit, runtime: RuntimeCaptureState(ignoreNext: true)) == .skip(.ignoreNext))
     }
 
+    // MARK: Universal Clipboard (F-61)
+
+    @Test func testRemoteClipboardIgnoredWhenToggleOn() {
+        let remoteCopy = text.union([CaptureRules.remoteClipboardType])
+        let other = SourceAppResolver.otherDevice
+        // F-61 AC1: with "Ignore copies from other devices" on, nothing is recorded.
+        let toggleOn = CaptureRules(ignoreRemoteDevices: true)
+        #expect(toggleOn.ignoredTypes.contains(CaptureRules.remoteClipboardType))
+        #expect(decide(remoteCopy, source: other, rules: toggleOn) == .skip(.ignoredType(CaptureRules.remoteClipboardType)))
+        // Local copies are still recorded.
+        #expect(decide(text, source: textEdit, rules: toggleOn) == .record)
+        // EC-20: off (the default), the remote copy is recorded.
+        let toggleOff = CaptureRules()
+        #expect(!toggleOff.ignoreRemoteDevices)
+        #expect(!toggleOff.ignoredTypes.contains(CaptureRules.remoteClipboardType))
+        #expect(decide(remoteCopy, source: other, rules: toggleOff) == .record)
+    }
+
     // MARK: Ignore by regular expression (F-40)
 
     private static let apiKeyPattern = #"^sk-[A-Za-z0-9]{20,}$"#

@@ -132,9 +132,16 @@ public actor ClipboardMonitor {
         runtime.isPaused
     }
 
-    /// "Ignore next copy" (F-41 AC2): a one-shot flag consumed by the next external copy.
+    /// "Ignore next copy" (F-41 AC2): a one-shot flag consumed by the next external
+    /// copy, whatever happens to it. clipAny's own writes and a cleared pasteboard
+    /// don't consume it.
     public func ignoreNextCopy() {
         runtime.ignoreNext = true
+    }
+
+    /// "Ignore next copy" is armed and not yet consumed.
+    public var isIgnoringNextCopy: Bool {
+        runtime.ignoreNext
     }
 
     private func startLoop() {

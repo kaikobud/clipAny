@@ -70,11 +70,25 @@ public final class FrontmostAppTracker: FrontmostAppProviding {
     }
 }
 
-/// Decides a copy's source app (F-32): the app declared by the pasteboard's
-/// `org.nspasteboard.source` type (AC3), else the frontmost app (AC1).
+/// Decides a copy's source app (F-32): "Other device" for a Universal Clipboard
+/// copy (EC-20), else the app declared by the pasteboard's `org.nspasteboard.source`
+/// type (AC3), else the frontmost app (AC1).
 public struct SourceAppResolver: Sendable {
     /// The nspasteboard.org convention: its data is the source app's bundle identifier.
     public static let sourceType = "org.nspasteboard.source"
+
+    /// The source of a copy made on another Apple device (EC-20): never the
+    /// frontmost Mac app, and not "iCloud".
+    public static var otherDevice: AppIdentity {
+        AppIdentity(
+            bundleID: nil,
+            name: String(
+                localized: "Other device",
+                comment: "Source of a copy that came from another Apple device through Universal Clipboard (EC-20)."
+            ),
+            isRemoteDevice: true
+        )
+    }
 
     private let appName: @Sendable (String) -> String?
 
@@ -84,6 +98,9 @@ public struct SourceAppResolver: Sendable {
     }
 
     public func resolve(_ snapshot: PasteboardSnapshot, frontmost: AppIdentity?) -> AppIdentity? {
+        if snapshot.types.contains(CaptureRules.remoteClipboardType) {
+            return Self.otherDevice
+        }
         guard let declared = declaredBundleID(in: snapshot) else { return frontmost }
         if declared == frontmost?.bundleID {
             return frontmost

@@ -3,8 +3,8 @@ import ClipShared
 import Foundation
 import Observation
 
-/// Settings › Ignore: apps (F-38), pasteboard types (F-39) and regular
-/// expressions (F-40).
+/// Settings › Ignore: apps (F-38), pasteboard types (F-39), other devices (F-61)
+/// and regular expressions (F-40).
 @MainActor
 @Observable
 public final class IgnoreSettingsModel {
@@ -79,6 +79,16 @@ public final class IgnoreSettingsModel {
     /// Removes editable types; the built-in markers can't be removed.
     public func removeTypes(_ types: Set<String>) {
         settings.ignoredTypes = settings.ignoredTypes.filter { !types.contains($0) }
+    }
+
+    // MARK: Other devices (F-61)
+
+    /// "Ignore copies from other devices": while on, the capture rules ignore the
+    /// Universal Clipboard marker type `com.apple.is-remote-clipboard`. Off by
+    /// default, so such copies are recorded with the source "Other device" (EC-20).
+    public var ignoreRemoteDevices: Bool {
+        get { settings.ignoreRemoteDevices }
+        set { settings.ignoreRemoteDevices = newValue }
     }
 
     // MARK: Regular expressions (F-40)

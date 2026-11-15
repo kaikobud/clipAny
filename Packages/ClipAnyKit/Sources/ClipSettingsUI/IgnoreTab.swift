@@ -2,7 +2,8 @@ import AppKit
 import ClipShared
 import SwiftUI
 
-/// Settings › Ignore (requirements §5): apps, pasteboard types and regular expressions.
+/// Settings › Ignore (requirements §5): apps, pasteboard types, other devices and
+/// regular expressions.
 struct IgnoreTab: View {
     @Bindable var model: IgnoreSettingsModel
     @State private var selectedApps: Set<String> = []
@@ -15,6 +16,7 @@ struct IgnoreTab: View {
         Form {
             appsSection
             typesSection
+            remoteSection
             regexSection
         }
         .formStyle(.grouped)
@@ -108,6 +110,28 @@ struct IgnoreTab: View {
     private func addType() {
         if model.addType(newType) {
             newType = ""
+        }
+    }
+
+    // MARK: Other devices
+
+    private var remoteSection: some View {
+        Section(String(localized: "Other devices", comment: "Settings › Ignore section title (F-61).")) {
+            Toggle(
+                String(localized: "Ignore copies from other devices", comment: "Settings toggle (F-61)."),
+                isOn: $model.ignoreRemoteDevices
+            )
+            .accessibilityIdentifier("ignoreRemoteDevicesToggle")
+            Text(String(
+                localized: """
+                Copies from your iPhone, iPad or another Mac arrive through Universal Clipboard. When this is on, \
+                they aren’t saved; when it’s off, they’re saved with the source “Other device”.
+                """,
+                comment: "Settings › Ignore: explanation under Ignore copies from other devices (F-61, EC-20)."
+            ))
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 

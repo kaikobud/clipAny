@@ -71,4 +71,24 @@ final class ManualUITests: XCTestCase {
         sheet.buttons["grantAccessButton"].click()
         // The tester confirms that the system Accessibility prompt is now shown.
     }
+
+    /// F-61 AC1 (T-047), guided: Universal Clipboard needs a second Apple device
+    /// signed into the same Apple Account, with Handoff on. The tester turns on
+    /// Settings › Ignore › "Ignore copies from other devices" in the running app, then
+    /// copies text on the iPhone within 2 minutes; no item may appear. With the
+    /// toggle off, the next iPhone copy appears with the source "Other device" (EC-20).
+    @MainActor
+    func testUniversalClipboardCopyIgnoredWhenToggleOn() throws {
+        try requireManualRun(
+            "Settings › Ignore › Ignore copies from other devices on; copy text on an iPhone signed into the same "
+                + "Apple Account: no new item. Toggle off and copy again: a new item whose source is “Other device”."
+        )
+        let app = XCUIApplication()
+        app.launch()
+        defer { app.terminate() }
+        let toggle = app.windows["settingsWindow"].descendants(matching: .any)["ignoreRemoteDevicesToggle"]
+        let isOn = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == 1"), object: toggle)
+        XCTAssertEqual(XCTWaiter().wait(for: [isOn], timeout: 120), .completed, "the toggle was not turned on")
+        // The tester now copies on the iPhone and confirms that no item appears.
+    }
 }

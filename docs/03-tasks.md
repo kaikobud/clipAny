@@ -943,7 +943,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - Matching goes through `ClipShared.BoundedRegex` (ICU via `NSRegularExpression`, `.reportProgress`): a pattern stops at a deadline (100 ms per pattern per copy, `RegexIgnoreStage.defaultTimeLimit`) and then counts as not matching (logged by position). The same type validates patterns in Settings and runs the regex search (T-049). Patterns match as written (case-sensitive unless `(?i)`); empty patterns are invalid. Settings shows an inline error and refuses invalid or blank patterns; a stored invalid one is listed as "Invalid, skipped". The EC-09 limitation is explained in the section's help text.
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-047 · Ignore next copy (⌥⇧-click) and Universal Clipboard control
+### - [x] T-047 · Ignore next copy (⌥⇧-click) and Universal Clipboard control
 - **Module:** ClipboardMonitor + MenuBar + Settings (UI) · **Covers:** F-41 (AC2), F-61, EC-20 · **Depends on:** T-034, T-036, T-021 · **Size:** M
 - **Files:** `Kit/S/ClipMonitor/{ClipboardMonitor,CaptureFilter}.swift`, `Kit/S/ClipMenuBar/StatusItemController.swift`, `Kit/S/ClipSettingsUI/IgnoreTab.swift`, `Kit/T/ClipMonitorTests/{ClipboardMonitorTests,CaptureFilterTests,SourceAppTests}.swift`, `Kit/T/ClipMenuBarTests/StatusItemControllerTests.swift`, `Kit/T/ClipSettingsUITests/IgnoreSettingsModelTests.swift`
 - **Outline:**
@@ -951,14 +951,15 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - `com.apple.is-remote-clipboard` sets the source to "Other device" (`isRemoteDevice = true`).
   - The toggle adds or removes the type in the rules.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `ClipboardMonitorTests.testIgnoreNextSkipsExactlyOne` (F-41 AC2)
     - `StatusItemControllerTests.testOptionShiftClickIgnoresNext` (F-41 AC2)
     - `CaptureFilterTests.testRemoteClipboardIgnoredWhenToggleOn` (F-61 AC1)
     - `SourceAppTests.testRemoteCopySourceIsOtherDevice` (EC-20)
     - `IgnoreSettingsModelTests.testRemoteToggleAddsAndRemovesType`
-  - [ ] Manual: copy on an iPhone with the toggle on → no item (F-61 AC1).
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - Also: `PopupCoordinatorTests.testOptionShiftClickIgnoresNextCopy` (the composed app: ⌥⇧-click on the icon → the monitor skips exactly one copy). Most of the ignore-next path already existed from T-019/T-021/T-034/T-038; this task adds `ClipboardMonitor.isIgnoringNextCopy`, the tests, the "Other device" source, the toggle and its section. `CaptureRules.ignoredTypes` now includes `com.apple.is-remote-clipboard` whenever `ignoreRemoteDevices` is on (so the rules are self-consistent; `SettingsStore.captureRules` no longer inserts it by hand), and the builder no longer stores the marker type as a representation, so pasting such an item back doesn't look remote.
+  - [ ] Manual: copy on an iPhone with the toggle on → no item (F-61 AC1). **Deferred:** needs a second Apple device on the same Apple Account with Handoff, which this host doesn't have. Guided check: `ManualUITests.testUniversalClipboardCopyIgnoredWhenToggleOn` (Manual plan, `CLIPANY_MANUAL=1`); T-089 lists it. The filter side is covered by `CaptureFilterTests.testRemoteClipboardIgnoredWhenToggleOn` and the source label by `SourceAppTests.testRemoteCopySourceIsOtherDevice`.
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-048 · Fuzzy search engine (fzf v1 style)
 - **Module:** Search · **Covers:** F-15 (AC2, AC7 fuzzy stage), NFR-07 (fallback), EC-19 · **Depends on:** T-024 · **Size:** M
