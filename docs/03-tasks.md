@@ -873,13 +873,14 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - `Package.resolved` allowlist.
   - Info.plist check that `SUEnableSystemProfiling` is false.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `NetworkPolicyTests.testNoNetworkAPIsOutsideUpdates`
     - `NetworkPolicyTests.testNoHTMLAttributedStringInit` (EC-04)
     - `DependencyAuditTests.testResolvedPackagesAreAllowlisted`
     - `SparkleConfigTests.testSystemProfilingDisabled`
-  - [ ] Manual (release checklist): `nettop -p <pid>` over 24 h with auto-check off shows 0 connections (NFR-08).
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - Also: `NetworkPolicyTests.testSeededViolationsAreFound` (seeded network and HTML violations in a temporary tree are found; comments are ignored; `ClipUpdates` is allowed), `NetworkPolicyTests.testStrippingCommentsKeepsCodeStringsAndLines`, `DependencyAuditTests.testAuditRejectsUnlistedOrMissingPackages` (a seeded extra transitive package and a missing one both fail)
+  - [ ] Manual (release checklist): `nettop -p <pid>` over 24 h with auto-check off shows 0 connections (NFR-08). **Deferred:** needs the signed release build running for 24 h against the user's real environment, which automated runs must not do; T-089 lists it.
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-043 · Data location and file permissions
 - **Module:** HistoryStore + App · **Covers:** NFR-09, NFR-13 · **Depends on:** T-021, T-014 · **Size:** S
