@@ -10,6 +10,12 @@ struct UITestApp {
     /// The pasteboard the app monitors and writes in this test.
     let pasteboard: NSPasteboard
     let dataDirectory: URL
+    private let opensPopup: Bool
+    private let opensSettings: Bool
+
+    /// How long a window may take to appear after launch, or after a request. Generous:
+    /// the gate runs while the Mac is in use and under build load.
+    static let appearanceTimeout: TimeInterval = 15
 
     init(seed: [String] = [], openPopup: Bool = true, openSettings: Bool = false, extraArguments: [String] = []) {
         let token = UUID().uuidString
@@ -18,6 +24,8 @@ struct UITestApp {
         dataDirectory = FileManager.default.temporaryDirectory.appendingPathComponent("clipany-uitest-\(token)", isDirectory: true)
         app.launchEnvironment["CLIPANY_DATA_DIR"] = dataDirectory.path
         app.launchEnvironment["CLIPANY_PASTEBOARD_NAME"] = pasteboard.name.rawValue
+        opensPopup = openPopup
+        opensSettings = openSettings
         app.launchArguments += ["-ClipAnyUITestMode", "YES"]
         if !seed.isEmpty {
             app.launchArguments += ["-ClipAnyUITestSeed", seed.joined(separator: "|")]
@@ -31,8 +39,83 @@ struct UITestApp {
         app.launchArguments += extraArguments
     }
 
+    /// Launches the app, then waits for the windows it was asked to open (once asking
+    /// again, with a logged reason). The tests still assert that they appeared.
     func launch() {
         app.launch()
+        if opensPopup {
+            _ = waitForPopup()
+        }
+        if opensSettings {
+            _ = waitForSettings()
+        }
+    }
+
+    // MARK: Robustness while the Mac is in use
+
+    /// Waits for the popup's search field. If it isn't there (someone using the Mac
+    /// took the screen while the app started), asks the app once to open it again.
+    @discardableResult
+    func waitForPopup() -> Bool {
+        if searchField.waitForExistence(timeout: Self.appearanceTimeout) {
+            return true
+        }
+        requestPopup(reason: "the popup isn't shown \(Int(Self.appearanceTimeout)) s after launch")
+        return searchField.waitForExistence(timeout: Self.appearanceTimeout)
+    }
+
+    /// The Settings window; asked for once more if it doesn't appear.
+    @discardableResult
+    func waitForSettings() -> Bool {
+        let window = app.windows["settingsWindow"]
+        if window.waitForExistence(timeout: Self.appearanceTimeout) {
+            return true
+        }
+        request("com.clipany.uitests.openSettings", reason: "Settings isn't shown \(Int(Self.appearanceTimeout)) s after launch")
+        return window.waitForExistence(timeout: Self.appearanceTimeout)
+    }
+
+    /// Asks the running app to open the popup (the harness's one retry uses it).
+    func requestPopup(reason: String) {
+        request("com.clipany.uitests.openPopup", reason: reason)
+    }
+
+    /// Posts a UI-test request (`UITestRequests` in the app), addressed by this test's
+    /// pasteboard name so only this app instance reacts, and logs why.
+    private func request(_ name: String, reason: String) {
+        XCTContext.runActivity(named: "Asking the app again: \(reason)") { _ in
+            DistributedNotificationCenter.default().postNotificationName(
+                NSNotification.Name(name),
+                object: pasteboard.name.rawValue,
+                userInfo: nil,
+                deliverImmediately: true
+            )
+        }
+    }
+
+    /// Types into the popup. If key focus moved to another app (someone using the
+    /// Mac), the search field is clicked first so the keys reach the popup, never
+    /// another app.
+    func type(_ text: String) {
+        focusSearchField()
+        searchField.typeText(text)
+    }
+
+    func typeKey(_ key: XCUIKeyboardKey, modifierFlags: XCUIElement.KeyModifierFlags = []) {
+        focusSearchField()
+        searchField.typeKey(key, modifierFlags: modifierFlags)
+    }
+
+    func typeKey(_ key: String, modifierFlags: XCUIElement.KeyModifierFlags) {
+        focusSearchField()
+        searchField.typeKey(key, modifierFlags: modifierFlags)
+    }
+
+    private func focusSearchField() {
+        guard searchField.exists, (searchField.value(forKey: "hasKeyboardFocus") as? Bool) != true else { return }
+        XCTContext.runActivity(named: "The search field lost keyboard focus; clicking it") { _ in
+            searchField.click()
+        }
     }
 
     func tearDown() {

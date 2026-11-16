@@ -68,6 +68,30 @@ struct PopupCoordinatorTests {
         await harness.tearDown()
     }
 
+    /// ADR-0006: key focus moving to another app closes the popup (the product and
+    /// the test host); DEBUG UI-test mode turns that off so a person using the Mac
+    /// can't close the popup under a UI test.
+    @Test func testFocusLossClosesPopupUnlessUITestMode() async throws {
+        let harness = EnvironmentHarness()
+        await harness.start()
+        let popup = harness.popup
+        #expect(popup.closesOnResignKey)
+
+        popup.open(from: .hotkey)
+        popup.panel.resignKeyHandler?()
+        #expect(!popup.isOpen)
+
+        popup.closesOnResignKey = false
+        popup.open(from: .hotkey)
+        popup.panel.resignKeyHandler?()
+        #expect(popup.isOpen)
+
+        // The harness builds its dependencies with the default (on); UI-test mode is off.
+        let uiTest = try #require(DebugLaunchConfiguration.current(arguments: ["-ClipAnyUITestMode", "YES"], environment: [:]))
+        #expect(!uiTest.dependencies().closesPopupOnFocusLoss)
+        await harness.tearDown()
+    }
+
     /// F-21 AC1: ↩ on item 2 copies it, closes the popup and moves it to item 1.
     @Test func testReturnCopiesClosesAndMovesToTop() async throws {
         let harness = EnvironmentHarness()

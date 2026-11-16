@@ -15,7 +15,7 @@ final class EndToEndUITests: XCTestCase {
         let harness = UITestApp(seed: ["older item"])
         harness.launch()
         defer { harness.tearDown() }
-        XCTAssertTrue(harness.searchField.waitForExistence(timeout: 10), "the popup did not open")
+        XCTAssertTrue(harness.searchField.waitForExistence(timeout: UITestApp.appearanceTimeout), "the popup did not open")
         XCTAssertTrue(harness.waitForRowCount(1))
 
         let text = "alpha \(UUID().uuidString.prefix(8))"

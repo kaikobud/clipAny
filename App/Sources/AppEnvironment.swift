@@ -121,6 +121,7 @@ final class AppEnvironment {
         let eraser = eraser
         maintenance.onEraseAllData = { try await eraser.eraseAllData() }
         popupCoordinator.popup = popup
+        popup.closesOnResignKey = dependencies.closesPopupOnFocusLoss
         // A paste refused for lack of trust shows the explanation (ADR-0014 §4, F-22 AC2, EC-29).
         let explainer = explainer
         popupCoordinator.onNeedsAccessibility = { explainer.show() }

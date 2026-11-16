@@ -16,8 +16,8 @@ final class SettingsUITests: XCTestCase {
         harness.launch()
         defer { harness.tearDown() }
 
-        XCTAssertTrue(harness.searchField.waitForExistence(timeout: 10), "the popup did not open")
-        harness.searchField.typeKey(",", modifierFlags: .command)
+        XCTAssertTrue(harness.searchField.waitForExistence(timeout: UITestApp.appearanceTimeout), "the popup did not open")
+        harness.typeKey(",", modifierFlags: .command)
 
         let window = harness.app.windows["settingsWindow"]
         XCTAssertTrue(window.waitForExistence(timeout: 10), "⌘, did not open Settings")

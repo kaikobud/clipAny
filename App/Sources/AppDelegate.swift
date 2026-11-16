@@ -7,6 +7,10 @@ import os
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) var environment: AppEnvironment?
     private let logger = Log.logger(.app)
+    #if DEBUG
+        /// UI-test mode: the test's requests to show the popup or Settings again.
+        private var uiTestRequests: UITestRequests?
+    #endif
 
     func applicationDidFinishLaunching(_: Notification) {
         let productName = Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String
@@ -15,7 +19,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.environment = environment
         environment.start()
         #if DEBUG
-            if UITestLaunchOptions.current.opensSettings {
+            let options = UITestLaunchOptions.current
+            if options.isEnabled, let token = options.pasteboardName {
+                uiTestRequests = UITestRequests(token: token, environment: environment)
+            }
+            if options.opensSettings {
                 environment.settingsWindow.show()
             }
         #endif

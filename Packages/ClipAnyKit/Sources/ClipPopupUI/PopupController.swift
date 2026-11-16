@@ -36,6 +36,10 @@ public final class PopupController {
     public let searchField = SearchFieldController()
     /// Called after the panel opened or closed.
     public var onVisibilityChange: ((Bool) -> Void)?
+    /// Whether key focus moving to another app closes the popup (ADR-0006). Always
+    /// on in the product; DEBUG UI-test mode turns it off so a person using the Mac
+    /// while UI tests run can't close the popup under a test.
+    public var closesOnResignKey = true
 
     private let settings: SettingsStore
     private let screens: any ScreenProviding
@@ -84,7 +88,8 @@ public final class PopupController {
             self?.handleKeyDown(event) ?? false
         }
         panel.resignKeyHandler = { [weak self] in
-            self?.close(reason: .resignedKey)
+            guard let self, closesOnResignKey else { return }
+            close(reason: .resignedKey)
         }
         resizeObserver = NotificationCenter.default.addObserver(
             forName: NSWindow.didEndLiveResizeNotification,

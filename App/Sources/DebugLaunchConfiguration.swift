@@ -94,6 +94,10 @@
             dependencies.startsHotkeys = false
             dependencies.seed = options.seed
             dependencies.opensPopupWhenReady = options.opensPopup
+            // A person using the Mac while UI tests run (a click or an app switch)
+            // must not close the popup under a test. The product behaviour is
+            // covered by PopupPanelTests and PopupCoordinatorTests.
+            dependencies.closesPopupOnFocusLoss = false
             return dependencies
         }
 

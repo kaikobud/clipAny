@@ -57,6 +57,9 @@ struct AppDependencies {
     var seed: [String] = []
     /// DEBUG UI tests: open the popup once the history is loaded.
     var opensPopupWhenReady = false
+    /// Whether the popup closes when key focus moves to another app (ADR-0006).
+    /// Only DEBUG UI-test mode turns it off.
+    var closesPopupOnFocusLoss = true
     /// DEBUG fake Accessibility: the spy's prompt count, shown to UI tests.
     var debugPromptCount: (@MainActor () -> Int)?
 

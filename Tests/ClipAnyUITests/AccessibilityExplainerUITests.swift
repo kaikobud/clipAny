@@ -16,10 +16,10 @@ final class AccessibilityExplainerUITests: XCTestCase {
         let harness = UITestApp(seed: [item], extraArguments: ["-ClipAnyFakeAccessibility", "untrusted"])
         harness.launch()
         defer { harness.tearDown() }
-        XCTAssertTrue(harness.searchField.waitForExistence(timeout: 10), "the popup did not open")
+        XCTAssertTrue(harness.searchField.waitForExistence(timeout: UITestApp.appearanceTimeout), "the popup did not open")
         XCTAssertTrue(harness.waitForRowCount(1))
 
-        harness.searchField.typeKey(.return, modifierFlags: .option)
+        harness.typeKey(.return, modifierFlags: .option)
 
         let sheet = harness.app.windows["accessibilityExplainer"]
         XCTAssertTrue(sheet.waitForExistence(timeout: 5), "the explanation sheet did not appear")
