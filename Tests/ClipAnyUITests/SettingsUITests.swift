@@ -19,17 +19,17 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(harness.searchField.waitForExistence(timeout: UITestApp.appearanceTimeout), "the popup did not open")
         harness.typeKey(",", modifierFlags: .command)
 
-        let window = harness.app.windows["settingsWindow"]
-        XCTAssertTrue(window.waitForExistence(timeout: 10), "⌘, did not open Settings")
-        XCTAssertTrue(harness.app.wait(for: .runningForeground, timeout: 5), "Settings activates clipAny (F-33 AC1)")
-        XCTAssertTrue(harness.searchField.waitForNonExistence(timeout: 5), "the popup closes when Settings opens")
-        for name in ["togglePopup", "deleteItem", "pinItem", "togglePreview"] {
-            let recorder = window.descendants(matching: .any)["shortcutRecorder.\(name)"]
-            XCTAssertTrue(recorder.waitForExistence(timeout: 5), "missing recorder \(name)")
+        // F-33 AC1, sampled every 50 ms right after ⌘,: Settings is shown and clipAny
+        // is active. A person's app taking activation back a moment later doesn't undo it.
+        XCTAssertTrue(harness.showsSettingsInForeground(within: 5), "⌘, opens Settings and activates clipAny (F-33 AC1)")
+        XCTAssertTrue(harness.searchField.waitForNonExistence(timeout: UITestApp.appearanceTimeout), "the popup closes when Settings opens")
+
+        XCTAssertTrue(harness.ensureSettingsFront(), "Settings isn't shown")
+        let identifiers = ["togglePopup", "deleteItem", "pinItem", "togglePreview"].map { "shortcutRecorder.\($0)" }
+            + ["autoPasteToggle", "alwaysPlainToggle", "searchModePicker"]
+        for identifier in identifiers {
+            XCTAssertNotNil(harness.settingsElement(identifier), "General: missing \(identifier)")
         }
-        XCTAssertTrue(window.descendants(matching: .any)["autoPasteToggle"].exists)
-        XCTAssertTrue(window.descendants(matching: .any)["alwaysPlainToggle"].exists)
-        XCTAssertTrue(window.descendants(matching: .any)["searchModePicker"].exists, "missing the Search mode menu (F-15)")
     }
 }
 
@@ -42,8 +42,8 @@ extension SettingsUITests {
         harness.launch()
         defer { harness.tearDown() }
 
-        let window = harness.app.windows["settingsWindow"]
-        XCTAssertTrue(window.waitForExistence(timeout: 10), "the Settings window did not open")
+        let window = harness.settingsWindow
+        XCTAssertTrue(harness.ensureSettingsFront(), "the Settings window did not open")
         let tabs: [(String, [String])] = [
             (
                 "Storage",
@@ -63,20 +63,27 @@ extension SettingsUITests {
             ("Advanced", ["pauseToggle", "checkIntervalField", "confirmClearToggle", "eraseAllDataButton"]),
         ]
         for (tab, identifiers) in tabs {
-            selectTab(tab, in: window)
+            selectTab(tab, in: window, harness: harness)
+            XCTAssertTrue(harness.ensureSettingsFront(), "\(tab): Settings isn't shown")
             for identifier in identifiers {
-                XCTAssertTrue(
-                    window.descendants(matching: .any)[identifier].firstMatch.waitForExistence(timeout: 5),
-                    "\(tab): missing \(identifier)"
-                )
+                XCTAssertNotNil(harness.settingsElement(identifier), "\(tab): missing \(identifier)")
             }
         }
     }
 
-    /// SwiftUI's macOS `TabView` exposes its tabs as radio buttons of a tab group.
-    private func selectTab(_ title: String, in window: XCUIElement) {
+    /// SwiftUI's macOS `TabView` exposes its tabs as radio buttons or tabs of a tab
+    /// group (it varies by macOS version). Settings is brought to the front first, so
+    /// the click can only land on clipAny's window.
+    private func selectTab(_ title: String, in window: XCUIElement, harness: UITestApp) {
+        XCTAssertTrue(harness.ensureSettingsFront(), "\(title): Settings isn't shown")
         let candidates = [window.radioButtons[title], window.tabs[title], window.buttons[title]]
-        guard let tab = candidates.first(where: { $0.waitForExistence(timeout: 2) }) else {
+        let deadline = Date().addingTimeInterval(UITestApp.appearanceTimeout)
+        var tab = candidates.first(where: \.exists)
+        while tab == nil, Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.25))
+            tab = candidates.first(where: \.exists)
+        }
+        guard let tab else {
             XCTFail("no tab \(title)")
             return
         }

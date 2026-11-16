@@ -67,12 +67,82 @@ struct UITestApp {
     /// The Settings window; asked for once more if it doesn't appear.
     @discardableResult
     func waitForSettings() -> Bool {
-        let window = app.windows["settingsWindow"]
+        let window = settingsWindow
         if window.waitForExistence(timeout: Self.appearanceTimeout) {
             return true
         }
         request("com.clipany.uitests.openSettings", reason: "Settings isn't shown \(Int(Self.appearanceTimeout)) s after launch")
         return window.waitForExistence(timeout: Self.appearanceTimeout)
+    }
+
+    var settingsWindow: XCUIElement {
+        app.windows["settingsWindow"]
+    }
+
+    /// Makes sure clipAny is the active app with Settings shown before a test
+    /// interacts with Settings.
+    ///
+    /// While another app holds activation, clipAny stays in the background: macOS 14+
+    /// cooperative activation only lets an app activate itself when it handled the
+    /// user's input, so neither `NSApp.activate()` from a request nor
+    /// `XCUIApplication.activate()` brings it forward, and XCUITest's snapshot of a
+    /// background accessory app usually has no Settings window. The popup, a
+    /// non-activating panel at pop-up-menu level, stays reachable. So Settings is
+    /// brought back the way a person would: the popup (asked for once, if it isn't
+    /// shown) and a click on its Settings button, which is input to clipAny and so
+    /// activates it (F-33). The click can only land on the popup, which floats above
+    /// other apps' windows. Logged as an activity.
+    @discardableResult
+    func ensureSettingsFront() -> Bool {
+        if app.state == .runningForeground, settingsWindow.exists {
+            return true
+        }
+        XCTContext
+            .runActivity(
+                named: "clipAny isn't active with Settings shown (app state \(app.state.rawValue)); reopening Settings from the popup"
+            ) { _ in
+                if !searchField.exists {
+                    requestPopup(reason: "the popup is needed to bring Settings back")
+                }
+                let settingsButton = app.buttons["footerSettings"]
+                guard settingsButton.waitForExistence(timeout: Self.appearanceTimeout) else { return }
+                settingsButton.click()
+            }
+        return becomesForeground(within: Self.appearanceTimeout) && settingsWindow.waitForExistence(timeout: Self.appearanceTimeout)
+    }
+
+    /// An element of the Settings window, re-establishing Settings first if clipAny
+    /// lost activation in the meantime. `nil` if it doesn't appear.
+    func settingsElement(_ identifier: String) -> XCUIElement? {
+        let element = settingsWindow.descendants(matching: .any)[identifier].firstMatch
+        if element.waitForExistence(timeout: 2) {
+            return element
+        }
+        ensureSettingsFront()
+        return element.waitForExistence(timeout: Self.appearanceTimeout) ? element : nil
+    }
+
+    /// Whether clipAny is the active app with Settings shown, at some moment within
+    /// `timeout`, sampled every 50 ms right after the request that should do both
+    /// (F-33 AC1). Another app taking activation back afterwards doesn't hide it.
+    func showsSettingsInForeground(within timeout: TimeInterval) -> Bool {
+        waitUntil(timeout: timeout, interval: 0.05) { app.state == .runningForeground && settingsWindow.exists }
+    }
+
+    /// Whether clipAny becomes the active app within `timeout`, sampled every 50 ms
+    /// (XCUITest's own state wait samples about once a second, so another app taking
+    /// activation back within that second would hide a real activation).
+    func becomesForeground(within timeout: TimeInterval) -> Bool {
+        waitUntil(timeout: timeout, interval: 0.05) { app.state == .runningForeground }
+    }
+
+    private func waitUntil(timeout: TimeInterval, interval: TimeInterval = 0.25, _ condition: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while !condition() {
+            guard Date() < deadline else { return false }
+            RunLoop.current.run(until: Date().addingTimeInterval(interval))
+        }
+        return true
     }
 
     /// Asks the running app to open the popup (the harness's one retry uses it).
