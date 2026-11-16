@@ -1,6 +1,7 @@
+import ClipShared
 import SwiftUI
 
-/// Settings › Storage (requirements §5): saved content types, history size, database size.
+/// Settings › Storage (requirements §5): saved content types, history size, sort order, database size.
 struct StorageTab: View {
     @Bindable var model: StorageSettingsModel
 
@@ -47,6 +48,15 @@ struct StorageTab: View {
                 Text(String(localized: "Pinned items don't count toward the limit.", comment: "Settings: note under History size."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                Picker(
+                    String(localized: "Sort by", comment: "Settings: the order of the history list (F-36)."),
+                    selection: $model.sortOrder
+                ) {
+                    ForEach(ClipShared.SortOrder.allCases, id: \.self) { order in
+                        Text(StorageSettingsModel.title(of: order)).tag(order)
+                    }
+                }
+                .accessibilityIdentifier("sortOrderPicker")
                 LabeledContent(String(localized: "Database size on disk", comment: "Settings: read-only label (F-35).")) {
                     Text(model.databaseSizeText ?? String(localized: "—", comment: "Settings: a value that isn't known yet."))
                         .monospacedDigit()

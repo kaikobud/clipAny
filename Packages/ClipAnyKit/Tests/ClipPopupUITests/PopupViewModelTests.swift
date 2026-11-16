@@ -198,6 +198,50 @@ struct PopupViewModelTests {
         #expect(harness.selectedTitle == "c")
     }
 
+    /// F-36: changing "Sort by" re-subscribes in the new order and the list reorders
+    /// live, keeping the selection on the same item; a shown search follows too.
+    @Test func testSortChangeReordersLive() async {
+        func item(_ id: Int64, _ title: String, copies: Int) -> ClipSummary {
+            let date = Date(timeIntervalSince1970: 1_800_000_000 - Double(id))
+            return ClipSummary(
+                id: ItemID(id), kind: .text, title: title, isPinned: false, pinKey: nil, pinOrder: nil, copyCount: copies,
+                firstCopiedAt: date, lastCopiedAt: date, byteSize: 1
+            )
+        }
+        // F-36 AC1's history, newest first: a (re-copied, 2 copies), c, b.
+        let pin = FakeHistory.text(9, "pin", pinOrder: 0)
+        let harness = await Harness([pin, item(1, "a", copies: 2), item(3, "c", copies: 1), item(2, "b", copies: 1)])
+        #expect(harness.titles == ["pin", "a", "c", "b"])
+        await harness.send(.moveDown, .moveDown)
+        #expect(harness.selectedTitle == "c")
+
+        harness.settings.sortOrder = .firstCopied
+        await harness.waitUntil { harness.titles == ["pin", "b", "c", "a"] }
+        #expect(harness.selectedTitle == "c")
+
+        harness.settings.sortOrder = .copyCount
+        await harness.waitUntil { harness.titles == ["pin", "a", "c", "b"] }
+        #expect(await harness.history.requestedSorts == [.lastCopied, .firstCopied, .copyCount])
+
+        // With a query shown, the hits reorder the same way.
+        await harness.type("a")
+        harness.settings.sortOrder = .firstCopied
+        while await harness.history.requestedSorts.count < 4 {
+            await Task.yield()
+        }
+        await harness.viewModel.pendingSearch?.value
+        #expect(harness.titles == ["a"])
+
+        // Stopped: a later change doesn't subscribe again.
+        harness.viewModel.stop()
+        harness.settings.sortOrder = .lastCopied
+        for _ in 0 ..< 20 {
+            await Task.yield()
+        }
+        let sorts = await harness.history.requestedSorts
+        #expect(sorts == [.lastCopied, .firstCopied, .copyCount, .firstCopied])
+    }
+
     @Test func testNoResultsState() async {
         let harness = await Harness(items("alpha", "beta"))
         #expect(!harness.viewModel.noResults)

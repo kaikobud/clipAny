@@ -45,6 +45,18 @@ struct StorageSettingsModelTests {
         #expect(settings.store.captureRules.saveImages)
     }
 
+    /// F-36: "Sort by" (default Last copied) writes the setting and the retention
+    /// policy the monitor evicts by (AC2).
+    @Test func testSortByMenuWritesSettingAndRetention() {
+        let model = model()
+        #expect(model.sortOrder == .lastCopied)
+        model.sortOrder = .copyCount
+        #expect(settings.store.sortOrder == .copyCount)
+        #expect(settings.store.captureRules.retention.sort == .copyCount)
+        let titles = ClipShared.SortOrder.allCases.map(StorageSettingsModel.title(of:))
+        #expect(titles == ["Last copied", "First copied", "Number of copies"])
+    }
+
     /// F-35 AC2: lowering 200 → 50 asks the store to evict down to 50 within 1 s.
     @Test func testLoweringSizeAppliesRetentionWithin1s() async {
         let model = model()

@@ -5,8 +5,10 @@ import Foundation
 /// (architecture §11). Records every mutation and publishes the new summary list to
 /// every `summaryChanges` stream, like the store's `ValueObservation`.
 ///
-/// Order: pins first (by `pinOrder`), then unpinned items in the order given,
-/// newest first. The sort argument is ignored.
+/// Order: pins first (by `pinOrder`), then unpinned items. The order given is taken
+/// as "Last copied" (newest first); "First copied" reverses it, and "Number of
+/// copies" sorts it by `copyCount`, descending (stable). Every requested sort is
+/// recorded in ``requestedSorts``.
 public actor FakeHistory: HistoryReading, HistoryEditing {
     public enum FakeError: Error, Equatable {
         case notFound(ItemID)
@@ -27,12 +29,17 @@ public actor FakeHistory: HistoryReading, HistoryEditing {
 
     private var items: [ClipSummary]
     private var contents: [ItemID: ClipContent] = [:]
-    private var continuations: [UUID: AsyncThrowingStream<[ClipSummary], any Error>.Continuation] = [:]
+    private var continuations: [UUID: (
+        sort: ClipShared.SortOrder,
+        continuation: AsyncThrowingStream<[ClipSummary], any Error>.Continuation
+    )] = [:]
     private var nextID: Int64
 
     public private(set) var deleted: [[ItemID]] = []
     public private(set) var pinCalls: [PinCall] = []
     public private(set) var clearCalls: [ClearScope] = []
+    /// The sort of every `summaryChanges` subscription, in order.
+    public private(set) var requestedSorts: [ClipShared.SortOrder] = []
 
     public init(_ summaries: [ClipSummary] = []) {
         items = summaries
@@ -60,14 +67,14 @@ public actor FakeHistory: HistoryReading, HistoryEditing {
 
     // MARK: HistoryReading
 
-    public func summaries(sort _: ClipShared.SortOrder) -> [ClipSummary] {
-        ordered
+    public func summaries(sort: ClipShared.SortOrder) -> [ClipSummary] {
+        ordered(by: sort)
     }
 
-    public nonisolated func summaryChanges(sort _: ClipShared.SortOrder) -> AsyncThrowingStream<[ClipSummary], any Error> {
+    public nonisolated func summaryChanges(sort: ClipShared.SortOrder) -> AsyncThrowingStream<[ClipSummary], any Error> {
         let (stream, continuation) = AsyncThrowingStream.makeStream(of: [ClipSummary].self, throwing: (any Error).self)
         let id = UUID()
-        Task { await self.register(continuation, id: id) }
+        Task { await self.register(continuation, id: id, sort: sort) }
         continuation.onTermination = { _ in
             Task { await self.unregister(id) }
         }
@@ -156,7 +163,23 @@ public actor FakeHistory: HistoryReading, HistoryEditing {
     // MARK: Internals
 
     private var ordered: [ClipSummary] {
-        items.filter(\.isPinned).sorted { ($0.pinOrder ?? 0) < ($1.pinOrder ?? 0) } + items.filter { !$0.isPinned }
+        ordered(by: .lastCopied)
+    }
+
+    private func ordered(by sort: ClipShared.SortOrder) -> [ClipSummary] {
+        let pins = items.filter(\.isPinned).sorted { ($0.pinOrder ?? 0) < ($1.pinOrder ?? 0) }
+        let unpinned = items.filter { !$0.isPinned }
+        switch sort {
+        case .lastCopied:
+            return pins + unpinned
+        case .firstCopied:
+            return pins + unpinned.reversed()
+        case .copyCount:
+            let byCount = unpinned.enumerated().sorted { lhs, rhs in
+                lhs.element.copyCount != rhs.element.copyCount ? lhs.element.copyCount > rhs.element.copyCount : lhs.offset < rhs.offset
+            }
+            return pins + byCount.map(\.element)
+        }
     }
 
     private func update(_ id: ItemID, _ change: (ClipSummary) -> ClipSummary) throws {
@@ -165,9 +188,14 @@ public actor FakeHistory: HistoryReading, HistoryEditing {
         publish()
     }
 
-    private func register(_ continuation: AsyncThrowingStream<[ClipSummary], any Error>.Continuation, id: UUID) {
-        continuations[id] = continuation
-        continuation.yield(ordered)
+    private func register(
+        _ continuation: AsyncThrowingStream<[ClipSummary], any Error>.Continuation,
+        id: UUID,
+        sort: ClipShared.SortOrder
+    ) {
+        requestedSorts.append(sort)
+        continuations[id] = (sort, continuation)
+        continuation.yield(ordered(by: sort))
     }
 
     private func unregister(_ id: UUID) {
@@ -175,9 +203,8 @@ public actor FakeHistory: HistoryReading, HistoryEditing {
     }
 
     private func publish() {
-        let snapshot = ordered
-        for continuation in continuations.values {
-            continuation.yield(snapshot)
+        for (sort, continuation) in continuations.values {
+            continuation.yield(ordered(by: sort))
         }
     }
 }

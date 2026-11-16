@@ -46,7 +46,10 @@ extension SettingsUITests {
         let tabs: [(String, [String])] = [
             (
                 "Storage",
-                ["saveTextToggle", "saveImagesToggle", "saveFilesToggle", "historySizeField", "historySizeStepper", "databaseSize"]
+                [
+                    "saveTextToggle", "saveImagesToggle", "saveFilesToggle", "historySizeField", "historySizeStepper", "sortOrderPicker",
+                    "databaseSize",
+                ]
             ),
             (
                 "Ignore",

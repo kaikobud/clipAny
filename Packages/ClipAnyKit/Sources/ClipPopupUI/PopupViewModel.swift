@@ -89,6 +89,14 @@ public final class PopupViewModel {
         guard observation == nil else { return }
         settingsGeneration &+= 1
         observeSearchMode(generation: settingsGeneration)
+        observeSortOrder(generation: settingsGeneration)
+        subscribe()
+    }
+
+    /// Follows the summaries in the current sort order (F-36), replacing any
+    /// previous subscription.
+    private func subscribe() {
+        observation?.cancel()
         let stream = reader.summaryChanges(sort: settings.sortOrder)
         observation = Task { [weak self] in
             do {
@@ -99,6 +107,20 @@ public final class PopupViewModel {
                 return
             } catch {
                 self?.logger.error("summary observation failed: \(String(describing: error), privacy: .public)")
+            }
+        }
+    }
+
+    /// F-36: a new sort order in Settings re-subscribes, so the list (and a shown
+    /// search's rows) reorder live; the selection stays on the same item (EC-30).
+    private func observeSortOrder(generation: Int) {
+        _ = withObservationTracking {
+            settings.sortOrder
+        } onChange: { [weak self] in
+            Task { @MainActor [weak self] in
+                guard let self, settingsGeneration == generation, observation != nil else { return }
+                observeSortOrder(generation: generation)
+                subscribe()
             }
         }
     }

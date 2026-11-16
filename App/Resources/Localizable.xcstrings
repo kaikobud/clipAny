@@ -565,6 +565,18 @@
         }
       }
     },
+    "First copied" : {
+      "comment" : "Settings › Storage: a sort order (F-36).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "First copied"
+          }
+        }
+      }
+    },
     "Fuzzy" : {
       "comment" : "Search mode (F-15): the typed characters in order.",
       "extractionState" : "manual",
@@ -817,6 +829,18 @@
         }
       }
     },
+    "Last copied" : {
+      "comment" : "Settings › Storage: a sort order (F-36).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last copied"
+          }
+        }
+      }
+    },
     "Launch at login" : {
       "comment" : "Settings toggle (F-54).",
       "extractionState" : "manual",
@@ -1005,6 +1029,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Not now"
+          }
+        }
+      }
+    },
+    "Number of copies" : {
+      "comment" : "Settings › Storage: a sort order (F-36).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Number of copies"
           }
         }
       }
@@ -1521,6 +1557,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Settings…"
+          }
+        }
+      }
+    },
+    "Sort by" : {
+      "comment" : "Settings: the order of the history list (F-36).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sort by"
           }
         }
       }

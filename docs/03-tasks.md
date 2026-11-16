@@ -1010,16 +1010,18 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - Also: `PopupViewModelSearchTests.testModeChangeResearchesCurrentQuery` (changing the mode in Settings re-runs the shown query), `GeneralSettingsModelTests.testSearchModeMenuWritesSetting`, and `SettingsUITests.testGeneralTabShowsShortcutRecorders` now checks the Search mode menu. The search code moved from `PopupViewModel.swift` into `PopupViewModel+Search.swift`. Mixed results are ranked by score too: its exact and regex stages score 0, so only fuzzy-stage hits are reordered (I-08).
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-051 · Sort order (Last copied, First copied, Number of copies)
+### - [x] T-051 · Sort order (Last copied, First copied, Number of copies)
 - **Module:** HistoryStore + PopupUI + Settings (UI) · **Covers:** F-36 · **Depends on:** T-038 · **Size:** S
 - **Files:** `Kit/S/ClipHistory/HistoryStore+Observation.swift` (sort SQL), `Kit/S/ClipSettingsUI/StorageTab.swift`, `Kit/T/ClipHistoryTests/HistoryStoreSortTests.swift`, `Kit/T/ClipPopupUITests/PopupViewModelTests.swift`
 - **Outline:** The `ORDER BY` per sort uses the indexes in §4.1. A setting change re-subscribes the observation.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `HistoryStoreSortTests.testLastFirstAndCountOrders` (F-36 AC1)
     - `HistoryStoreSortTests.testEvictionFollowsSortAfterChange` (F-36 AC2)
     - `PopupViewModelTests.testSortChangeReordersLive`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - Also: `HistoryStoreSortTests.testSortQueriesUseIndexes` (EXPLAIN QUERY PLAN: each sort's display and eviction queries search their §4.1 index; the `id` tie-breaker only sorts ties), `StorageSettingsModelTests.testSortByMenuWritesSettingAndRetention`; `SettingsUITests.testStorageIgnoreAndAdvancedTabsShowControls` checks the Sort by menu.
+    - The sort SQL and the sort-aware eviction already existed (T-013/T-016), so `HistoryStore+Observation.swift` needed no change. New: the view model follows `settings.sortOrder` and re-subscribes `summaryChanges(sort:)` on a change (selection kept on the same item); the monitor already evicts by `captureRules.retention.sort`. Settings › Storage gains "Sort by". `FakeHistory` now honours the requested sort (given order = Last copied; First copied reverses it; Number of copies sorts by count, stable) and records `requestedSorts`.
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-052 · Highlight styles
 - **Module:** PopupUI + Settings (UI) · **Covers:** F-16 · **Depends on:** T-050 · **Size:** S

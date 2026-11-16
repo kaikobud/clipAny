@@ -3,7 +3,8 @@ import ClipShared
 import Foundation
 import Observation
 
-/// Settings › Storage: saved content types (F-07) and the history size (F-35).
+/// Settings › Storage: saved content types (F-07), the history size (F-35) and the
+/// sort order (F-36).
 @MainActor
 @Observable
 public final class StorageSettingsModel {
@@ -56,6 +57,24 @@ public final class StorageSettingsModel {
     public var saveFiles: Bool {
         get { settings.saveFiles }
         set { settings.saveFiles = newValue }
+    }
+
+    // MARK: Sort order (F-36)
+
+    /// "Sort by": Last copied by default. The popup list reorders live, and
+    /// eviction removes the end of this order (F-36 AC2).
+    public var sortOrder: ClipShared.SortOrder {
+        get { settings.sortOrder }
+        set { settings.sortOrder = newValue }
+    }
+
+    /// The menu's title for each order.
+    public static func title(of order: ClipShared.SortOrder) -> String {
+        switch order {
+        case .lastCopied: String(localized: "Last copied", comment: "Settings › Storage: a sort order (F-36).")
+        case .firstCopied: String(localized: "First copied", comment: "Settings › Storage: a sort order (F-36).")
+        case .copyCount: String(localized: "Number of copies", comment: "Settings › Storage: a sort order (F-36).")
+        }
     }
 
     public var historySizeRange: ClosedRange<Int> {
