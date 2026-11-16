@@ -156,6 +156,25 @@ struct SearchIndexTests {
         #expect(second.map(\.id) == [ItemID(1), ItemID(3), ItemID(4)])
     }
 
+    /// An older keystroke's search that reaches the index after it was cancelled
+    /// throws without touching the newer search in flight.
+    @Test func testStaleCancelledCallerDoesNotCancelNewerSearch() async throws {
+        let engine = GatedEngine()
+        let index = SearchIndex { _ in engine }
+        await index.replaceAll(sample)
+
+        let newer = Task { try await index.search("inv", mode: .exact) }
+        await engine.waitUntilStarted()
+        let stale = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try await index.search("in", mode: .exact)
+        }
+        await #expect(throws: CancellationError.self) { try await stale.value }
+        engine.open()
+
+        #expect(try await newer.value.map(\.id) == [ItemID(1), ItemID(3), ItemID(4)])
+    }
+
     @Test func testCallerCancellationPropagates() async throws {
         let engine = GatedEngine()
         let index = SearchIndex { _ in engine }

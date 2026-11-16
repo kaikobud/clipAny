@@ -6,7 +6,8 @@ import ClipShared
 ///   characters (NFR-06); never any blob.
 /// - Each search runs its engine in a child task off this actor. A new search
 ///   cancels the one in flight, whose caller gets `CancellationError` (one
-///   keystroke replaces the previous one).
+///   keystroke replaces the previous one). A search whose caller is already
+///   cancelled throws at once and leaves the one in flight alone.
 /// - Incremental narrowing: when an Exact or Fuzzy query extends the previous one
 ///   and the documents haven't changed, only the previous hits are searched.
 public actor SearchIndex: SearchServing {
@@ -104,6 +105,9 @@ public actor SearchIndex: SearchServing {
 
     /// An empty query lists every document (F-14 AC3).
     public func search(_ query: String, mode: SearchMode) async throws -> [SearchHit] {
+        // A caller that was already cancelled (an older keystroke whose task only now
+        // reached the index) must not cancel the newer search in flight.
+        try Task.checkCancellation()
         inFlight?.cancel()
         inFlight = nil
         generation &+= 1

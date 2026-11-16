@@ -45,6 +45,8 @@ extension PopupViewModel {
         let search = search
         pendingSearch = Task { [weak self] in
             do {
+                // Replaced before it started: don't reach the index at all.
+                try Task.checkCancellation()
                 let found = try await search.search(query, mode: mode)
                 guard let self, !Task.isCancelled, self.query == query, searchMode == mode else { return }
                 hits = Dictionary(found.map { ($0.id, $0) }) { first, _ in first }
