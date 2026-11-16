@@ -35,7 +35,8 @@ final class SettingsUITests: XCTestCase {
 
 @MainActor
 extension SettingsUITests {
-    /// The P0 controls of Storage, Ignore and Advanced are present (T-036).
+    /// The controls of Storage, Appearance, Ignore and Advanced are present (T-036,
+    /// T-045…T-047, T-051, T-052).
     func testStorageIgnoreAndAdvancedTabsShowControls() {
         let harness = UITestApp(openPopup: false, openSettings: true)
         harness.launch()
@@ -51,6 +52,7 @@ extension SettingsUITests {
                     "databaseSize",
                 ]
             ),
+            ("Appearance", ["highlightStylePicker"]),
             (
                 "Ignore",
                 [

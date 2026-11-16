@@ -217,6 +217,18 @@
         }
       }
     },
+    "Bold" : {
+      "comment" : "Settings › Appearance: a highlight style (F-16).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bold"
+          }
+        }
+      }
+    },
     "Cancel" : {
       "comment" : "Alert button.",
       "extractionState" : "manual",
@@ -374,13 +386,25 @@
       }
     },
     "Colour" : {
-      "comment" : "VoiceOver: the kind of a history item.",
+      "comment" : "Colour: the kind of a history item (VoiceOver) and a highlight style, a yellow background (F-16).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Colour"
+          }
+        }
+      }
+    },
+    "Colour shows matches on a yellow background." : {
+      "comment" : "Settings: explanation under Highlight matches (F-16 AC2).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colour shows matches on a yellow background."
           }
         }
       }
@@ -625,6 +649,18 @@
         }
       }
     },
+    "Highlight matches" : {
+      "comment" : "Settings: how matched characters are shown in search results (F-16).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Highlight matches"
+          }
+        }
+      }
+    },
     "History" : {
       "comment" : "Settings › Storage section title.",
       "extractionState" : "manual",
@@ -765,6 +801,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Invalid, skipped"
+          }
+        }
+      }
+    },
+    "Italic" : {
+      "comment" : "Settings › Appearance: a highlight style (F-16).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Italic"
           }
         }
       }
@@ -1537,6 +1585,18 @@
         }
       }
     },
+    "Search results" : {
+      "comment" : "Settings › Appearance section title (F-16).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search results"
+          }
+        }
+      }
+    },
     "Securely deletes the history, pinned items included, and resets every setting. The app then restarts." : {
       "comment" : "Settings: note under Erase All Data (NFR-10).",
       "extractionState" : "manual",
@@ -1737,6 +1797,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Type to search"
+          }
+        }
+      }
+    },
+    "Underline" : {
+      "comment" : "Settings › Appearance: a highlight style (F-16).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Underline"
           }
         }
       }

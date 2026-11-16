@@ -13,6 +13,7 @@ public final class SettingsWindowController {
     public let window: NSWindow
     public let general: GeneralSettingsModel
     public let storage: StorageSettingsModel
+    public let appearance: AppearanceSettingsModel
     public let ignore: IgnoreSettingsModel
     public let advanced: AdvancedSettingsModel
     let navigation = SettingsNavigation()
@@ -35,12 +36,14 @@ public final class SettingsWindowController {
         self.activate = activate
         general = GeneralSettingsModel(settings: settings, accessibility: accessibility, conflicts: conflicts, loginItem: loginItem)
         storage = StorageSettingsModel(settings: settings, maintenance: maintenance)
+        appearance = AppearanceSettingsModel(settings: settings)
         ignore = IgnoreSettingsModel(settings: settings)
         advanced = AdvancedSettingsModel(settings: settings, maintenance: maintenance)
         let hosting = NSHostingController(rootView: SettingsRootView(
             navigation: navigation,
             general: general,
             storage: storage,
+            appearance: appearance,
             ignore: ignore,
             advanced: advanced
         ))

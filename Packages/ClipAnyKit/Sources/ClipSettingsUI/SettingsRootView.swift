@@ -41,6 +41,7 @@ struct SettingsRootView: View {
     @Bindable var navigation: SettingsNavigation
     let general: GeneralSettingsModel
     let storage: StorageSettingsModel
+    let appearance: AppearanceSettingsModel
     let ignore: IgnoreSettingsModel
     let advanced: AdvancedSettingsModel
 
@@ -63,11 +64,13 @@ struct SettingsRootView: View {
             GeneralTab(model: general)
         case .storage:
             StorageTab(model: storage)
+        case .appearance:
+            AppearanceTab(model: appearance)
         case .ignore:
             IgnoreTab(model: ignore)
         case .advanced:
             AdvancedTab(model: advanced)
-        case .appearance, .pins:
+        case .pins:
             PlaceholderTab()
         }
     }

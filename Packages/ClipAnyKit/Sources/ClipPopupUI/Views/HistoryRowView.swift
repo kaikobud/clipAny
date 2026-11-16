@@ -1,4 +1,5 @@
 import AppKit
+import ClipSettings
 import SwiftUI
 
 /// One history row (F-04 AC1, F-20 AC4, F-26 AC1). Semantic system colours only, so it
@@ -7,6 +8,7 @@ struct HistoryRowView: View {
     let row: RowModel
     let isSelected: Bool
     let imageHeight: Int
+    let highlightStyle: HighlightStyle
     let thumbnail: NSImage?
 
     var body: some View {
@@ -54,9 +56,18 @@ struct HistoryRowView: View {
                 .frame(width: size.width, height: size.height)
                 .padding(.vertical, 3)
         } else {
-            Text(row.title)
+            title
                 .lineLimit(1)
                 .truncationMode(.tail)
+        }
+    }
+
+    /// The title with the query's matches in the F-16 style.
+    private var title: Text {
+        if row.titleHighlights.isEmpty {
+            Text(row.title)
+        } else {
+            Text(HighlightRenderer.attributedTitle(row.title, highlights: row.titleHighlights, style: highlightStyle))
         }
     }
 

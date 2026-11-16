@@ -88,7 +88,10 @@ public struct RowModel: Sendable, Equatable, Identifiable {
         case .richText: String(localized: "Rich text", comment: "VoiceOver: the kind of a history item.")
         case .image: String(localized: "Image", comment: "VoiceOver: the kind of a history item.")
         case .file: String(localized: "File", comment: "VoiceOver: the kind of a history item.")
-        case .color: String(localized: "Colour", comment: "VoiceOver: the kind of a history item.")
+        case .color: String(
+                localized: "Colour",
+                comment: "Colour: the kind of a history item (VoiceOver) and a highlight style, a yellow background (F-16)."
+            )
         }
     }
 

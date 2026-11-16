@@ -1023,17 +1023,19 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - The sort SQL and the sort-aware eviction already existed (T-013/T-016), so `HistoryStore+Observation.swift` needed no change. New: the view model follows `settings.sortOrder` and re-subscribes `summaryChanges(sort:)` on a change (selection kept on the same item); the monitor already evicts by `captureRules.retention.sort`. Settings › Storage gains "Sort by". `FakeHistory` now honours the requested sort (given order = Last copied; First copied reverses it; Number of copies sorts by count, stable) and records `requestedSorts`.
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-052 · Highlight styles
+### - [x] T-052 · Highlight styles
 - **Module:** PopupUI + Settings (UI) · **Covers:** F-16 · **Depends on:** T-050 · **Size:** S
 - **Files:** `Kit/S/ClipPopupUI/HighlightRenderer.swift`, `Kit/S/ClipSettingsUI/AppearanceTab.swift` (Highlight menu), `Kit/T/ClipPopupUITests/HighlightStyleTests.swift`
 - **Outline:** `AttributedString` runs from the ranges: bold, italic, underline, or colour (yellow background with a black foreground).
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `HighlightStyleTests.testBoldAppliesOnlyToMatchedRange` (F-16 AC1)
     - `HighlightStyleTests.testColourUsesYellowBackground` (F-16 AC2)
     - `HighlightStyleTests.testItalicAndUnderline`
     - `HighlightStyleTests.testRangesClampedToTitle`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - Also: `AppearanceSettingsModelTests.testHighlightMenuWritesSetting`; `SettingsUITests.testStorageIgnoreAndAdvancedTabsShowControls` checks the Appearance tab's menu.
+    - `HighlightRenderer.attributedTitle` builds the runs; rows render it only when they have highlights (visible rows only, the list is lazy). Colour is a yellow background with a black foreground, so matches stay readable in dark mode and on the selected row. Ranges are clamped, merged and widened to whole scalars. `AppearanceTab.swift` (with `AppearanceSettingsModel`) replaces the Appearance placeholder; its other controls arrive with their tasks. The "Colour" catalog comment now covers both uses (row kind and highlight style).
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-053 · Search-field behaviour: visibility, Emacs keys, ⌘V, IME
 - **Module:** PopupUI · **Covers:** F-17, EC-21 · **Depends on:** T-038 · **Size:** L

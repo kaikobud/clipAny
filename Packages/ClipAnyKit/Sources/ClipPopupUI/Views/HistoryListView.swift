@@ -1,4 +1,5 @@
 import AppKit
+import ClipSettings
 import ClipShared
 import SwiftUI
 
@@ -7,6 +8,7 @@ import SwiftUI
 struct HistoryListView: View {
     @Bindable var viewModel: PopupViewModel
     let imageHeight: Int
+    let highlightStyle: HighlightStyle
     let thumbnails: ThumbnailCache
 
     var body: some View {
@@ -19,6 +21,7 @@ struct HistoryListView: View {
                                 row: row,
                                 isSelected: row.id == viewModel.selection,
                                 imageHeight: imageHeight,
+                                highlightStyle: highlightStyle,
                                 thumbnail: thumbnails.image(for: row)
                             )
                             .id(row.id)

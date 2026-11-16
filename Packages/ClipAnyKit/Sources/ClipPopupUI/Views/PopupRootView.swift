@@ -38,7 +38,12 @@ public struct PopupRootView: View {
             if viewModel.rows.isEmpty {
                 emptyState
             } else {
-                HistoryListView(viewModel: viewModel, imageHeight: settings.imageHeight, thumbnails: thumbnails)
+                HistoryListView(
+                    viewModel: viewModel,
+                    imageHeight: settings.imageHeight,
+                    highlightStyle: settings.highlightStyle,
+                    thumbnails: thumbnails
+                )
             }
             if settings.showFooter {
                 Divider()
