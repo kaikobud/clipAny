@@ -469,6 +469,18 @@
         }
       }
     },
+    "Cycle through history" : {
+      "comment" : "Settings toggle: history cycling with the popup shortcut (F-09).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cycle through history"
+          }
+        }
+      }
+    },
     "Data" : {
       "comment" : "Settings › Advanced section title.",
       "extractionState" : "manual",
@@ -849,6 +861,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Italic"
+          }
+        }
+      }
+    },
+    "Keep the shortcut’s modifier keys held and press its key again to move down the list. Release them to pick the item." : {
+      "comment" : "Settings: explanation under Cycle through history (F-09).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep the shortcut’s modifier keys held and press its key again to move down the list. Release them to pick the item."
           }
         }
       }

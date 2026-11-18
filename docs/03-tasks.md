@@ -1061,14 +1061,14 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - [ ] Manual: Japanese IME conversion is committed into the query and the popup stays open (F-17 AC4). **Deferred:** a real input method can't be driven by automation. Guided check: `ManualUITests.testJapaneseIMEConversionCommitsIntoQuery` (Manual plan, `CLIPANY_MANUAL=1`); T-089 lists it. The committed-text-only and ↩ gating are covered by `SearchFieldBehaviourTests.testSearchUsesCommittedTextOnly` and `testReturnDuringCompositionDoesNotSelect` with real marked text in a field editor.
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-054 · History cycling
+### - [x] T-054 · History cycling
 - **Module:** Hotkeys + App · **Covers:** F-09, F-08 (AC2 interplay) · **Depends on:** T-038 · **Size:** M
 - **Files:** `Kit/S/ClipHotkeys/CyclingController.swift`, `App/Sources/PopupCoordinator+Cycling.swift`, `Kit/S/ClipSettingsUI/GeneralTab.swift` (toggle), `Kit/T/ClipHotkeysTests/CyclingControllerTests.swift`
 - **Outline:**
   - Per ADR-0007 §3 and I-06.
   - `flagsChanged` from the panel, plus a 30 ms `NSEvent.modifierFlags` poll during a hold only (injected modifier source and `Clock`).
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `CyclingControllerTests.testThreePressesSelectThird` (F-09 AC1)
     - `CyclingControllerTests.testReleaseCommitsSelection` (F-09 AC2)
     - `CyclingControllerTests.testReleaseCommitsPasteWhenAutoPaste` (F-09 AC2)
@@ -1077,7 +1077,9 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `CyclingControllerTests.testPressAfterReleaseCloses` (F-08 AC2)
     - `CyclingControllerTests.testDisabledSettingTreatsPressAsToggle`
     - `CyclingControllerTests.testModifierPollingOnlyDuringHold`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - Also: `PopupCoordinatorTests.testHistoryCyclingCommitsThirdItemOnRelease` (the composed app: three hotkey presses with ⇧⌘ held → item 3 selected; ⇧ released first keeps cycling; releasing ⌘ through the panel's `flagsChanged` copies item 3 and closes; one press + release keeps it open and the next press closes), `GeneralSettingsModelTests.testHistoryCyclingToggleWritesSetting`; `SettingsUITests.testGeneralTabShowsShortcutRecorders` checks the toggle.
+    - No global key monitor (ADR-0007 §4): the release comes from the panel's `flagsChanged` and, only during a hold, a 30 ms poll of `NSEvent.modifierFlags` (the current state, which needs no permission); the modifier source and the clock are injected (`AppDependencies.currentModifiers`, `cyclingClock`). The hold ends when **none** of the hotkey's modifiers is held, so letting go of ⇧ before ⌘ doesn't commit early; a hold starts only if those modifiers are still held when the press arrives. During a hold, a key-down of the hotkey's key that reaches the panel (⌘C after ⇧ was let go) cycles and goes no further (`CyclingController.keyDown`, `PopupController.keyInterceptor`), so a pin on that key can't fire (F-09 AC3); ⇧⌘C itself is never a pin chord (exactly-⌘ rule). The commit is resolved like ↩ (`ActionResolver`, `.primary`) and goes through `PopupCoordinator.perform(_:on:)`, the same path as a selection. Settings › General gains "Cycle through history".
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-055 · Display selection and last position
 - **Module:** PopupUI + Settings (UI) · **Covers:** F-12, F-11 (AC5), EC-14, EC-15 · **Depends on:** T-038 · **Size:** M

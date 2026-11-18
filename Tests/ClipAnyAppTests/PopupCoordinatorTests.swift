@@ -24,6 +24,50 @@ struct PopupCoordinatorTests {
         await harness.tearDown()
     }
 
+    /// F-09 AC1, AC2 through the composed app: holding ⇧⌘ and pressing the hotkey three
+    /// times opens the popup with item 3 selected; releasing ⇧⌘ (the panel's
+    /// `flagsChanged`) copies item 3 and closes the popup.
+    @Test func testHistoryCyclingCommitsThirdItemOnRelease() async throws {
+        let harness = EnvironmentHarness()
+        await harness.start()
+        for text in ["one", "two", "three"] {
+            await harness.copy(text)
+        }
+        #expect(harness.titles == ["three", "two", "one"])
+
+        harness.heldModifiers = [.shift, .command]
+        harness.registry.press(.togglePopup)
+        await harness.waitUntil { harness.popup.isOpen && harness.selectedTitle == "three" }
+        harness.registry.press(.togglePopup)
+        await harness.waitUntil { harness.selectedTitle == "two" }
+        harness.registry.press(.togglePopup)
+        await harness.waitUntil { harness.selectedTitle == "one" }
+        #expect(harness.popup.isOpen)
+        #expect(harness.selectedTitle == "one")
+
+        #expect(harness.holdModifiers(.command)) // ⇧ released first: still cycling
+        #expect(harness.popup.isOpen)
+        #expect(harness.holdModifiers([]))
+        await harness.waitUntil { !harness.popup.isOpen && harness.environment.popupCoordinator.lastOutcome != nil }
+
+        #expect(!harness.popup.isOpen)
+        #expect(harness.environment.popupCoordinator.lastOutcome == .copied)
+        let written = try #require(harness.pasteboard.writes.last)
+        #expect(written.flatMap(\.self).contains { $0.data == Data("one".utf8) })
+
+        // One press and a release: the popup stays open; the next press closes it (F-08 AC2).
+        harness.heldModifiers = [.shift, .command]
+        harness.registry.press(.togglePopup)
+        await harness.waitUntil { harness.popup.isOpen }
+        harness.holdModifiers([])
+        #expect(harness.popup.isOpen)
+        harness.registry.press(.togglePopup)
+        await harness.waitUntil { !harness.popup.isOpen }
+        #expect(!harness.popup.isOpen)
+        #expect(harness.pasteboard.writes.count == 1)
+        await harness.tearDown()
+    }
+
     /// F-13 AC1: a click on the icon opens the popup directly below it, centred.
     @Test func testStatusClickOpensAnchoredPopup() async {
         let harness = EnvironmentHarness()

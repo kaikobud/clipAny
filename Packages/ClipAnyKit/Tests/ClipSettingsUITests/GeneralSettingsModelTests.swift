@@ -29,6 +29,16 @@ struct GeneralSettingsModelTests {
         #expect(titles == ["Exact", "Fuzzy", "Regular expression", "Mixed"])
     }
 
+    /// F-09: "Cycle through history" (default on) writes the setting cycling reads.
+    @Test func testHistoryCyclingToggleWritesSetting() {
+        let model = model()
+        #expect(model.historyCycling)
+        model.historyCycling = false
+        #expect(!settings.store.historyCycling)
+        model.historyCycling = true
+        #expect(settings.store.historyCycling)
+    }
+
     @Test func testAutoPasteToggleWritesSetting() {
         let model = model()
         #expect(!model.autoPaste)

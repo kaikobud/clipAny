@@ -15,6 +15,21 @@ struct GeneralTab: View {
             }
             Section(String(localized: "Popup", comment: "Settings › General section title.")) {
                 recorder(String(localized: "Open popup", comment: "Settings: the global popup shortcut."), .togglePopup)
+                Toggle(
+                    String(localized: "Cycle through history", comment: "Settings toggle: history cycling with the popup shortcut (F-09)."),
+                    isOn: $model.historyCycling
+                )
+                .accessibilityIdentifier("historyCyclingToggle")
+                Text(String(
+                    localized: """
+                    Keep the shortcut’s modifier keys held and press its key again to move down the list. \
+                    Release them to pick the item.
+                    """,
+                    comment: "Settings: explanation under Cycle through history (F-09)."
+                ))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             }
             Section(String(localized: "Search", comment: "Settings › General section title (F-15).")) {
                 Picker(

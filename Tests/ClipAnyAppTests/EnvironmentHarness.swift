@@ -108,6 +108,10 @@ final class EnvironmentHarness {
     let loginItem = FakeLoginItemController()
     let monitorClock = ManualClock()
     let explainerClock = ManualClock()
+    /// Paces history cycling's modifier poll.
+    let cyclingClock = ManualClock()
+    /// The modifier keys "held" now, as history cycling's poll reads them.
+    var heldModifiers: KeyModifiers = []
     let screens = FakeScreens()
     let apps = FakeAppActivation()
     let suiteName = "test-\(UUID().uuidString)"
@@ -175,6 +179,8 @@ final class EnvironmentHarness {
             },
             confirmClear: { scope in link.harness?.confirmClear(scope) ?? false }
         )
+        dependencies.currentModifiers = { link.harness?.heldModifiers ?? [] }
+        dependencies.cyclingClock = cyclingClock
         Self.recordErasesAndFailures(in: &dependencies, link: link, zeroFills: zeroFills)
         environment = AppEnvironment(productName: "clipAny", dependencies: dependencies)
         link.harness = self
@@ -263,6 +269,32 @@ final class EnvironmentHarness {
             keyCode: keyCode
         ) else { return false }
         return environment.popup.panel.keyDownHandler?(event) ?? false
+    }
+
+    /// The selected row's title.
+    var selectedTitle: String? {
+        let viewModel = environment.viewModel
+        return viewModel.rows.first { $0.id == viewModel.selection }?.title
+    }
+
+    /// Changes the held modifier keys and sends the panel the `flagsChanged` AppKit would.
+    @discardableResult
+    func holdModifiers(_ modifiers: NSEvent.ModifierFlags) -> Bool {
+        heldModifiers = KeyModifiers(modifiers)
+        guard let event = NSEvent.keyEvent(
+            with: .flagsChanged,
+            location: .zero,
+            modifierFlags: modifiers,
+            timestamp: ProcessInfo.processInfo.systemUptime,
+            windowNumber: environment.popup.panel.windowNumber,
+            context: nil,
+            characters: "",
+            charactersIgnoringModifiers: "",
+            isARepeat: false,
+            keyCode: 56
+        ) else { return false }
+        environment.popup.panel.sendEvent(event)
+        return true
     }
 
     /// Waits (up to 3 s) for `condition`, letting the main actor and other tasks run.

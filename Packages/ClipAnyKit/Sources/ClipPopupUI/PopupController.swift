@@ -36,6 +36,11 @@ public final class PopupController {
     public let searchField = SearchFieldController()
     /// Called after the panel opened or closed.
     public var onVisibilityChange: ((Bool) -> Void)?
+    /// The modifier keys held changed while the panel is key (history cycling, F-09).
+    public var onModifiersChanged: ((KeyModifiers) -> Void)?
+    /// Sees every key-down first; `true` takes it (history cycling's hotkey key
+    /// during a hold, F-09 AC3), so the matcher and the field never see it.
+    public var keyInterceptor: ((ClipHotkeys.KeyPress) -> Bool)?
     /// Whether key focus moving to another app closes the popup (ADR-0006). Always
     /// on in the product; DEBUG UI-test mode turns it off so a person using the Mac
     /// while UI tests run can't close the popup under a test.
@@ -88,6 +93,9 @@ public final class PopupController {
         ))
         panel.keyDownHandler = { [weak self] event in
             self?.handleKeyDown(event) ?? false
+        }
+        panel.flagsChangedHandler = { [weak self] event in
+            self?.onModifiersChanged?(KeyModifiers(event.modifierFlags))
         }
         panel.keyDownDispatchedHandler = { [weak self] in
             self?.keys.keyDidReachField()
@@ -149,6 +157,9 @@ public final class PopupController {
     /// `true` when the key was a popup command; otherwise the search field gets it.
     func handleKeyDown(_ event: NSEvent) -> Bool {
         guard let press = KeyPress(event: event) else { return false }
+        if keyInterceptor?(press) == true {
+            return true
+        }
         return keys.handle(press)
     }
 

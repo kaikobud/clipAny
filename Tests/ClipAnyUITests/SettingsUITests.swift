@@ -26,7 +26,7 @@ final class SettingsUITests: XCTestCase {
 
         XCTAssertTrue(harness.ensureSettingsFront(), "Settings isn't shown")
         let identifiers = ["togglePopup", "deleteItem", "pinItem", "togglePreview"].map { "shortcutRecorder.\($0)" }
-            + ["autoPasteToggle", "alwaysPlainToggle", "searchModePicker"]
+            + ["historyCyclingToggle", "autoPasteToggle", "alwaysPlainToggle", "searchModePicker"]
         for identifier in identifiers {
             XCTAssertNotNil(harness.settingsElement(identifier, in: "General"), "General: missing \(identifier)")
         }

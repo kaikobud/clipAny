@@ -102,6 +102,15 @@ public final class GeneralSettingsModel {
         set { settings.alwaysPastePlain = newValue }
     }
 
+    // MARK: History cycling (F-09)
+
+    /// "Cycle through history": on by default. Holding the popup shortcut's modifiers
+    /// and pressing its key again moves down the list; releasing them picks the item.
+    public var historyCycling: Bool {
+        get { settings.historyCycling }
+        set { settings.historyCycling = newValue }
+    }
+
     // MARK: Search (F-15)
 
     /// "Search mode": Exact by default.

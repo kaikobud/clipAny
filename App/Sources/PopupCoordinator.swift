@@ -25,6 +25,8 @@ final class PopupCoordinator: PopupActions, StatusItemActions {
 
     let settings: SettingsStore
     let history: any HistoryReading & HistoryEditing
+    /// History cycling's decisions for the popup hotkey (F-09).
+    let cycling: CyclingController
     private let paster: any Pasting
     private let settingsWindow: SettingsWindowController
     private let ignoreNextCopy: @MainActor () -> Void
@@ -36,6 +38,7 @@ final class PopupCoordinator: PopupActions, StatusItemActions {
     init(
         settings: SettingsStore,
         history: any HistoryReading & HistoryEditing,
+        cycling: CyclingController,
         paster: any Pasting,
         settingsWindow: SettingsWindowController,
         ignoreNextCopy: @escaping @MainActor () -> Void,
@@ -44,6 +47,7 @@ final class PopupCoordinator: PopupActions, StatusItemActions {
     ) {
         self.settings = settings
         self.history = history
+        self.cycling = cycling
         self.paster = paster
         self.settingsWindow = settingsWindow
         self.ignoreNextCopy = ignoreNextCopy
@@ -53,13 +57,17 @@ final class PopupCoordinator: PopupActions, StatusItemActions {
 
     // MARK: Hotkeys
 
-    /// F-08 AC1/AC2: the global hotkey opens and closes the popup.
+    /// F-08 AC1/AC2: the global hotkey opens and closes the popup; while its
+    /// modifiers are held it cycles through the history (F-09, `+Cycling`).
     func handle(_ event: HotkeyEvent) {
         switch event {
         case .togglePopupDown:
-            popup?.toggle(from: .hotkey)
-        case .togglePopupUp, .pastePrevious:
-            // History cycling (T-054) and paste-previous (T-098) use these.
+            popupHotkeyPressed()
+        case .togglePopupUp:
+            // The hold ends on the modifiers' release, not the key's (ADR-0007 §3).
+            break
+        case .pastePrevious:
+            // TODO(T-098): paste the item before the current one.
             break
         }
     }
@@ -69,6 +77,11 @@ final class PopupCoordinator: PopupActions, StatusItemActions {
     /// F-21–F-24 (architecture §8): load the content, close the popup, then copy or paste.
     func select(_ id: ItemID, gesture: SelectGesture) async {
         let action = ActionResolver.action(for: gesture, autoPaste: settings.autoPaste, alwaysPlain: settings.alwaysPastePlain)
+        await perform(action, on: id)
+    }
+
+    /// Copies or pastes item `id` (a selection, or history cycling's commit, F-09 AC2).
+    func perform(_ action: PasteAction, on id: ItemID) async {
         let content: ClipContent
         do {
             content = try await history.content(for: id)

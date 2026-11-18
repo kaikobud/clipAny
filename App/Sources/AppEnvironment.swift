@@ -67,8 +67,7 @@ final class AppEnvironment {
         self.dependencies = dependencies
         settings = SettingsStore(defaults: dependencies.defaults)
         accessibility = dependencies.accessibility
-        let pasteboardFactory = dependencies.pasteboard
-        pasteboard = PasteboardService(factory: pasteboardFactory)
+        pasteboard = PasteboardService(factory: dependencies.pasteboard)
         paster = Paster(
             pasteboard: pasteboard,
             accessibility: dependencies.accessibility,
@@ -84,6 +83,7 @@ final class AppEnvironment {
         popupCoordinator = PopupCoordinator(
             settings: settings,
             history: history,
+            cycling: Self.makeCycling(settings: settings, dependencies),
             paster: paster,
             settingsWindow: settingsWindow,
             ignoreNextCopy: { link.environment?.ignoreNextCopy() },
@@ -132,12 +132,33 @@ final class AppEnvironment {
         // After a clear, no cleared text may stay searchable (F-43).
         let capture = capture
         popupCoordinator.onHistoryCleared = { await capture.rebuildIndex() }
+        // History cycling (F-09): the panel's modifier changes and, during a hold,
+        // the hotkey's key; the poll's findings come back through `onDecision`.
+        let coordinator = popupCoordinator
+        popup.onModifiersChanged = { [weak coordinator] modifiers in coordinator?.popupModifiersChanged(modifiers) }
+        popup.keyInterceptor = { [weak coordinator] press in coordinator?.popupKeyDown(press) ?? false }
+        coordinator.cycling.onDecision = { [weak coordinator] decision in coordinator?.apply(decision) }
         let paster = paster
+        let cycling = coordinator.cycling
         popup.onVisibilityChange = { isOpen in
+            guard isOpen else {
+                cycling.popupDidClose()
+                return
+            }
             // Reopening within the paste delay abandons the paste (architecture §5).
-            guard isOpen else { return }
             paster.cancelPendingPaste()
         }
+    }
+
+    /// History cycling (F-09) on the popup hotkey's current shortcut.
+    private static func makeCycling(settings: SettingsStore, _ dependencies: AppDependencies) -> CyclingController {
+        let registry = dependencies.hotkeyRegistry
+        return CyclingController(
+            settings: settings,
+            hotkey: { registry.shortcut(for: .togglePopup).map(LocalShortcut.init) },
+            currentModifiers: dependencies.currentModifiers,
+            clock: dependencies.cyclingClock
+        )
     }
 
     private static func makeSettingsWindow(

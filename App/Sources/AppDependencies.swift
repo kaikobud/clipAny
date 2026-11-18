@@ -43,6 +43,11 @@ struct AppDependencies {
     var monitorClock: any Clock<Duration>
     /// The paster's post-delay clock.
     var pasteClock: any Clock<Duration>
+    /// The modifier keys held now (history cycling's poll, F-09). `NSEvent.modifierFlags`
+    /// reads the current state; it needs no permission and no event monitor (NFR-12).
+    var currentModifiers: @MainActor () -> KeyModifiers = { KeyModifiers(NSEvent.modifierFlags) }
+    /// Paces history cycling's modifier poll (only during a hold).
+    var cyclingClock: any Clock<Duration> = ContinuousClock()
     /// The explanation sheet's trust-polling clock.
     var explainerClock: any Clock<Duration> = ContinuousClock()
     /// Activates clipAny for the Settings window.
