@@ -28,7 +28,7 @@ final class SettingsUITests: XCTestCase {
         let identifiers = ["togglePopup", "deleteItem", "pinItem", "togglePreview"].map { "shortcutRecorder.\($0)" }
             + ["autoPasteToggle", "alwaysPlainToggle", "searchModePicker"]
         for identifier in identifiers {
-            XCTAssertNotNil(harness.settingsElement(identifier), "General: missing \(identifier)")
+            XCTAssertNotNil(harness.settingsElement(identifier, in: "General"), "General: missing \(identifier)")
         }
     }
 }
@@ -42,7 +42,6 @@ extension SettingsUITests {
         harness.launch()
         defer { harness.tearDown() }
 
-        let window = harness.settingsWindow
         XCTAssertTrue(harness.ensureSettingsFront(), "the Settings window did not open")
         let tabs: [(String, [String])] = [
             (
@@ -63,30 +62,37 @@ extension SettingsUITests {
             ("Advanced", ["pauseToggle", "checkIntervalField", "confirmClearToggle", "eraseAllDataButton"]),
         ]
         for (tab, identifiers) in tabs {
-            selectTab(tab, in: window, harness: harness)
-            XCTAssertTrue(harness.ensureSettingsFront(), "\(tab): Settings isn't shown")
+            XCTAssertTrue(harness.selectSettingsTab(tab), "the \(tab) tab isn't selected")
             for identifier in identifiers {
-                XCTAssertNotNil(harness.settingsElement(identifier), "\(tab): missing \(identifier)")
+                XCTAssertNotNil(harness.settingsElement(identifier, in: tab), "\(tab): missing \(identifier)")
             }
         }
     }
 
-    /// SwiftUI's macOS `TabView` exposes its tabs as radio buttons or tabs of a tab
-    /// group (it varies by macOS version). Settings is brought to the front first, so
-    /// the click can only land on clipAny's window.
-    private func selectTab(_ title: String, in window: XCUIElement, harness: UITestApp) {
-        XCTAssertTrue(harness.ensureSettingsFront(), "\(title): Settings isn't shown")
-        let candidates = [window.radioButtons[title], window.tabs[title], window.buttons[title]]
-        let deadline = Date().addingTimeInterval(UITestApp.appearanceTimeout)
-        var tab = candidates.first(where: \.exists)
-        while tab == nil, Date() < deadline {
-            RunLoop.current.run(until: Date().addingTimeInterval(0.25))
-            tab = candidates.first(where: \.exists)
-        }
-        guard let tab else {
-            XCTFail("no tab \(title)")
-            return
-        }
-        tab.click()
+    /// Regression check for the tab under test (Gate 3, attempt 4). Re-establishing
+    /// Settings (popup → Settings button) keeps the selected tab; and when another
+    /// tab ends up showing, as when a tab click doesn't take effect, a lookup selects
+    /// the tab under test again instead of waiting on the wrong one.
+    func testLookupKeepsTheTabUnderTest() {
+        let harness = UITestApp(openPopup: false, openSettings: true)
+        harness.launch()
+        defer { harness.tearDown() }
+        XCTAssertTrue(harness.ensureSettingsFront(), "the Settings window did not open")
+        XCTAssertTrue(harness.selectSettingsTab("Advanced"), "the Advanced tab isn't selected")
+        XCTAssertNotNil(harness.settingsElement("pauseToggle", in: "Advanced"), "Advanced: missing pauseToggle")
+
+        XCTAssertTrue(harness.reestablishSettings(reason: "regression check"), "Settings isn't shown after re-establishing")
+        XCTAssertTrue(harness.isSettingsTabSelected("Advanced"), "re-establishing Settings changed the tab")
+
+        // Settings ends up on General while the test is on Advanced.
+        harness.requestSettings(onTab: "general", reason: "regression check: put Settings on General")
+        let switched = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in harness.isSettingsTabSelected("General") }, object: nil)
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [switched], timeout: UITestApp.appearanceTimeout),
+            .completed,
+            "Settings didn't switch to General"
+        )
+        XCTAssertNotNil(harness.settingsElement("pauseToggle", in: "Advanced"), "Advanced: missing pauseToggle after the tab was lost")
+        XCTAssertTrue(harness.isSettingsTabSelected("Advanced"))
     }
 }

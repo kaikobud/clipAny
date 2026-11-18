@@ -97,29 +97,88 @@ struct UITestApp {
         if app.state == .runningForeground, settingsWindow.exists {
             return true
         }
-        XCTContext
-            .runActivity(
-                named: "clipAny isn't active with Settings shown (app state \(app.state.rawValue)); reopening Settings from the popup"
-            ) { _ in
-                if !searchField.exists {
-                    requestPopup(reason: "the popup is needed to bring Settings back")
-                }
-                let settingsButton = app.buttons["footerSettings"]
-                guard settingsButton.waitForExistence(timeout: Self.appearanceTimeout) else { return }
-                settingsButton.click()
+        return reestablishSettings(reason: "clipAny isn't active with Settings shown (app state \(app.state.rawValue))")
+    }
+
+    /// Reopens Settings from the popup's Settings button (see ``ensureSettingsFront()``),
+    /// logged with `reason`.
+    @discardableResult
+    func reestablishSettings(reason: String) -> Bool {
+        XCTContext.runActivity(named: "\(reason); reopening Settings from the popup") { _ in
+            if !searchField.exists {
+                requestPopup(reason: "the popup is needed to bring Settings back")
             }
+            let settingsButton = app.buttons["footerSettings"]
+            guard settingsButton.waitForExistence(timeout: Self.appearanceTimeout) else { return }
+            settingsButton.click()
+        }
         return becomesForeground(within: Self.appearanceTimeout) && settingsWindow.waitForExistence(timeout: Self.appearanceTimeout)
     }
 
-    /// An element of the Settings window, re-establishing Settings first if clipAny
-    /// lost activation in the meantime. `nil` if it doesn't appear.
-    func settingsElement(_ identifier: String) -> XCUIElement? {
+    /// The Settings tab named `title`. SwiftUI's macOS `TabView` exposes its tabs as
+    /// tabs or radio buttons of a tab group (it varies by macOS version).
+    func settingsTab(_ title: String) -> XCUIElement? {
+        let candidates = [settingsWindow.tabs[title], settingsWindow.radioButtons[title], settingsWindow.buttons[title]]
+        var tab: XCUIElement?
+        _ = waitUntil(timeout: Self.appearanceTimeout) {
+            tab = candidates.first(where: \.exists)
+            return tab != nil
+        }
+        return tab
+    }
+
+    /// Whether the tab named `title` is the selected one (its value is 1).
+    func isSettingsTabSelected(_ title: String) -> Bool {
+        guard let tab = settingsTab(title) else { return false }
+        return (tab.value as? Int) == 1 || tab.isSelected
+    }
+
+    /// Selects the Settings tab named `title` and checks that it is selected. The
+    /// click happens with clipAny active and Settings in front; if it didn't take
+    /// effect (it can land while activation is moving between apps), Settings is
+    /// re-established and the tab clicked once more, logged.
+    func selectSettingsTab(_ title: String) -> Bool {
+        for attempt in 1 ... 2 {
+            guard ensureSettingsFront(), let tab = settingsTab(title) else { return false }
+            if isSettingsTabSelected(title) {
+                return true
+            }
+            if attempt == 2 {
+                XCTContext
+                    .runActivity(
+                        named: "the \(title) tab wasn't selected after a click (app state \(app.state.rawValue)); clicking it again"
+                    ) { _ in
+                    }
+            }
+            tab.click()
+            if waitUntil(timeout: 5, { isSettingsTabSelected(title) }) {
+                return true
+            }
+        }
+        return false
+    }
+
+    /// An element of the Settings tab `tab`. If it isn't there, Settings is
+    /// re-established (clipAny may have lost activation) and the tab under test is
+    /// selected again before the full wait: a lookup never waits on another tab.
+    func settingsElement(_ identifier: String, in tab: String) -> XCUIElement? {
         let element = settingsWindow.descendants(matching: .any)[identifier].firstMatch
         if element.waitForExistence(timeout: 2) {
             return element
         }
         ensureSettingsFront()
+        if !isSettingsTabSelected(tab) {
+            XCTContext.runActivity(named: "\(identifier) not found and the \(tab) tab isn't selected; selecting it again") { _ in
+                _ = selectSettingsTab(tab)
+            }
+        }
         return element.waitForExistence(timeout: Self.appearanceTimeout) ? element : nil
+    }
+
+    /// Asks the app to show Settings on `tab` (a `SettingsTab` raw value), as a
+    /// regression check's stand-in for the tab under test being lost.
+    func requestSettings(onTab tab: String, reason: String) {
+        request("com.clipany.uitests.openSettings.\(tab)", reason: reason)
     }
 
     /// Whether clipAny is the active app with Settings shown, at some moment within

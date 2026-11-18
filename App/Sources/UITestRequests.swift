@@ -1,5 +1,6 @@
 #if DEBUG
     import AppKit
+    import ClipSettingsUI
     import ClipShared
     import Foundation
 
@@ -16,6 +17,10 @@
     final class UITestRequests {
         static let openPopup = Notification.Name("com.clipany.uitests.openPopup")
         static let openSettings = Notification.Name("com.clipany.uitests.openSettings")
+        /// Settings on `tab`.
+        static func openSettings(on tab: SettingsTab) -> Notification.Name {
+            Notification.Name("com.clipany.uitests.openSettings.\(tab.rawValue)")
+        }
 
         private let center = DistributedNotificationCenter.default()
         private var observers: [any NSObjectProtocol] = []
@@ -36,6 +41,19 @@
                     environment?.settingsWindow.show()
                 }
             })
+            // Settings on a given tab: regression checks use it to put Settings on
+            // another tab than the one under test. The tab is in the name because macOS
+            // drops the user info of distributed notifications from sandboxed senders,
+            // and the XCUITest runner is sandboxed.
+            for tab in SettingsTab.allCases {
+                observers
+                    .append(center.addObserver(forName: Self.openSettings(on: tab), object: token, queue: .main) { [weak environment] _ in
+                        MainActor.assumeIsolated {
+                            Log.logger(.app).notice("UI test asked to show Settings on \(tab.rawValue, privacy: .public)")
+                            environment?.settingsWindow.show(tab: tab)
+                        }
+                    })
+            }
             logger.debug("UI-test requests enabled")
         }
 
