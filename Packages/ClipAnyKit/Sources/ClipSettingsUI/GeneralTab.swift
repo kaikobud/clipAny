@@ -88,7 +88,13 @@ struct GeneralTab: View {
             Section(String(localized: "In the popup", comment: "Settings › General section title.")) {
                 recorder(String(localized: "Delete item", comment: "Settings: the in-popup delete shortcut."), .deleteItem)
                 recorder(String(localized: "Pin item", comment: "Settings: the in-popup pin shortcut."), .pinItem)
-                recorder(String(localized: "Preview", comment: "Settings: the in-popup preview shortcut."), .togglePreview)
+                recorder(
+                    String(
+                        localized: "Preview",
+                        comment: "Settings: the in-popup preview shortcut (General) and the preview section (Appearance, F-31)."
+                    ),
+                    .togglePreview
+                )
             }
         }
         .formStyle(.grouped)

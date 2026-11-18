@@ -31,8 +31,9 @@ public struct ScreenOption: Hashable, Sendable {
 }
 
 /// Settings › Appearance (requirements §5): "Popup at" (F-11), "Screen" (F-12),
-/// "Highlight matches" (F-16), "Show search field" (F-17) and "Pinned items"
-/// (F-27); the other Appearance settings arrive in later tasks.
+/// "Highlight matches" (F-16), "Show search field" (F-17), "Pinned items" (F-27)
+/// and the preview's auto-open (F-31); the other Appearance settings arrive in
+/// later tasks.
 @MainActor
 @Observable
 public final class AppearanceSettingsModel {
@@ -112,6 +113,24 @@ public final class AppearanceSettingsModel {
         case .bottom: String(localized: "At the bottom", comment: "Settings › Appearance › Pinned items: below the history (F-27).")
         }
     }
+
+    // MARK: Preview (F-31)
+
+    /// "Open the preview automatically": on by default.
+    public var previewAutoOpen: Bool {
+        get { settings.previewAutoOpen }
+        set { settings.previewAutoOpen = newValue }
+    }
+
+    /// The auto-open delay in milliseconds (default 1,500), clamped to 200…10,000.
+    public var previewDelayMs: Int {
+        get { settings.previewDelayMs }
+        set { settings.previewDelayMs = newValue }
+    }
+
+    /// The delay stepper's range and step.
+    public static let previewDelayRange = SettingsDefaults.previewDelayMsRange
+    public static let previewDelayStep = 100
 
     /// "Highlight matches": Bold by default.
     public var highlightStyle: HighlightStyle {

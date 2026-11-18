@@ -18,8 +18,21 @@ import os
 @Observable
 public final class PopupViewModel {
     public private(set) var rows: [RowModel] = []
-    public private(set) var selection: ItemID?
-    public private(set) var isPreviewOpen = false
+    public private(set) var selection: ItemID? {
+        didSet {
+            if selection != oldValue {
+                preview.selectionDidChange(to: selectedSummary)
+            }
+        }
+    }
+
+    /// The preview panel's state (F-31): ⌃Space and the auto-open timer.
+    @ObservationIgnored public let preview: PreviewModel
+
+    public var isPreviewOpen: Bool {
+        preview.isOpen
+    }
+
     /// The rows that fit in the list; the view updates it. One page for Page Up/Down (F-19 AC3).
     public var visibleRowCount = 10
 
@@ -52,7 +65,7 @@ public final class PopupViewModel {
     @ObservationIgnored let search: any SearchServing
     @ObservationIgnored let settings: SettingsStore
     @ObservationIgnored private weak var actions: (any PopupActions)?
-    /// For the preview auto-open timer (T-059).
+    /// Paces the preview's auto-open timer (F-31 AC3).
     @ObservationIgnored let clock: any Clock<Duration>
     @ObservationIgnored private var summaries: [ClipSummary] = []
     /// The current query's hits; `nil` while the query is empty.
@@ -78,6 +91,7 @@ public final class PopupViewModel {
         self.settings = settings
         self.actions = actions
         self.clock = clock
+        preview = PreviewModel(reader: reader, settings: settings, clock: clock)
     }
 
     // MARK: Lifecycle
@@ -133,21 +147,27 @@ public final class PopupViewModel {
         pendingSearch = nil
     }
 
-    /// The popup is about to show: empty query, first row selected, no preview (§8).
+    /// The popup is about to show: empty query, first row selected, no preview; the
+    /// preview's auto-open timer starts (§8, I-09).
     public func willOpen() {
         start()
-        isPreviewOpen = false
         if query.isEmpty {
             rebuild(selecting: .first)
         } else {
             query = ""
         }
+        preview.popupDidOpen(selecting: selectedSummary)
     }
 
     public func didClose() {
         pendingSearch?.cancel()
-        isPreviewOpen = false
+        preview.popupDidClose()
         isComposing = false
+    }
+
+    /// The selected row's summary.
+    var selectedSummary: ClipSummary? {
+        selection.flatMap { id in summaries.first { $0.id == id } }
     }
 
     // MARK: Commands
@@ -182,7 +202,7 @@ public final class PopupViewModel {
     /// Commands handled without awaiting anything.
     private func handleLocal(_ command: PopupCommand) -> Bool {
         switch command {
-        case .togglePreview: isPreviewOpen = selection != nil && !isPreviewOpen
+        case .togglePreview: preview.toggle()
         case .openSettings: actions?.openSettings()
         case .escape: escape()
         case .deleteWordBackward: query = Self.deletingWordBackward(query)

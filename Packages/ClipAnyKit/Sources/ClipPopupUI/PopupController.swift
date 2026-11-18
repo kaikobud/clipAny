@@ -34,6 +34,8 @@ public final class PopupController {
     public let panel: PopupPanel
     public let viewModel: PopupViewModel
     public let searchField = SearchFieldController()
+    /// The preview beside the popup (F-31).
+    public let preview: PreviewPanelController
     /// Called after the panel opened or closed.
     public var onVisibilityChange: ((Bool) -> Void)?
     /// The modifier keys held changed while the panel is key (history cycling, F-09).
@@ -75,7 +77,8 @@ public final class PopupController {
             return bindings
         },
         pasteboardText: @escaping @MainActor () -> String? = { nil },
-        panel: PopupPanel = PopupPanel()
+        panel: PopupPanel = PopupPanel(),
+        previewPanel: PreviewPanel = PreviewPanel()
     ) {
         self.viewModel = viewModel
         self.settings = settings
@@ -85,6 +88,7 @@ public final class PopupController {
         self.statusItemFrame = statusItemFrame
         keys = PopupKeyHandler(viewModel: viewModel, searchField: searchField, bindings: bindings, pasteboardText: pasteboardText)
         self.panel = panel
+        preview = PreviewPanelController(model: viewModel.preview, panel: previewPanel)
         panel.contentView = NSHostingView(rootView: PopupRootView(
             viewModel: viewModel,
             settings: settings,
@@ -92,6 +96,9 @@ public final class PopupController {
             thumbnails: thumbnails,
             productName: productName
         ))
+        viewModel.preview.onOpenChange = { [weak self] isOpen in
+            self?.previewOpenDidChange(isOpen)
+        }
         panel.keyDownHandler = { [weak self] event in
             self?.handleKeyDown(event) ?? false
         }
@@ -221,6 +228,20 @@ public final class PopupController {
 
     private func panelDidEndResize() {
         settings.popupFrame = panel.frame
+        if preview.isShown {
+            preview.show(beside: panel)
+        }
+    }
+
+    // MARK: Preview (F-31)
+
+    /// Shows the preview beside the open popup, or hides it.
+    private func previewOpenDidChange(_ isOpen: Bool) {
+        if isOpen, self.isOpen {
+            preview.show(beside: panel)
+        } else {
+            preview.hide()
+        }
     }
 
     /// F-11 AC5: wherever the open popup is moved to is where "Last position" opens

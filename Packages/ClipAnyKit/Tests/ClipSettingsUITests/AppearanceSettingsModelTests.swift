@@ -66,4 +66,20 @@ struct AppearanceSettingsModelTests {
         let titles = PinPlacement.allCases.map(AppearanceSettingsModel.title(of:))
         #expect(titles == ["At the top", "At the bottom"])
     }
+
+    /// F-31 AC3: "Open the preview automatically" (default on) and its delay (default
+    /// 1,500 ms, clamped to 200…10,000) write the settings the preview reads.
+    @Test func testPreviewAutoOpenAndDelayWriteSettings() {
+        let model = AppearanceSettingsModel(settings: settings.store)
+        #expect(model.previewAutoOpen)
+        #expect(model.previewDelayMs == 1500)
+
+        model.previewAutoOpen = false
+        #expect(!settings.store.previewAutoOpen)
+        model.previewDelayMs = 2500
+        #expect(settings.store.previewDelayMs == 2500)
+        model.previewDelayMs = 50
+        #expect(model.previewDelayMs == 200)
+        #expect(AppearanceSettingsModel.previewDelayRange == 200 ... 10000)
+    }
 }

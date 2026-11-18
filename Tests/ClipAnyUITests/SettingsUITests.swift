@@ -53,7 +53,15 @@ extension SettingsUITests {
             ),
             (
                 "Appearance",
-                ["popupPositionPicker", "popupScreenPicker", "pinPlacementPicker", "highlightStylePicker", "searchFieldVisibilityPicker"]
+                [
+                    "popupPositionPicker",
+                    "popupScreenPicker",
+                    "pinPlacementPicker",
+                    "previewAutoOpenToggle",
+                    "previewDelayStepper",
+                    "highlightStylePicker",
+                    "searchFieldVisibilityPicker",
+                ]
             ),
             ("Pins", ["pinsEmptyState"]),
             (

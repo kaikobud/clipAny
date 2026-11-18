@@ -86,7 +86,7 @@ public struct RowModel: Sendable, Equatable, Identifiable {
         switch summary.kind {
         case .text: String(localized: "Text", comment: "VoiceOver: the kind of a history item.")
         case .richText: String(localized: "Rich text", comment: "VoiceOver: the kind of a history item.")
-        case .image: String(localized: "Image", comment: "VoiceOver: the kind of a history item.")
+        case .image: String(localized: "Image", comment: "VoiceOver: the kind of a history item, and the image in the preview (F-31).")
         case .file: String(localized: "File", comment: "VoiceOver: the kind of a history item.")
         case .color: String(
                 localized: "Colour",

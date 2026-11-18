@@ -121,6 +121,18 @@
         }
       }
     },
+    "After %lld ms" : {
+      "comment" : "Settings: the preview's auto-open delay. The argument is a number of milliseconds (F-31 AC3).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After %lld ms"
+          }
+        }
+      }
+    },
     "Allow %@ to paste for you" : {
       "comment" : "Explainer title. The argument is the app name.",
       "extractionState" : "manual",
@@ -529,6 +541,18 @@
         }
       }
     },
+    "Copies" : {
+      "comment" : "Preview metadata: how often the item was copied (F-31).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copies"
+          }
+        }
+      }
+    },
     "Copies from your iPhone, iPad or another Mac arrive through Universal Clipboard. When this is on, they aren’t saved; when it’s off, they’re saved with the source “Other device”." : {
       "comment" : "Settings › Ignore: explanation under Ignore copies from other devices (F-61, EC-20).",
       "extractionState" : "manual",
@@ -609,6 +633,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete item"
+          }
+        }
+      }
+    },
+    "Dimensions" : {
+      "comment" : "Preview metadata: an image's size in pixels (F-31 AC2).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimensions"
           }
         }
       }
@@ -746,7 +782,7 @@
       }
     },
     "First copied" : {
-      "comment" : "Settings › Storage: a sort order (F-36).",
+      "comment" : "A sort order (Settings › Storage, F-36) and a preview metadata label (F-31).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -902,7 +938,7 @@
       }
     },
     "Image" : {
-      "comment" : "VoiceOver: the kind of a history item.",
+      "comment" : "VoiceOver: the kind of a history item, and the image in the preview (F-31).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -969,6 +1005,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Italic"
+          }
+        }
+      }
+    },
+    "Item preview" : {
+      "comment" : "Title of the preview panel beside the popup (read by VoiceOver, F-31).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Item preview"
           }
         }
       }
@@ -1058,7 +1106,7 @@
       }
     },
     "Last copied" : {
-      "comment" : "Settings › Storage: a sort order (F-36).",
+      "comment" : "A sort order (Settings › Storage, F-36) and a preview metadata label (F-31).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -1125,6 +1173,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Listed apps"
+          }
+        }
+      }
+    },
+    "Loading the preview" : {
+      "comment" : "VoiceOver: the preview's content is loading.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading the preview"
           }
         }
       }
@@ -1285,6 +1345,18 @@
         }
       }
     },
+    "No preview available." : {
+      "comment" : "Preview: the content can't be shown.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No preview available."
+          }
+        }
+      }
+    },
     "No results" : {
       "comment" : "Popup: the search matches no item.",
       "extractionState" : "manual",
@@ -1377,6 +1449,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open popup"
+          }
+        }
+      }
+    },
+    "Open the preview automatically" : {
+      "comment" : "Settings toggle: the preview opens by itself (F-31 AC3).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the preview automatically"
           }
         }
       }
@@ -1586,13 +1670,25 @@
       }
     },
     "Preview" : {
-      "comment" : "Settings: the in-popup preview shortcut.",
+      "comment" : "Settings: the in-popup preview shortcut (General) and the preview section (Appearance, F-31).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Preview"
+          }
+        }
+      }
+    },
+    "Preview text" : {
+      "comment" : "VoiceOver: the text shown in the preview (F-31).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preview text"
           }
         }
       }
@@ -1969,6 +2065,30 @@
         }
       }
     },
+    "Showing the first 2 MB." : {
+      "comment" : "Preview: a long text is cut for display (EC-01).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Showing the first 2 MB."
+          }
+        }
+      }
+    },
+    "Size" : {
+      "comment" : "Preview metadata: the item's size in bytes (F-31 AC2).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Size"
+          }
+        }
+      }
+    },
     "Sort by" : {
       "comment" : "Settings: the order of the history list (F-36).",
       "extractionState" : "manual",
@@ -1977,6 +2097,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sort by"
+          }
+        }
+      }
+    },
+    "Source" : {
+      "comment" : "Preview metadata: the app the item was copied from (F-31).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source"
           }
         }
       }
@@ -2089,6 +2221,18 @@
         }
       }
     },
+    "The preview opens once an item stays selected this long. ⌃Space opens and closes it." : {
+      "comment" : "Settings: explanation under the preview delay (F-31).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The preview opens once an item stays selected this long. ⌃Space opens and closes it."
+          }
+        }
+      }
+    },
     "This history comes from a newer version of %@. Quit, then install that version." : {
       "comment" : "Alert detail when the history database comes from a newer app version. The argument is the app name.",
       "extractionState" : "manual",
@@ -2181,6 +2325,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Underline"
+          }
+        }
+      }
+    },
+    "Unknown" : {
+      "comment" : "Preview metadata: the source app isn't known.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown"
           }
         }
       }

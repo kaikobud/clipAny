@@ -58,6 +58,8 @@ final class Harness {
     let spy: SpySearch
     let actions = SpyActions()
     let suiteName = "test-\(UUID().uuidString)"
+    /// The view model's clock (the preview's auto-open timer).
+    let clock = ManualClock()
     let settings: SettingsStore
     let viewModel: PopupViewModel
 
@@ -74,7 +76,7 @@ final class Harness {
             search: spy,
             settings: settings,
             actions: actions,
-            clock: ManualClock()
+            clock: clock
         )
         await index.replaceAll(history.searchDocuments())
         viewModel.willOpen()

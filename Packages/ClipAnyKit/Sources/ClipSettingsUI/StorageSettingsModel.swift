@@ -71,8 +71,14 @@ public final class StorageSettingsModel {
     /// The menu's title for each order.
     public static func title(of order: ClipShared.SortOrder) -> String {
         switch order {
-        case .lastCopied: String(localized: "Last copied", comment: "Settings › Storage: a sort order (F-36).")
-        case .firstCopied: String(localized: "First copied", comment: "Settings › Storage: a sort order (F-36).")
+        case .lastCopied: String(
+                localized: "Last copied",
+                comment: "A sort order (Settings › Storage, F-36) and a preview metadata label (F-31)."
+            )
+        case .firstCopied: String(
+                localized: "First copied",
+                comment: "A sort order (Settings › Storage, F-36) and a preview metadata label (F-31)."
+            )
         case .copyCount: String(localized: "Number of copies", comment: "Settings › Storage: a sort order (F-36).")
         }
     }

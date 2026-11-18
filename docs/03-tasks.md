@@ -1149,7 +1149,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `movePin`, `setCustomTitle` and `setPinKey` already existed and were tested (T-016), so `HistoryStore+Pins.swift` needed no change for this task. New: `PinsSettingsModel` (over `HistoryReading`/`HistoryEditing` only; Settings never touches persistence) and `PinsTab`: a list with a title field (blank restores the captured title), a key menu (None, the pin's own key and every allowed key no other pin uses) and a content preview (the captured first line); `onMove` drag-to-reorder plus "Move up"/"Move down" accessibility actions for VoiceOver and keyboard users. `SettingsWindowController` takes the history (`HistoryGateway` in the app). The placeholder tab and its string are gone (Pins was the last placeholder). The package's `ClipSettingsUITests` may now use `ClipHistory` (test-only dependency, like `ClipMonitorTests`), for the real on-disk store. The tab is an accessibility container, so the tab's identifier no longer replaced the empty state's (found by the Settings UI test).
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-059 · Preview panel
+### - [x] T-059 · Preview panel
 - **Module:** PopupUI · **Covers:** F-31, EC-01 (lazy), EC-04 · **Depends on:** T-038 · **Size:** L
 - **Files:** `Kit/S/ClipPopupUI/{PreviewPanel,PreviewModel}.swift`, `Kit/S/ClipPopupUI/Views/PreviewView.swift`, `Kit/S/ClipSettingsUI/AppearanceTab.swift` (auto-open, delay), `Kit/T/ClipPopupUITests/PreviewModelTests.swift`, `Tests/ClipAnyAppTests/PreviewPanelTests.swift`
 - **Outline:**
@@ -1163,7 +1163,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - The child panel goes on the side that fits.
   - Reduce Motion disables the slide animation.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `PreviewModelTests.testTextPreviewShowsAllLinesAndMetadata` (F-31 AC1)
     - `PreviewModelTests.testImagePreviewShowsDimensionsAndBytes` (F-31 AC2)
     - `PreviewModelTests.testAutoOpenAfterDelay` (F-31 AC3)
@@ -1172,7 +1172,9 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `PreviewModelTests.testHTMLShownAsPlainTextNoNetwork` (EC-04)
     - `PreviewModelTests.testLargeTextShowsFirst2MB` (EC-01)
     - `PreviewPanelTests.testChildPanelPlacedOnFittingSide`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - Also (app-hosted, real windows): `PreviewPanelTests.testControlSpaceShowsPreviewBesidePopup` (the composed app: ⌃Space shows the panel as the popup's child with the item's text, ⌃Space again or closing the popup hides it, the popup stays open), `PreviewPanelTests.testPreviewNeverTakesKeyFocus` (EC-16; needs an unlocked GUI session, like the other key-focus tests), `PreviewPanelTests.testReduceMotionPlacesWithoutSliding` (NFR-14); `AppearanceSettingsModelTests.testPreviewAutoOpenAndDelayWriteSettings`; `SettingsUITests.testStorageIgnoreAndAdvancedTabsShowControls` checks the toggle and the delay stepper.
+    - `PreviewModel` (owned by `PopupViewModel`, which forwards open/close, selection changes and ⌃Space) loads content lazily with `content(for:)` and builds the body in a `nonisolated` function, off the main actor: plain text capped at the first 2 MB at a character boundary (with a "Showing the first 2 MB." note), RTF (≤ 2 MB) rendered with its AppKit attributes, RTFD and HTML-only content as plain text (HTML is never rendered, I-05), file items as their paths, images downsampled with ImageIO to 1,600 px and re-encoded as PNG (no `CGImage` crosses isolation). The metadata grid shows source app, first and last copy, copies, "1920 × 1080" for images, and the byte size. The auto-open timer runs on the injected clock only while the popup is open and restarts on every selection change (I-09); an open preview follows the selection. `PreviewPanel` is a borderless non-activating panel that can't become key or main (no window buttons, EC-16), at the popup's level; `PreviewPanelController` adds it as the popup's child on the side that fits (`PreviewPlacement`: right, else left, else the roomier side, narrowed but never below 220 pt, top-aligned and kept on screen) and slides it out unless Reduce Motion is on. The text is an `NSTextView` (lazy layout for megabytes, adaptive colours in dark mode). Settings › Appearance gains "Open the preview automatically" and its delay (200–10,000 ms). The "Preview", "Image", "First copied" and "Last copied" catalog comments now cover both their uses.
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-060 · Edit pin content in the preview
 - **Module:** PopupUI + HistoryStore · **Covers:** F-29 (AC2) · **Depends on:** T-059, T-058 · **Size:** S

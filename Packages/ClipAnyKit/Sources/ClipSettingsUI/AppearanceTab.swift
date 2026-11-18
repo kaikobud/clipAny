@@ -48,6 +48,38 @@ struct AppearanceTab: View {
                 }
                 .accessibilityIdentifier("pinPlacementPicker")
             }
+            Section(String(
+                localized: "Preview",
+                comment: "Settings: the in-popup preview shortcut (General) and the preview section (Appearance, F-31)."
+            )) {
+                Toggle(
+                    String(
+                        localized: "Open the preview automatically",
+                        comment: "Settings toggle: the preview opens by itself (F-31 AC3)."
+                    ),
+                    isOn: $model.previewAutoOpen
+                )
+                .accessibilityIdentifier("previewAutoOpenToggle")
+                Stepper(
+                    value: $model.previewDelayMs,
+                    in: AppearanceSettingsModel.previewDelayRange,
+                    step: AppearanceSettingsModel.previewDelayStep
+                ) {
+                    Text(String(
+                        localized: "After \(model.previewDelayMs) ms",
+                        comment: "Settings: the preview's auto-open delay. The argument is a number of milliseconds (F-31 AC3)."
+                    ))
+                }
+                .disabled(!model.previewAutoOpen)
+                .accessibilityIdentifier("previewDelayStepper")
+                Text(String(
+                    localized: "The preview opens once an item stays selected this long. ⌃Space opens and closes it.",
+                    comment: "Settings: explanation under the preview delay (F-31)."
+                ))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
             Section(String(localized: "Search results", comment: "Settings › Appearance section title (F-16).")) {
                 Picker(
                     String(localized: "Highlight matches", comment: "Settings: how matched characters are shown in search results (F-16)."),
