@@ -8,7 +8,7 @@ Maintained by the Coordinator. One row per gate attempt.
 |---|---|---|
 | 1 — Requirements | info-gatherer | **PASS** (attempt 2) |
 | 2 — Architecture & backlog | architect | **PASS** (attempt 2) |
-| 3 — Implementation (M0–M5) | task-executor | M0 **PASS**; M1 **PASS**; M2 batch 1 attempt 4 in progress (human-approved targeted fix) |
+| 3 — Implementation (M0–M5) | task-executor | M0 **PASS**; M1 **PASS**; M2 batch 1 **PASS**; batch 2 (T-053…T-059) in progress |
 | 4 — Final verification | Coordinator | Not started |
 
 ## Gate log
@@ -32,6 +32,7 @@ Maintained by the Coordinator. One row per gate attempt.
 | 2026-11-17 | Stage 3 — M2 batch 1 (T-045…T-052) Gate 3 | 2 | FAIL | Defect 1 (traceability) verified fixed in 83f9ab7 (check-dod: all not-in-trace empty). Defect 2 partly fixed in b3e00e9: popup harness now survives focus loss (UI-test-only `closesPopupOnFocusLoss=false`, product default true + `testFocusLossClosesPopupUnlessUITestMode`; `UITestRequests` is `#if DEBUG`-only). **Remaining defect:** SettingsUITests still fail while the desktop is in use — Coordinator runs with HID idle 0–9 s: `make ci` failed on SettingsUITests.testStorageIgnoreAndAdvancedTabsShowControls; isolated SettingsUITests ×3 → 1 failure (testGeneralTabShowsShortcutRecorders: "missing recorder deleteItem"). SettingsUITests still uses a 10 s window timeout and clicks tabs without re-establishing the Settings window. Attempt 3 is the last before escalation. |
 | 2026-11-17 | Stage 3 — M2 batch 1 (T-045…T-052) Gate 3 | 3 | **FAIL — escalated to human** | 6449f4d: test-only diff (UITestApp, SettingsUITests); F-33 AC1 kept as hard assertion; no literal timeouts/skips. Coordinator: full `make ci` green (60/0/2, coverage ok), but ClipAnyUITests ×3 → 2 failures on an IDLE host (HID idle 21 s): SettingsUITests.testStorageIgnoreAndAdvancedTabsShowControls — "Advanced: missing pauseToggle". Likely harness bug: settingsElement() → ensureSettingsFront() re-opens Settings via the popup's Settings button, which probably resets the selected tab to General, so later Advanced lookups fail. Product code for T-045…T-052 passes all checks; the open defect is in the UI-test harness only. Stopped per retry rule (3 attempts); awaiting human decision. |
 | 2026-11-18 | Stage 3 — M2 batch 1 (T-045…T-052) | — | DECISION | Human chose: one more targeted fix (attempt 4), scoped to the Settings UI-test harness tab-reset bug, with a regression check and 5 UI-test runs (idle and busy) before re-gating. |
+| 2026-11-18 | Stage 3 — M2 batch 1 (T-045…T-052) Gate 3 | 4 | PASS | aa16f41 (test harness + DEBUG-only UITestRequests; no product code). Executor refuted the Coordinator's tab-reset hypothesis: real defect was the harness never verifying tab selection nor restoring the tab under test after re-establishing Settings. Regression check SettingsUITests.testLookupKeepsTheTabUnderTest fails without the fix with the same message ("Advanced: missing pauseToggle…") and passes with it. Coordinator verification: ClipAnyUITests ×4 with desktop in use (HID idle 0–6 s): 4/4 green, 0 failures; full `make ci` exit 0 (Unit plan 63/0/0, swift test 430/0, coverage gate ok); check-dod clean; UITestRequests still `#if DEBUG`. |
 
 ## Blockers
 
