@@ -70,6 +70,9 @@ let testDependencies: [String: [Target.Dependency]] = [
     "ClipMonitorTests": ["ClipHistory"],
     // PasterTests write through the real PasteboardService onto a FakePasteboard.
     "ClipPasterTests": ["ClipMonitor"],
+    // PinsSettingsModelTests edit pins in a real store, reopened from disk (F-29 AC3).
+    // The model itself sees only the ClipShared protocols.
+    "ClipSettingsUITests": ["ClipHistory"],
 ]
 
 /// Test resources, by test target (copied as-is, read through `Bundle.module`).

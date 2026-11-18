@@ -77,7 +77,7 @@ final class AppEnvironment {
         )
         let registry = dependencies.hotkeyRegistry
         hotkeys = HotkeyService(registry: registry)
-        settingsWindow = Self.makeSettingsWindow(settings: settings, maintenance: maintenance, productName: productName, dependencies)
+        settingsWindow = Self.makeSettingsWindow(settings: settings, maintenance: maintenance, history: history, productName, dependencies)
         // Callbacks into this environment, bound once `self` exists.
         let link = EnvironmentLink()
         popupCoordinator = PopupCoordinator(
@@ -164,7 +164,8 @@ final class AppEnvironment {
     private static func makeSettingsWindow(
         settings: SettingsStore,
         maintenance: SettingsMaintenance,
-        productName: String,
+        history: HistoryGateway,
+        _ productName: String,
         _ dependencies: AppDependencies
     ) -> SettingsWindowController {
         let registry = dependencies.hotkeyRegistry
@@ -177,6 +178,7 @@ final class AppEnvironment {
             }),
             loginItem: dependencies.loginItem,
             maintenance: maintenance,
+            history: history,
             productName: productName,
             activate: dependencies.activateApp
         )

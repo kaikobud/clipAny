@@ -1132,7 +1132,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - The matcher side (exactly ⌘ + key, I-07; Caps Lock ignored, EC-23) already existed from T-029, so `LocalShortcutMatcher.swift` needed no change, and the rows already showed "⌘K" (T-033). New: `PinKeyAssigner` (ClipHistory; injectable randomness, a random allowed key outside the keys in use, None when all 31 are used) and `HistoryEditing.pin(_:)`, which the store implements by choosing the key **inside the write transaction**, so concurrent pins never collide (backed by the unique partial index `item_pinKey`); a pinned item keeps its key. The view model no longer picks keys (its `pinKeyChooser`/`randomUnusedKey` are gone; ⌥P calls `pin`). `FakeHistory.pin` takes an injectable chooser.
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-058 · Pins tab: rename, key editing and drag-to-reorder
+### - [x] T-058 · Pins tab: rename, key editing and drag-to-reorder
 - **Module:** Settings (UI) + HistoryStore · **Covers:** F-29 (AC1, AC3), F-28 (AC2 UI) · **Depends on:** T-057 · **Size:** M
 - **Files:** `Kit/S/ClipSettingsUI/{PinsTab,PinsSettingsModel}.swift`, `Kit/S/ClipHistory/HistoryStore+Pins.swift` (`movePin`, `setCustomTitle`), `Kit/T/ClipSettingsUITests/PinsSettingsModelTests.swift`
 - **Outline:**
@@ -1140,12 +1140,14 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - `.onMove` → `movePin`.
   - `customTitle` overrides the row title.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `PinsSettingsModelTests.testRenameShowsCustomTitleContentUnchanged` (F-29 AC1)
     - `PinsSettingsModelTests.testReorderPersistsAfterReopen` (F-29 AC3, on-disk store reopened)
     - `PinsSettingsModelTests.testKeyPickerExcludesDisallowedAndUsed` (F-28 AC2)
     - `PinsSettingsModelTests.testRemoveKey`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - Also: `PinsSettingsModelTests.testFollowsPinsMadeElsewhere` (the tab follows the store while shown); `SettingsUITests.testStorageIgnoreAndAdvancedTabsShowControls` checks the Pins tab (its empty state); `SettingsWindowControllerTests` pass a `FakeHistory`.
+    - `movePin`, `setCustomTitle` and `setPinKey` already existed and were tested (T-016), so `HistoryStore+Pins.swift` needed no change for this task. New: `PinsSettingsModel` (over `HistoryReading`/`HistoryEditing` only; Settings never touches persistence) and `PinsTab`: a list with a title field (blank restores the captured title), a key menu (None, the pin's own key and every allowed key no other pin uses) and a content preview (the captured first line); `onMove` drag-to-reorder plus "Move up"/"Move down" accessibility actions for VoiceOver and keyboard users. `SettingsWindowController` takes the history (`HistoryGateway` in the app). The placeholder tab and its string are gone (Pins was the last placeholder). The package's `ClipSettingsUITests` may now use `ClipHistory` (test-only dependency, like `ClipMonitorTests`), for the real on-disk store. The tab is an accessibility container, so the tab's identifier no longer replaced the empty state's (found by the Settings UI test).
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-059 · Preview panel
 - **Module:** PopupUI · **Covers:** F-31, EC-01 (lazy), EC-04 · **Depends on:** T-038 · **Size:** L

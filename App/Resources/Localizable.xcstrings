@@ -505,6 +505,30 @@
         }
       }
     },
+    "Content" : {
+      "comment" : "Settings › Pins: column title, a preview of the pin's content.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Content"
+          }
+        }
+      }
+    },
+    "Content: %@" : {
+      "comment" : "VoiceOver: the content preview of a pin in Settings › Pins. The argument is the content's first line.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Content: %@"
+          }
+        }
+      }
+    },
     "Copies from your iPhone, iPad or another Mac arrive through Universal Clipboard. When this is on, they aren’t saved; when it’s off, they’re saved with the source “Other device”." : {
       "comment" : "Settings › Ignore: explanation under Ignore copies from other devices (F-61, EC-20).",
       "extractionState" : "manual",
@@ -621,6 +645,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Done"
+          }
+        }
+      }
+    },
+    "Drag a pin to change its place in the popup. A pin’s key selects it with ⌘ while the popup is open." : {
+      "comment" : "Settings › Pins: explanation under the list (F-28, F-29).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag a pin to change its place in the popup. A pin’s key selects it with ⌘ while the popup is open."
           }
         }
       }
@@ -949,6 +985,18 @@
         }
       }
     },
+    "Key" : {
+      "comment" : "Settings › Pins: column title, the pin's shortcut key (F-28).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Key"
+          }
+        }
+      }
+    },
     "Keyboard: Move focus to active or next window" : {
       "comment" : "macOS shortcut name",
       "extractionState" : "manual",
@@ -1189,6 +1237,30 @@
         }
       }
     },
+    "Move down" : {
+      "comment" : "VoiceOver action: move a pin down in Settings › Pins (F-29 AC3).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move down"
+          }
+        }
+      }
+    },
+    "Move up" : {
+      "comment" : "VoiceOver action: move a pin up in Settings › Pins (F-29 AC3).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move up"
+          }
+        }
+      }
+    },
     "No history yet. Copy something to see it here." : {
       "comment" : "Popup: the history is empty.",
       "extractionState" : "manual",
@@ -1197,6 +1269,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No history yet. Copy something to see it here."
+          }
+        }
+      }
+    },
+    "No pinned items. Pin an item in the popup with ⌥P." : {
+      "comment" : "Settings › Pins: shown when nothing is pinned (F-26).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No pinned items. Pin an item in the popup with ⌥P."
           }
         }
       }
@@ -1213,14 +1297,14 @@
         }
       }
     },
-    "No settings here yet." : {
-      "comment" : "Settings: a tab without controls.",
+    "None" : {
+      "comment" : "Settings › Pins: a pin without a shortcut key (F-28).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No settings here yet."
+            "value" : "None"
           }
         }
       }
@@ -1861,6 +1945,18 @@
         }
       }
     },
+    "Shortcut key of the pin %@" : {
+      "comment" : "VoiceOver: the key menu of a pin in Settings › Pins (F-28). The argument is the pin's title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shortcut key of the pin %@"
+          }
+        }
+      }
+    },
     "Show search field" : {
       "comment" : "Settings: when the popup shows its search field (F-17).",
       "extractionState" : "manual",
@@ -2013,6 +2109,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This shortcut types “%@”, so it may be typed into password fields. Adding ⌘ or ⌃ avoids that."
+          }
+        }
+      }
+    },
+    "Title" : {
+      "comment" : "Settings › Pins: column title (F-29).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Title"
+          }
+        }
+      }
+    },
+    "Title of the pin %@" : {
+      "comment" : "VoiceOver: the custom title field of a pin in Settings › Pins. The argument is the pin's content.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Title of the pin %@"
           }
         }
       }

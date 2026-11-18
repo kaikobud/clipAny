@@ -35,13 +35,13 @@ final class SettingsNavigation {
     var selectedTab: SettingsTab = .general
 }
 
-/// The Settings window's content: one tab per §5 group. Tabs whose controls arrive
-/// in later tasks show a placeholder.
+/// The Settings window's content: one tab per §5 group.
 struct SettingsRootView: View {
     @Bindable var navigation: SettingsNavigation
     let general: GeneralSettingsModel
     let storage: StorageSettingsModel
     let appearance: AppearanceSettingsModel
+    let pins: PinsSettingsModel
     let ignore: IgnoreSettingsModel
     let advanced: AdvancedSettingsModel
 
@@ -71,16 +71,7 @@ struct SettingsRootView: View {
         case .advanced:
             AdvancedTab(model: advanced)
         case .pins:
-            PlaceholderTab()
+            PinsTab(model: pins)
         }
-    }
-}
-
-/// A tab whose settings aren't available yet.
-struct PlaceholderTab: View {
-    var body: some View {
-        Text(String(localized: "No settings here yet.", comment: "Settings: a tab without controls."))
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

@@ -14,6 +14,7 @@ public final class SettingsWindowController {
     public let general: GeneralSettingsModel
     public let storage: StorageSettingsModel
     public let appearance: AppearanceSettingsModel
+    public let pins: PinsSettingsModel
     public let ignore: IgnoreSettingsModel
     public let advanced: AdvancedSettingsModel
     let navigation = SettingsNavigation()
@@ -22,14 +23,17 @@ public final class SettingsWindowController {
     private let activate: @MainActor () -> Void
     private let logger = Log.logger(.settings)
 
-    /// - Parameter activate: activates clipAny (`NSApp.activate()`, the macOS 14 API).
-    ///   macOS grants it when clipAny received the user's last input (a menu click, ⌘,).
+    /// - Parameters:
+    ///   - history: the pins' reads and edits for Settings › Pins (F-28, F-29).
+    ///   - activate: activates clipAny (`NSApp.activate()`, the macOS 14 API). macOS
+    ///     grants it when clipAny received the user's last input (a menu click, ⌘,).
     public init(
         settings: SettingsStore,
         accessibility: any AccessibilityPermissionProviding,
         conflicts: any ShortcutConflictChecking,
         loginItem: any LoginItemControlling,
         maintenance: any SettingsMaintenanceActions,
+        history: any HistoryReading & HistoryEditing,
         productName: String,
         activate: @escaping @MainActor () -> Void = { NSApp.activate() }
     ) {
@@ -37,6 +41,7 @@ public final class SettingsWindowController {
         general = GeneralSettingsModel(settings: settings, accessibility: accessibility, conflicts: conflicts, loginItem: loginItem)
         storage = StorageSettingsModel(settings: settings, maintenance: maintenance)
         appearance = AppearanceSettingsModel(settings: settings)
+        pins = PinsSettingsModel(reader: history, editor: history)
         ignore = IgnoreSettingsModel(settings: settings)
         advanced = AdvancedSettingsModel(settings: settings, maintenance: maintenance)
         let hosting = NSHostingController(rootView: SettingsRootView(
@@ -44,6 +49,7 @@ public final class SettingsWindowController {
             general: general,
             storage: storage,
             appearance: appearance,
+            pins: pins,
             ignore: ignore,
             advanced: advanced
         ))

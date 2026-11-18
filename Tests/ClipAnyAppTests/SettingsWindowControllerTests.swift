@@ -68,6 +68,7 @@ struct SettingsWindowControllerTests {
             conflicts: NoConflicts(),
             loginItem: loginItem,
             maintenance: maintenance,
+            history: FakeHistory(),
             productName: "clipAny",
             activate: activate
         )
