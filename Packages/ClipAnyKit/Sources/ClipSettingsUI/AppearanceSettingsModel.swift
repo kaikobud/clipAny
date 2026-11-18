@@ -31,8 +31,8 @@ public struct ScreenOption: Hashable, Sendable {
 }
 
 /// Settings › Appearance (requirements §5): "Popup at" (F-11), "Screen" (F-12),
-/// "Highlight matches" (F-16) and "Show search field" (F-17); the other Appearance
-/// settings arrive in later tasks.
+/// "Highlight matches" (F-16), "Show search field" (F-17) and "Pinned items"
+/// (F-27); the other Appearance settings arrive in later tasks.
 @MainActor
 @Observable
 public final class AppearanceSettingsModel {
@@ -96,6 +96,20 @@ public final class AppearanceSettingsModel {
             )
         case .screenCenter: String(localized: "Centre of the screen", comment: "Settings › Appearance › Popup at (F-11).")
         case .lastPosition: String(localized: "Last position", comment: "Settings › Appearance › Popup at: where it was last (F-11).")
+        }
+    }
+
+    /// "Pinned items" (F-27): at the top by default, or at the bottom.
+    public var pinPlacement: PinPlacement {
+        get { settings.pinPlacement }
+        set { settings.pinPlacement = newValue }
+    }
+
+    /// The "Pinned items" menu's title for each placement.
+    public static func title(of placement: PinPlacement) -> String {
+        switch placement {
+        case .top: String(localized: "At the top", comment: "Settings › Appearance › Pinned items: above the history (F-27).")
+        case .bottom: String(localized: "At the bottom", comment: "Settings › Appearance › Pinned items: below the history (F-27).")
         }
     }
 

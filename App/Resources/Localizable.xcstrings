@@ -241,6 +241,30 @@
         }
       }
     },
+    "At the bottom" : {
+      "comment" : "Settings › Appearance › Pinned items: below the history (F-27).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At the bottom"
+          }
+        }
+      }
+    },
+    "At the top" : {
+      "comment" : "Settings › Appearance › Pinned items: above the history (F-27).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At the top"
+          }
+        }
+      }
+    },
     "Bold" : {
       "comment" : "Settings › Appearance: a highlight style (F-16).",
       "extractionState" : "manual",
@@ -1377,6 +1401,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pinned"
+          }
+        }
+      }
+    },
+    "Pinned items" : {
+      "comment" : "Settings: where pinned items are listed in the popup (F-27).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinned items"
           }
         }
       }

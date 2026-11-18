@@ -1,8 +1,9 @@
 import ClipSettings
+import ClipShared
 import SwiftUI
 
 /// Settings › Appearance (requirements §5): "Popup at" (F-11), "Screen" (F-12),
-/// "Highlight matches" (F-16) and "Show search field" (F-17).
+/// "Pinned items" (F-27), "Highlight matches" (F-16) and "Show search field" (F-17).
 struct AppearanceTab: View {
     @Bindable var model: AppearanceSettingsModel
 
@@ -35,6 +36,17 @@ struct AppearanceTab: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+            }
+            Section(String(localized: "Pins", comment: "Settings tab.")) {
+                Picker(
+                    String(localized: "Pinned items", comment: "Settings: where pinned items are listed in the popup (F-27)."),
+                    selection: $model.pinPlacement
+                ) {
+                    ForEach(PinPlacement.allCases, id: \.self) { placement in
+                        Text(AppearanceSettingsModel.title(of: placement)).tag(placement)
+                    }
+                }
+                .accessibilityIdentifier("pinPlacementPicker")
             }
             Section(String(localized: "Search results", comment: "Settings › Appearance section title (F-16).")) {
                 Picker(

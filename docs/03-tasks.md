@@ -1099,16 +1099,18 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - [ ] Manual: two displays, mouse on display 2 → the popup is centred on display 2 (F-12 AC1). **Deferred:** this host has one display. Guided check: `ManualUITests.testScreenCentreOpensOnTheDisplayWithTheMouse` (Manual plan, `CLIPANY_MANUAL=1`; it waits for the mouse on another display, opens the popup and checks it is centred there); T-089 lists it. The calculator side is covered by `PopupPlacementTests.testScreenCentreActiveScreenFollowsMouse`.
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-056 · Pin placement (Top or Bottom)
+### - [x] T-056 · Pin placement (Top or Bottom)
 - **Module:** PopupUI + Settings (UI) · **Covers:** F-27 · **Depends on:** T-038 · **Size:** S
 - **Files:** `Kit/S/ClipPopupUI/PopupViewModel.swift` (grouping), `Kit/S/ClipSettingsUI/AppearanceTab.swift`, `Kit/T/ClipPopupUITests/PopupLayoutTests.swift`
 - **Outline:** The grouping honours `pinPlacement`, and a change applies while the popup is open.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `PopupLayoutTests.testPinsTopThenSeparator` (F-27 AC1)
     - `PopupLayoutTests.testPinsBottomAfterSeparator` (F-27 AC2)
     - `PopupLayoutTests.testPlacementChangeAppliesLive`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - Also: `AppearanceSettingsModelTests.testPinPlacementMenuWritesSetting`; `SettingsUITests.testStorageIgnoreAndAdvancedTabsShowControls` checks the menu.
+    - The grouping and the separator already followed `pinPlacement` (T-032/T-033) when the list was rebuilt. New: the view model observes the setting (like the sort order) and regroups at once while the popup is open, keeping the selection on the same item and a shown search's grouping (I-08). Settings › Appearance gains "Pinned items" (At the top / At the bottom). `PopupLayoutTests` got a one-minute time limit.
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-057 · Pin shortcut keys
 - **Module:** HistoryStore + Hotkeys + PopupUI · **Covers:** F-28 · **Depends on:** T-056 · **Size:** M

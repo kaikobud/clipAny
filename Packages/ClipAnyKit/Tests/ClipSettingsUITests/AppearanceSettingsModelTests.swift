@@ -56,4 +56,14 @@ struct AppearanceSettingsModelTests {
         #expect(model.screenOptions.last?.title == "Disconnected display (using the active screen)")
         #expect(!ConnectedDisplay.current().isEmpty || NSScreen.screens.isEmpty)
     }
+
+    /// F-27: "Pinned items" (default at the top) writes the setting the popup follows live.
+    @Test func testPinPlacementMenuWritesSetting() {
+        let model = AppearanceSettingsModel(settings: settings.store)
+        #expect(model.pinPlacement == .top)
+        model.pinPlacement = .bottom
+        #expect(settings.store.pinPlacement == .bottom)
+        let titles = PinPlacement.allCases.map(AppearanceSettingsModel.title(of:))
+        #expect(titles == ["At the top", "At the bottom"])
+    }
 }

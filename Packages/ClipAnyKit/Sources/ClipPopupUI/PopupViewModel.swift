@@ -100,6 +100,7 @@ public final class PopupViewModel {
         settingsGeneration &+= 1
         observeSearchMode(generation: settingsGeneration)
         observeSortOrder(generation: settingsGeneration)
+        observePinPlacement(generation: settingsGeneration)
         subscribe()
     }
 
@@ -337,6 +338,20 @@ public final class PopupViewModel {
 // MARK: - Updates
 
 extension PopupViewModel {
+    /// F-27: a new pin placement in Settings regroups the rows at once, also while
+    /// the popup is open; the selection stays on the same item.
+    private func observePinPlacement(generation: Int) {
+        _ = withObservationTracking {
+            settings.pinPlacement
+        } onChange: { [weak self] in
+            Task { @MainActor [weak self] in
+                guard let self, settingsGeneration == generation else { return }
+                observePinPlacement(generation: generation)
+                rebuild(selecting: .keep)
+            }
+        }
+    }
+
     /// A new summary list from the store (EC-30). A running query is searched again.
     private func apply(_ newSummaries: [ClipSummary]) {
         summaries = newSummaries
