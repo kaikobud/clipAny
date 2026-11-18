@@ -1,3 +1,4 @@
+import AppKit
 import ClipSettings
 import ClipShared
 import Testing
@@ -25,5 +26,34 @@ struct AppearanceSettingsModelTests {
         #expect(settings.store.searchFieldVisibility == .duringSearch)
         let titles = SearchFieldVisibility.allCases.map(AppearanceSettingsModel.title(of:))
         #expect(titles == ["Always", "During search"])
+    }
+
+    /// F-11, F-12: "Popup at" (default Mouse pointer) and "Screen" (default Active
+    /// screen, then each connected display by name) write the settings placement
+    /// reads. A chosen display that was disconnected stays listed.
+    @Test func testPopupPositionAndScreenMenusWriteSettings() {
+        let connected = [ConnectedDisplay(id: 1, name: "Built-in Display"), ConnectedDisplay(id: 2, name: "Studio Display")]
+        let model = AppearanceSettingsModel(settings: settings.store) { connected }
+        #expect(model.popupPosition == .cursor)
+        #expect(model.popupScreen == .active)
+        #expect(!model.usesScreenChoice)
+        let positions = PopupPositionSetting.allCases.map(AppearanceSettingsModel.title(of:))
+        #expect(positions == ["Mouse pointer", "Menu bar icon", "Centre of the active window", "Centre of the screen", "Last position"])
+
+        model.popupPosition = .screenCenter
+        #expect(settings.store.popupPosition == .screenCenter)
+        #expect(model.usesScreenChoice)
+        model.popupPosition = .lastPosition
+        #expect(model.usesScreenChoice)
+
+        #expect(model.screenOptions.map(\.choice) == [.active, .display(1), .display(2)])
+        #expect(model.screenOptions.map(\.title) == ["Active screen", "Built-in Display", "Studio Display"])
+        model.popupScreen = .display(2)
+        #expect(settings.store.popupScreen == .display(2))
+
+        settings.store.popupScreen = .display(7)
+        #expect(model.screenOptions.map(\.choice) == [.active, .display(1), .display(2), .display(7)])
+        #expect(model.screenOptions.last?.title == "Disconnected display (using the active screen)")
+        #expect(!ConnectedDisplay.current().isEmpty || NSScreen.screens.isEmpty)
     }
 }

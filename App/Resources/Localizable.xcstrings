@@ -73,6 +73,18 @@
         }
       }
     },
+    "Active screen" : {
+      "comment" : "Settings › Appearance › Screen: the display with the mouse pointer (F-12).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active screen"
+          }
+        }
+      }
+    },
     "Add" : {
       "comment" : "Settings button: adds the typed entry to its list.",
       "extractionState" : "manual",
@@ -249,6 +261,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cancel"
+          }
+        }
+      }
+    },
+    "Centre of the active window" : {
+      "comment" : "Settings › Appearance › Popup at: centred on the frontmost window (F-11).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Centre of the active window"
+          }
+        }
+      }
+    },
+    "Centre of the screen" : {
+      "comment" : "Settings › Appearance › Popup at (F-11).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Centre of the screen"
           }
         }
       }
@@ -525,6 +561,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete item"
+          }
+        }
+      }
+    },
+    "Disconnected display (using the active screen)" : {
+      "comment" : "Settings › Appearance › Screen: the chosen display isn't connected (F-12).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnected display (using the active screen)"
           }
         }
       }
@@ -949,6 +997,18 @@
         }
       }
     },
+    "Last position" : {
+      "comment" : "Settings › Appearance › Popup at: where it was last (F-11).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last position"
+          }
+        }
+      }
+    },
     "Launch at login" : {
       "comment" : "Settings toggle (F-54).",
       "extractionState" : "manual",
@@ -993,6 +1053,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Listed apps"
+          }
+        }
+      }
+    },
+    "Menu bar icon" : {
+      "comment" : "Settings › Appearance › Popup at: below the status item (F-11).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menu bar icon"
           }
         }
       }
@@ -1077,6 +1149,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mode"
+          }
+        }
+      }
+    },
+    "Mouse pointer" : {
+      "comment" : "Settings › Appearance › Popup at: where the mouse is (F-11).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mouse pointer"
           }
         }
       }
@@ -1357,6 +1441,30 @@
         }
       }
     },
+    "Popup at" : {
+      "comment" : "Settings: where the popup opens (F-11).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Popup at"
+          }
+        }
+      }
+    },
+    "Position" : {
+      "comment" : "Settings › Appearance section title (F-11, F-12).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Position"
+          }
+        }
+      }
+    },
     "Preview" : {
       "comment" : "Settings: the in-popup preview shortcut.",
       "extractionState" : "manual",
@@ -1545,6 +1653,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Saved content"
+          }
+        }
+      }
+    },
+    "Screen" : {
+      "comment" : "Settings: the display the popup opens on (F-12).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen"
+          }
+        }
+      }
+    },
+    "Screen applies to Centre of the screen and Last position. The popup always stays on one screen." : {
+      "comment" : "Settings: explanation under Screen (F-12).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen applies to Centre of the screen and Last position. The popup always stays on one screen."
           }
         }
       }

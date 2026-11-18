@@ -55,6 +55,7 @@ public final class PopupController {
     private let thumbnails = ThumbnailCache()
     private let logger = Log.logger(.popup)
     private var resizeObserver: (any NSObjectProtocol)?
+    private var moveObserver: (any NSObjectProtocol)?
 
     /// - Parameters:
     ///   - statusItemFrame: the status item's screen frame, `nil` when hidden (EC-15).
@@ -110,6 +111,13 @@ public final class PopupController {
             queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.panelDidEndResize() }
+        }
+        moveObserver = NotificationCenter.default.addObserver(
+            forName: NSWindow.didMoveNotification,
+            object: panel,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.panelDidMove() }
         }
     }
 
@@ -213,5 +221,12 @@ public final class PopupController {
 
     private func panelDidEndResize() {
         settings.popupFrame = panel.frame
+    }
+
+    /// F-11 AC5: wherever the open popup is moved to is where "Last position" opens
+    /// it next time (closing saves the origin too).
+    func panelDidMove() {
+        guard isOpen else { return }
+        settings.lastPopupOrigin = panel.frame.origin
     }
 }

@@ -51,7 +51,7 @@ extension SettingsUITests {
                     "databaseSize",
                 ]
             ),
-            ("Appearance", ["highlightStylePicker", "searchFieldVisibilityPicker"]),
+            ("Appearance", ["popupPositionPicker", "popupScreenPicker", "highlightStylePicker", "searchFieldVisibilityPicker"]),
             (
                 "Ignore",
                 [

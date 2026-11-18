@@ -94,13 +94,68 @@ struct PopupPlacementTests {
     }
 
     /// F-12: a specific display, and a disconnected one falling back to the active screen.
+    /// "Last position" with a specific display stays on that display: a position saved
+    /// on another display moves to the same spot relative to the chosen one.
     @Test func testSpecificDisplayChoice() {
         let screens = [Displays.main, Displays.right]
         let chosen = frame(.screenCenter, PlacementContext(mouse: CGPoint(x: 100, y: 100), screens: screens, screenChoice: .display(2)))
         #expect(chosen.midX == Displays.right.visibleFrame.midX)
+        #expect(chosen.midY == Displays.right.visibleFrame.midY)
 
         let gone = frame(.screenCenter, PlacementContext(mouse: CGPoint(x: 100, y: 100), screens: screens, screenChoice: .display(99)))
         #expect(gone.midX == Displays.main.visibleFrame.midX)
+
+        // Saved on the main display, 100 pt from its left edge and 75 pt below its top.
+        let savedOnMain = CGPoint(x: 100, y: Displays.main.visibleFrame.maxY - 75 - size.height)
+        let onRight = frame(
+            .lastPosition,
+            PlacementContext(mouse: .zero, screens: screens, lastOrigin: savedOnMain, screenChoice: .display(2))
+        )
+        #expect(onRight.minX == Displays.right.visibleFrame.minX + 100)
+        #expect(onRight.maxY == Displays.right.visibleFrame.maxY - 75)
+        #expect(inside(onRight, Displays.right.visibleFrame))
+        // Saved on the chosen display: exactly there.
+        let onChosen = frame(
+            .lastPosition,
+            PlacementContext(mouse: .zero, screens: screens, lastOrigin: CGPoint(x: 1600, y: 200), screenChoice: .display(2))
+        )
+        #expect(onChosen.origin == CGPoint(x: 1600, y: 200))
+        // A move to a display where the popup doesn't fit is clamped onto it (EC-14).
+        let nearEdge = CGPoint(x: 1300, y: 100)
+        let clamped = frame(
+            .lastPosition,
+            PlacementContext(mouse: .zero, screens: [Displays.right, Displays.main], lastOrigin: nearEdge, screenChoice: .display(2))
+        )
+        #expect(inside(clamped, Displays.right.visibleFrame))
+    }
+
+    /// F-12, EC-14: a chosen display that was disconnected falls back to the active
+    /// screen (the one with the mouse), for "Screen centre" and "Last position".
+    @Test func testDisconnectedDisplayFallsBackToActive() {
+        let screens = [Displays.main, Displays.right]
+        let mouseOnRight = CGPoint(x: 2500, y: 300)
+        let centre = frame(.screenCenter, PlacementContext(mouse: mouseOnRight, screens: screens, screenChoice: .display(3)))
+        #expect(centre.midX == Displays.right.visibleFrame.midX)
+        #expect(centre.midY == Displays.right.visibleFrame.midY)
+        #expect(PopupPlacement.chosenScreen(PlacementContext(mouse: mouseOnRight, screens: screens, screenChoice: .display(3))) == Displays
+            .right)
+
+        // Last position: the saved spot, as with "Active screen" …
+        let saved = frame(
+            .lastPosition,
+            PlacementContext(mouse: mouseOnRight, screens: screens, lastOrigin: CGPoint(x: 200, y: 100), screenChoice: .display(3))
+        )
+        #expect(saved.origin == CGPoint(x: 200, y: 100))
+        // … and with the saved spot gone too (it was on the missing display), the
+        // centre of the active screen.
+        let both = frame(
+            .lastPosition,
+            PlacementContext(mouse: mouseOnRight, screens: screens, lastOrigin: CGPoint(x: -500, y: 2500), screenChoice: .display(3))
+        )
+        #expect(both == centre)
+        // No display at all (screens not known yet): at the mouse, never a crash.
+        let none = frame(.screenCenter, PlacementContext(mouse: mouseOnRight, screens: [], screenChoice: .display(3)))
+        #expect(none.minX == mouseOnRight.x)
     }
 
     /// EC-15: "Menu bar icon" falls back to the cursor when the status item is hidden
@@ -173,7 +228,9 @@ struct PopupPlacementTests {
         #expect(frame(.cursor, PlacementContext(mouse: CGPoint(x: 5, y: 5), screens: [])).size == size)
     }
 
-    /// F-11 AC5: the saved origin, while it is on a screen; else screen centre.
+    /// F-11 AC5: the saved origin, while it is on a screen; else screen centre. With
+    /// "Active screen" the popup comes back exactly where it was left, even when the
+    /// mouse is on another display now.
     @Test func testLastPositionRestored() {
         let screens = [Displays.main, Displays.right]
         let saved = frame(.lastPosition, PlacementContext(mouse: .zero, screens: screens, lastOrigin: CGPoint(x: 1600, y: 200)))

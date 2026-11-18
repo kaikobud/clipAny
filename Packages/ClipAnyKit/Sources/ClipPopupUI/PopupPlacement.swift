@@ -98,15 +98,37 @@ public enum PopupPlacement {
         return clamp(centred(size, at: centre), on: screen)
     }
 
-    /// F-11 AC5: the saved origin, if it is still on a screen.
+    /// F-11 AC5, F-12: the saved origin.
+    ///
+    /// - "Active screen": exactly where the popup was left, if that spot is still on
+    ///   a display (F-11 AC5).
+    /// - A specific display: on that display. A position saved on another display
+    ///   moves to the same place relative to the chosen display's visible frame.
+    /// - `nil` (screen centre on the chosen screen) when nothing was saved or the
+    ///   saved spot is on no connected display (EC-14).
     private static func lastPositionFrame(size: CGSize, context: PlacementContext) -> CGRect? {
         guard let origin = context.lastOrigin else { return nil }
         let frame = CGRect(origin: origin, size: size)
         let topLeft = CGPoint(x: frame.minX, y: frame.maxY)
-        guard let screen = screen(containing: topLeft, in: context.screens) ?? screen(containing: origin, in: context.screens) else {
+        guard let saved = screen(containing: topLeft, in: context.screens) ?? screen(containing: origin, in: context.screens) else {
             return nil
         }
-        return clamp(frame, on: screen)
+        if case let .display(id) = context.screenChoice, let chosen = context.screens.first(where: { $0.id == id }), chosen != saved {
+            return clamp(moved(frame, from: saved, to: chosen), on: chosen)
+        }
+        return clamp(frame, on: saved)
+    }
+
+    /// `frame` at the same offset from `target`'s visible top-left corner as from `source`'s.
+    private static func moved(_ frame: CGRect, from source: ScreenInfo, to target: ScreenInfo) -> CGRect {
+        let left = frame.minX - source.visibleFrame.minX
+        let top = source.visibleFrame.maxY - frame.maxY
+        return CGRect(
+            x: target.visibleFrame.minX + left,
+            y: target.visibleFrame.maxY - top - frame.height,
+            width: frame.width,
+            height: frame.height
+        )
     }
 
     // MARK: Screens

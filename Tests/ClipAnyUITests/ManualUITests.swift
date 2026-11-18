@@ -1,3 +1,4 @@
+import AppKit
 import XCTest
 
 /// Checks that need a person, a signed build or real system permissions (ADR-0012 §9).
@@ -112,5 +113,34 @@ final class ManualUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [committed], timeout: 120), .completed, "the conversion did not reach the query")
         XCTAssertTrue(harness.waitForRowCount(1), "the converted query filters the list")
         XCTAssertTrue(harness.searchField.exists, "the popup stays open after ↩ confirms the conversion")
+    }
+
+    /// F-12 AC1 (T-055), guided: needs a second display. With "Popup at: Centre of
+    /// the screen" and "Screen: Active screen", the tester moves the mouse onto a
+    /// display other than the main one within 2 minutes; the popup is then opened
+    /// and must be centred on that display.
+    @MainActor
+    func testScreenCentreOpensOnTheDisplayWithTheMouse() throws {
+        try requireManualRun("Connect a second display and move the mouse onto it: the popup opens centred on that display.")
+        guard let main = NSScreen.screens.first, NSScreen.screens.count >= 2 else {
+            throw XCTSkip("Needs two displays.")
+        }
+        let harness = UITestApp(seed: ["display check"], openPopup: false, extraArguments: ["-popupPosition", "screenCenter"])
+        harness.launch()
+        defer { harness.tearDown() }
+        var target: NSScreen?
+        let deadline = Date().addingTimeInterval(120)
+        while target == nil, Date() < deadline {
+            target = NSScreen.screens.dropFirst().first { $0.frame.contains(NSEvent.mouseLocation) }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        }
+        let screen = try XCTUnwrap(target, "the mouse never moved onto another display")
+        harness.requestPopup(reason: "the mouse is on another display")
+        XCTAssertTrue(harness.searchField.waitForExistence(timeout: UITestApp.appearanceTimeout))
+        // XCUITest frames have a top-left origin on the main display; Cocoa's is bottom-left.
+        let field = harness.searchField.frame
+        let centre = CGPoint(x: field.midX, y: main.frame.maxY - field.midY)
+        XCTAssertTrue(screen.frame.contains(centre), "the popup is on the display with the mouse")
+        XCTAssertEqual(centre.x, screen.visibleFrame.midX, accuracy: 30, "centred on that display")
     }
 }

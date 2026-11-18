@@ -1,13 +1,41 @@
 import ClipSettings
 import SwiftUI
 
-/// Settings › Appearance (requirements §5): "Highlight matches" (F-16) and "Show
-/// search field" (F-17).
+/// Settings › Appearance (requirements §5): "Popup at" (F-11), "Screen" (F-12),
+/// "Highlight matches" (F-16) and "Show search field" (F-17).
 struct AppearanceTab: View {
     @Bindable var model: AppearanceSettingsModel
 
     var body: some View {
         Form {
+            Section(String(localized: "Position", comment: "Settings › Appearance section title (F-11, F-12).")) {
+                Picker(
+                    String(localized: "Popup at", comment: "Settings: where the popup opens (F-11)."),
+                    selection: $model.popupPosition
+                ) {
+                    ForEach(PopupPositionSetting.allCases, id: \.self) { position in
+                        Text(AppearanceSettingsModel.title(of: position)).tag(position)
+                    }
+                }
+                .accessibilityIdentifier("popupPositionPicker")
+                Picker(
+                    String(localized: "Screen", comment: "Settings: the display the popup opens on (F-12)."),
+                    selection: $model.popupScreen
+                ) {
+                    ForEach(model.screenOptions, id: \.self) { option in
+                        Text(option.title).tag(option.choice)
+                    }
+                }
+                .disabled(!model.usesScreenChoice)
+                .accessibilityIdentifier("popupScreenPicker")
+                Text(String(
+                    localized: "Screen applies to Centre of the screen and Last position. The popup always stays on one screen.",
+                    comment: "Settings: explanation under Screen (F-12)."
+                ))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
             Section(String(localized: "Search results", comment: "Settings › Appearance section title (F-16).")) {
                 Picker(
                     String(localized: "Highlight matches", comment: "Settings: how matched characters are shown in search results (F-16)."),

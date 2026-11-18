@@ -1081,21 +1081,23 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - No global key monitor (ADR-0007 §4): the release comes from the panel's `flagsChanged` and, only during a hold, a 30 ms poll of `NSEvent.modifierFlags` (the current state, which needs no permission); the modifier source and the clock are injected (`AppDependencies.currentModifiers`, `cyclingClock`). The hold ends when **none** of the hotkey's modifiers is held, so letting go of ⇧ before ⌘ doesn't commit early; a hold starts only if those modifiers are still held when the press arrives. During a hold, a key-down of the hotkey's key that reaches the panel (⌘C after ⇧ was let go) cycles and goes no further (`CyclingController.keyDown`, `PopupController.keyInterceptor`), so a pin on that key can't fire (F-09 AC3); ⇧⌘C itself is never a pin chord (exactly-⌘ rule). The commit is resolved like ↩ (`ActionResolver`, `.primary`) and goes through `PopupCoordinator.perform(_:on:)`, the same path as a selection. Settings › General gains "Cycle through history".
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-055 · Display selection and last position
+### - [x] T-055 · Display selection and last position
 - **Module:** PopupUI + Settings (UI) · **Covers:** F-12, F-11 (AC5), EC-14, EC-15 · **Depends on:** T-038 · **Size:** M
 - **Files:** `Kit/S/ClipPopupUI/{PopupPlacement,PopupController}.swift`, `Kit/S/ClipSettingsUI/AppearanceTab.swift` (Popup at, Screen), `Kit/T/ClipPopupUITests/PopupPlacementTests.swift`, `Tests/ClipAnyAppTests/PopupControllerTests.swift`
 - **Outline:**
   - `ScreenChoice.active` or `.display(CGDirectDisplayID)`, with a fallback when the display is missing.
   - `windowDidMove` saves `lastPopupOrigin`.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `PopupPlacementTests.testScreenCentreActiveScreenFollowsMouse` (F-12 AC1)
     - `PopupPlacementTests.testSpecificDisplayChoice`
     - `PopupPlacementTests.testDisconnectedDisplayFallsBackToActive`
     - `PopupPlacementTests.testLastPositionRestored` (F-11 AC5)
     - `PopupControllerTests.testMovedPanelSavesLastOrigin` (F-11 AC5)
-  - [ ] Manual: two displays, mouse on display 2 → the popup is centred on display 2 (F-12 AC1).
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - Also: `AppearanceSettingsModelTests.testPopupPositionAndScreenMenusWriteSettings`; `SettingsUITests.testStorageIgnoreAndAdvancedTabsShowControls` checks both menus.
+    - The calculator side (screen choice, fallback, clamping) existed from T-031. New: "Last position" with a specific display stays on that display (a position saved on another display moves to the same spot relative to the chosen display's visible frame, clamped); with "Active screen" the popup comes back exactly where it was left (F-11 AC5, unchanged), and a saved spot on no connected display falls back to screen centre on the chosen screen. `PopupController` saves `lastPopupOrigin` on `NSWindow.didMoveNotification` while the popup is shown (and on close, as before). Settings › Appearance gains "Popup at" and "Screen" (Active screen, then each connected display by `NSScreen.localizedName`; a chosen display that is disconnected stays listed); "Screen" is enabled for Centre of the screen and Last position only.
+  - [ ] Manual: two displays, mouse on display 2 → the popup is centred on display 2 (F-12 AC1). **Deferred:** this host has one display. Guided check: `ManualUITests.testScreenCentreOpensOnTheDisplayWithTheMouse` (Manual plan, `CLIPANY_MANUAL=1`; it waits for the mouse on another display, opens the popup and checks it is centred there); T-089 lists it. The calculator side is covered by `PopupPlacementTests.testScreenCentreActiveScreenFollowsMouse`.
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-056 · Pin placement (Top or Bottom)
 - **Module:** PopupUI + Settings (UI) · **Covers:** F-27 · **Depends on:** T-038 · **Size:** S

@@ -1,16 +1,102 @@
+import AppKit
 import ClipSettings
 import ClipShared
 import Observation
 
-/// Settings › Appearance (requirements §5): "Highlight matches" (F-16) and "Show
-/// search field" (F-17); the other Appearance settings arrive in later tasks.
+/// A connected display, as the "Screen" menu lists it (F-12).
+public struct ConnectedDisplay: Sendable, Equatable {
+    /// `CGDirectDisplayID`.
+    public let id: UInt32
+    public let name: String
+
+    public init(id: UInt32, name: String) {
+        self.id = id
+        self.name = name
+    }
+
+    /// The displays connected now (`NSScreen`).
+    @MainActor
+    public static func current() -> [ConnectedDisplay] {
+        NSScreen.screens.compactMap { screen in
+            guard let number = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else { return nil }
+            return ConnectedDisplay(id: number.uint32Value, name: screen.localizedName)
+        }
+    }
+}
+
+/// One entry of the "Screen" menu.
+public struct ScreenOption: Hashable, Sendable {
+    public let choice: ScreenChoice
+    public let title: String
+}
+
+/// Settings › Appearance (requirements §5): "Popup at" (F-11), "Screen" (F-12),
+/// "Highlight matches" (F-16) and "Show search field" (F-17); the other Appearance
+/// settings arrive in later tasks.
 @MainActor
 @Observable
 public final class AppearanceSettingsModel {
     @ObservationIgnored private let settings: SettingsStore
+    @ObservationIgnored private let displays: @MainActor () -> [ConnectedDisplay]
 
-    public init(settings: SettingsStore) {
+    /// - Parameter displays: the connected displays, for the "Screen" menu.
+    public init(settings: SettingsStore, displays: @escaping @MainActor () -> [ConnectedDisplay] = ConnectedDisplay.current) {
         self.settings = settings
+        self.displays = displays
+    }
+
+    // MARK: Popup position (F-11, F-12)
+
+    /// "Popup at": Cursor by default.
+    public var popupPosition: PopupPositionSetting {
+        get { settings.popupPosition }
+        set { settings.popupPosition = newValue }
+    }
+
+    /// "Screen": the active screen (the one with the mouse) by default, or a display.
+    public var popupScreen: ScreenChoice {
+        get { settings.popupScreen }
+        set { settings.popupScreen = newValue }
+    }
+
+    /// The display choice applies to "Screen centre" and "Last position" only (F-12).
+    public var usesScreenChoice: Bool {
+        popupPosition == .screenCenter || popupPosition == .lastPosition
+    }
+
+    /// "Active screen", then each connected display by name. A chosen display that
+    /// is disconnected stays listed (the popup uses the active screen meanwhile).
+    public var screenOptions: [ScreenOption] {
+        let connected = displays()
+        var options = [ScreenOption(
+            choice: .active,
+            title: String(localized: "Active screen", comment: "Settings › Appearance › Screen: the display with the mouse pointer (F-12).")
+        )]
+        options += connected.map { ScreenOption(choice: .display($0.id), title: $0.name) }
+        if case let .display(id) = popupScreen, !connected.contains(where: { $0.id == id }) {
+            options.append(ScreenOption(
+                choice: .display(id),
+                title: String(
+                    localized: "Disconnected display (using the active screen)",
+                    comment: "Settings › Appearance › Screen: the chosen display isn't connected (F-12)."
+                )
+            ))
+        }
+        return options
+    }
+
+    /// The "Popup at" menu's title for each position.
+    public static func title(of position: PopupPositionSetting) -> String {
+        switch position {
+        case .cursor: String(localized: "Mouse pointer", comment: "Settings › Appearance › Popup at: where the mouse is (F-11).")
+        case .menuBarIcon: String(localized: "Menu bar icon", comment: "Settings › Appearance › Popup at: below the status item (F-11).")
+        case .windowCenter: String(
+                localized: "Centre of the active window",
+                comment: "Settings › Appearance › Popup at: centred on the frontmost window (F-11)."
+            )
+        case .screenCenter: String(localized: "Centre of the screen", comment: "Settings › Appearance › Popup at (F-11).")
+        case .lastPosition: String(localized: "Last position", comment: "Settings › Appearance › Popup at: where it was last (F-11).")
+        }
     }
 
     /// "Highlight matches": Bold by default.
