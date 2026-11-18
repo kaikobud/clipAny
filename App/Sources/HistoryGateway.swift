@@ -102,6 +102,10 @@ final class HistoryGateway: HistoryReading, HistoryEditing, Sendable {
         try await store().setPinned(pinned, for: id, key: key)
     }
 
+    func pin(_ id: ItemID) async throws -> PinKey? {
+        try await store().pin(id)
+    }
+
     func setPinKey(_ key: PinKey?, for id: ItemID) async throws {
         try await store().setPinKey(key, for: id)
     }

@@ -36,6 +36,11 @@ public protocol HistoryEditing: Sendable {
     /// Returns the number of items removed.
     func clear(_ scope: ClearScope) async throws -> Int
     func setPinned(_ pinned: Bool, for id: ItemID, key: PinKey?) async throws
+    /// F-26, F-28: pins the item with a random unused key (I-07), chosen by the store
+    /// so two pins never share one. A pinned item keeps its key. Returns the key;
+    /// `nil` = None (every allowed key is taken).
+    @discardableResult
+    func pin(_ id: ItemID) async throws -> PinKey?
     func setPinKey(_ key: PinKey?, for id: ItemID) async throws
     func setCustomTitle(_ title: String?, for id: ItemID) async throws
     func movePin(_ id: ItemID, to index: Int) async throws

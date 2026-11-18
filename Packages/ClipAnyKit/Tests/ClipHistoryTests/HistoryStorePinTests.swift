@@ -20,7 +20,7 @@ struct HistoryStorePinTests {
         let pinned = try #require(after.first)
         #expect(pinned.isPinned)
         #expect(pinned.pinOrder == 0)
-        #expect(pinned.pinKey == nil) // keys are assigned in T-057
+        #expect(pinned.pinKey == nil) // `setPinned` stores the key it is given; `pin` chooses one (T-057)
 
         // With a key, the key is stored.
         let key = try #require(PinKey(rawValue: "K"))
@@ -130,6 +130,49 @@ struct HistoryStorePinTests {
         try await store.setCustomTitle("   ", for: ids[0])
         first = try #require(try await store.summaries(sort: .lastCopied).first)
         #expect(first.customTitle == nil)
+    }
+
+    /// F-28, I-07: a pin's key is unique. `pin` never hands out a key in use (also for
+    /// pins made at the same time), keeps an existing pin's key (keys are permanent),
+    /// and the unique partial index refuses a duplicate written any other way.
+    @Test func testPinKeyUniqueness() async throws {
+        let store = try HistoryStore.inMemory()
+        let ids = try await Fixtures.recordTexts(store, count: 12)
+        let keyK = try #require(PinKey(rawValue: "K"))
+        try await store.setPinned(true, for: ids[0], key: keyK)
+
+        // Eleven pins at once, each choosing "the first free key": still all different.
+        let first = PinKeyAssigner { _ in 0 }
+        let keys = try await withThrowingTaskGroup(of: PinKey?.self) { group in
+            for id in ids.dropFirst() {
+                group.addTask { try await store.pin(id, assigner: first) }
+            }
+            return try await group.reduce(into: [PinKey?]()) { $0.append($1) }
+        }
+        let assigned = keys.compactMap(\.self)
+        #expect(assigned.count == 11)
+        #expect(Set(assigned).count == 11)
+        #expect(!assigned.contains(keyK))
+        let pins = try await store.summaries(sort: .lastCopied).filter(\.isPinned)
+        #expect(pins.count == 12)
+        #expect(Set(pins.compactMap(\.pinKey)).count == 12)
+
+        // Pinning again keeps the key; the pin order doesn't change either.
+        let again = try await store.pin(ids[0], assigner: PinKeyAssigner { $0 - 1 })
+        #expect(again == keyK)
+        #expect(try await store.summaries(sort: .lastCopied).filter(\.isPinned).map(\.id) == pins.map(\.id))
+
+        // The schema refuses a second pin with the same key.
+        await #expect(throws: (any Error).self) {
+            try await store.writer.write { database in
+                try database.execute(sql: "UPDATE item SET pinKey = ? WHERE id = ?", arguments: [keyK.rawValue, ids[1].rawValue])
+            }
+        }
+        // Moving a key with setPinKey takes it from its old pin.
+        try await store.setPinKey(keyK, for: ids[1])
+        let moved = try await store.summaries(sort: .lastCopied).filter { $0.pinKey == keyK }
+        #expect(moved.map(\.id) == [ids[1]])
+        await #expect(throws: HistoryStoreError.notFound(ItemID(999))) { try await store.pin(ItemID(999)) }
     }
 
     @Test func testReplaceTextAndInsertManualText() async throws {

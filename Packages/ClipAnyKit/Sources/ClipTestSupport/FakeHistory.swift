@@ -34,6 +34,8 @@ public actor FakeHistory: HistoryReading, HistoryEditing {
         continuation: AsyncThrowingStream<[ClipSummary], any Error>.Continuation
     )] = [:]
     private var nextID: Int64
+    /// Chooses the key ``pin(_:)`` assigns from the keys in use.
+    private let pinKeyChooser: @Sendable (Set<PinKey>) -> PinKey?
 
     public private(set) var deleted: [[ItemID]] = []
     public private(set) var pinCalls: [PinCall] = []
@@ -41,9 +43,17 @@ public actor FakeHistory: HistoryReading, HistoryEditing {
     /// The sort of every `summaryChanges` subscription, in order.
     public private(set) var requestedSorts: [ClipShared.SortOrder] = []
 
-    public init(_ summaries: [ClipSummary] = []) {
+    /// - Parameter pinKeyChooser: the key ``pin(_:)`` gives a new pin, from the keys in
+    ///   use; by default a random unused allowed key (I-07), like the store.
+    public init(
+        _ summaries: [ClipSummary] = [],
+        pinKeyChooser: @escaping @Sendable (Set<PinKey>) -> PinKey? = { used in
+            PinKey.allowed.filter { !used.contains($0) }.randomElement()
+        }
+    ) {
         items = summaries
         nextID = (summaries.map(\.id.rawValue).max() ?? 0) + 1
+        self.pinKeyChooser = pinKeyChooser
     }
 
     /// A text summary with `id` and `title`.
@@ -119,6 +129,16 @@ public actor FakeHistory: HistoryReading, HistoryEditing {
         pinCalls.append(PinCall(pinned: pinned, id: id, key: key))
         let order = pinned ? (items.compactMap(\.pinOrder).max() ?? -1) + 1 : nil
         try update(id) { $0.withPin(pinned, key: pinned ? key : nil, order: order) }
+    }
+
+    /// Recorded as a `setPinned(true, …)` call with the chosen key.
+    @discardableResult
+    public func pin(_ id: ItemID) throws -> PinKey? {
+        guard let item = items.first(where: { $0.id == id }) else { throw FakeError.notFound(id) }
+        guard !item.isPinned else { return item.pinKey }
+        let key = pinKeyChooser(Set(items.compactMap(\.pinKey)))
+        try setPinned(true, for: id, key: key)
+        return key
     }
 
     public func setPinKey(_ key: PinKey?, for id: ItemID) throws {

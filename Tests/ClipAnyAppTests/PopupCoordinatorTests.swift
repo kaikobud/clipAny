@@ -68,6 +68,34 @@ struct PopupCoordinatorTests {
         await harness.tearDown()
     }
 
+    /// F-26, F-28 AC1 through the composed app and the real store: ⌥P pins the
+    /// selected item with a key the store chose; ⌘ + that key copies the pin and
+    /// closes the popup, while the bare key goes to the search field (AC5).
+    @Test func testPinChordCopiesStoreAssignedPin() async throws {
+        let harness = EnvironmentHarness()
+        await harness.start()
+        await harness.copy("home address")
+        await harness.copy("newest")
+        await harness.openPopup()
+        #expect(harness.pressKey(UInt16(kVK_DownArrow), "\u{F701}"))
+        #expect(harness.pressKey(UInt16(kVK_ANSI_P), "p", modifiers: .option))
+        await harness.waitUntil { harness.environment.viewModel.rows.first?.isPinned == true }
+        let pin = try #require(harness.environment.viewModel.rows.first)
+        let key = try #require(pin.pinKey, "the store assigned a key")
+        #expect(pin.title == "home address")
+        #expect(PinKey.allowed.contains(key))
+
+        let character = key.rawValue.lowercased()
+        #expect(!harness.pressKey(0, character), "the bare key is typed into the query (F-28 AC5)")
+        #expect(harness.pressKey(0, character, modifiers: .command))
+        await harness.waitUntil { !harness.popup.isOpen && harness.environment.popupCoordinator.lastOutcome != nil }
+
+        #expect(harness.environment.popupCoordinator.lastOutcome == .copied)
+        let written = try #require(harness.pasteboard.writes.last)
+        #expect(written.flatMap(\.self).contains { $0.data == Data("home address".utf8) })
+        await harness.tearDown()
+    }
+
     /// F-13 AC1: a click on the icon opens the popup directly below it, centred.
     @Test func testStatusClickOpensAnchoredPopup() async {
         let harness = EnvironmentHarness()

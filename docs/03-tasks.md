@@ -1112,14 +1112,14 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - The grouping and the separator already followed `pinPlacement` (T-032/T-033) when the list was rebuilt. New: the view model observes the setting (like the sort order) and regroups at once while the popup is open, keeping the selection on the same item and a shown search's grouping (I-08). Settings › Appearance gains "Pinned items" (At the top / At the bottom). `PopupLayoutTests` got a one-minute time limit.
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-057 · Pin shortcut keys
+### - [x] T-057 · Pin shortcut keys
 - **Module:** HistoryStore + Hotkeys + PopupUI · **Covers:** F-28 · **Depends on:** T-056 · **Size:** M
 - **Files:** `Kit/S/ClipHistory/PinKeyAssigner.swift`, `Kit/S/ClipHotkeys/LocalShortcutMatcher.swift` (pin chords), `Kit/T/ClipHistoryTests/{PinKeyAssignerTests,HistoryStorePinTests}.swift`, `Kit/T/ClipHotkeysTests/LocalShortcutMatcherTests.swift`
 - **Outline:**
   - Pinning assigns a random unused key from `PinKey.allowed` (the RNG is injectable), stored under the unique partial index.
   - The matcher fires only on exactly ⌘ + key (I-07).
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `PinKeyAssignerTests.testAssignsRandomUnusedAllowedKey`
     - `PinKeyAssignerTests.testNeverAssignsAVWZ` (F-28 AC2)
     - `PinKeyAssignerTests.testExhaustedKeysAssignNone`
@@ -1128,7 +1128,9 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `LocalShortcutMatcherTests.testCommandPeriodTriggersPin` (F-28 AC3)
     - `LocalShortcutMatcherTests.testNoneKeyNotTriggered` (F-28 AC4)
     - `LocalShortcutMatcherTests.testPlainKGoesToQuery` (F-28 AC5)
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - Also: `PopupCoordinatorTests.testPinChordCopiesStoreAssignedPin` (the composed app over the real store: ⌥P pins with a store-chosen key, the bare key is left to the query, ⌘ + key copies the pin and closes, F-28 AC1/AC5); `PopupViewModelTests.testRandomPinKeyIsUnused` now checks that ⌥P leaves the key to the store (unused key, then None when all are taken).
+    - The matcher side (exactly ⌘ + key, I-07; Caps Lock ignored, EC-23) already existed from T-029, so `LocalShortcutMatcher.swift` needed no change, and the rows already showed "⌘K" (T-033). New: `PinKeyAssigner` (ClipHistory; injectable randomness, a random allowed key outside the keys in use, None when all 31 are used) and `HistoryEditing.pin(_:)`, which the store implements by choosing the key **inside the write transaction**, so concurrent pins never collide (backed by the unique partial index `item_pinKey`); a pinned item keeps its key. The view model no longer picks keys (its `pinKeyChooser`/`randomUnusedKey` are gone; ⌥P calls `pin`). `FakeHistory.pin` takes an injectable chooser.
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-058 · Pins tab: rename, key editing and drag-to-reorder
 - **Module:** Settings (UI) + HistoryStore · **Covers:** F-29 (AC1, AC3), F-28 (AC2 UI) · **Depends on:** T-057 · **Size:** M

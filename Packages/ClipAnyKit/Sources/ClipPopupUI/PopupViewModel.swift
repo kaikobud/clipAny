@@ -47,9 +47,6 @@ public final class PopupViewModel {
         settings.searchFieldVisibility == .always || !query.isEmpty || isComposing
     }
 
-    /// Chooses the key of a newly pinned item from the keys in use (I-07); `nil` = None.
-    public typealias PinKeyChooser = @Sendable (Set<PinKey>) -> PinKey?
-
     @ObservationIgnored private let reader: any HistoryReading
     @ObservationIgnored private let editor: any HistoryEditing
     @ObservationIgnored let search: any SearchServing
@@ -57,7 +54,6 @@ public final class PopupViewModel {
     @ObservationIgnored private weak var actions: (any PopupActions)?
     /// For the preview auto-open timer (T-059).
     @ObservationIgnored let clock: any Clock<Duration>
-    @ObservationIgnored private let chooseKey: PinKeyChooser
     @ObservationIgnored private var summaries: [ClipSummary] = []
     /// The current query's hits; `nil` while the query is empty.
     @ObservationIgnored var hits: [ItemID: SearchHit]?
@@ -74,8 +70,7 @@ public final class PopupViewModel {
         search: any SearchServing,
         settings: SettingsStore,
         actions: any PopupActions,
-        clock: any Clock<Duration>,
-        pinKeyChooser: @escaping PinKeyChooser = PopupViewModel.randomUnusedKey
+        clock: any Clock<Duration>
     ) {
         self.reader = reader
         self.editor = editor
@@ -83,12 +78,6 @@ public final class PopupViewModel {
         self.settings = settings
         self.actions = actions
         self.clock = clock
-        chooseKey = pinKeyChooser
-    }
-
-    /// A random allowed key that no pin uses yet (I-07).
-    public nonisolated static func randomUnusedKey(_ used: Set<PinKey>) -> PinKey? {
-        PinKey.allowed.filter { !used.contains($0) }.randomElement()
     }
 
     // MARK: Lifecycle
@@ -281,15 +270,14 @@ public final class PopupViewModel {
         }
     }
 
-    /// F-26: pin with a free key (I-07), or unpin.
+    /// F-26: pin, with a free key the store chooses (F-28, I-07), or unpin.
     private func togglePinSelected() async {
         guard let id = selection, let summary = summaries.first(where: { $0.id == id }) else { return }
         do {
             if summary.isPinned {
                 try await editor.setPinned(false, for: id, key: nil)
             } else {
-                let used = Set(summaries.compactMap(\.pinKey))
-                try await editor.setPinned(true, for: id, key: chooseKey(used))
+                try await editor.pin(id)
             }
         } catch {
             logger.error("pin toggle of item \(id.rawValue, privacy: .public) failed: \(String(describing: error), privacy: .public)")

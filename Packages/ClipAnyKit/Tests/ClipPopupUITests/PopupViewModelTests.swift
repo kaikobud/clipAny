@@ -157,13 +157,27 @@ struct PopupViewModelTests {
         #expect(await harness.history.pinCalls.last == .init(pinned: false, id: ItemID(4), key: nil))
     }
 
-    /// The default chooser never reuses a pin's key and gives None when all are used (I-07).
-    @Test func testRandomPinKeyIsUnused() throws {
-        let used = Set(PinKey.allowed.dropLast())
-        #expect(PopupViewModel.randomUnusedKey(used) == PinKey.allowed.last)
-        #expect(PopupViewModel.randomUnusedKey(Set(PinKey.allowed)) == nil)
-        let key = try #require(PopupViewModel.randomUnusedKey([]))
-        #expect(PinKey.allowed.contains(key))
+    /// I-07: ⌥P leaves the key to the store (`HistoryEditing.pin`), which never
+    /// reuses a pin's key and gives None when all are used. (The store's own choice is
+    /// `PinKeyAssignerTests`; since T-057 the view model no longer picks keys.)
+    @Test func testRandomPinKeyIsUnused() async {
+        let used = Array(PinKey.allowed.dropLast())
+        let pins = used.enumerated().map { FakeHistory.text(
+            Int64(100 + $0.offset),
+            "pin \($0.offset)",
+            pinKey: $0.element,
+            pinOrder: $0.offset
+        ) }
+        let harness = await Harness(pins + items("free", "full"), randomPinKeys: true)
+
+        harness.viewModel.select(ItemID(1))
+        await harness.send(.togglePinSelected)
+        #expect(await harness.history.pinCalls == [.init(pinned: true, id: ItemID(1), key: PinKey.allowed.last)])
+
+        await harness.waitUntil { harness.viewModel.pinKeys.count == PinKey.allowed.count }
+        harness.viewModel.select(ItemID(2))
+        await harness.send(.togglePinSelected)
+        #expect(await harness.history.pinCalls.last == .init(pinned: true, id: ItemID(2), key: nil))
     }
 
     /// F-34 AC2 / I-04: the first Esc clears the query, the second closes.

@@ -61,8 +61,11 @@ final class Harness {
     let settings: SettingsStore
     let viewModel: PopupViewModel
 
-    init(_ summaries: [ClipSummary], pinKey: PinKey? = nil) async {
-        history = FakeHistory(summaries)
+    /// - Parameters:
+    ///   - pinKey: the key the fake store gives every new pin (`nil` = None), unless
+    ///   - randomPinKeys: the fake store picks a random unused key, as the real one does.
+    init(_ summaries: [ClipSummary], pinKey: PinKey? = nil, randomPinKeys: Bool = false) async {
+        history = randomPinKeys ? FakeHistory(summaries) : FakeHistory(summaries) { _ in pinKey }
         spy = SpySearch(index)
         settings = SettingsStore(defaults: UserDefaults(suiteName: suiteName) ?? UserDefaults())
         viewModel = PopupViewModel(
@@ -71,8 +74,7 @@ final class Harness {
             search: spy,
             settings: settings,
             actions: actions,
-            clock: ManualClock(),
-            pinKeyChooser: { _ in pinKey }
+            clock: ManualClock()
         )
         await index.replaceAll(history.searchDocuments())
         viewModel.willOpen()
