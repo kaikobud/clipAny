@@ -24,6 +24,9 @@ struct AppDependencies {
     var dataPaths: (@Sendable () throws -> AppPaths)?
     /// The pasteboard adapter, created inside `PasteboardService`.
     var pasteboard: @Sendable () -> any RawPasteboard
+    /// The plain text on that same pasteboard, read on the main actor for ⌘V in the
+    /// popup's search field (F-17). Nothing by default; every configuration sets it.
+    var pasteboardText: @MainActor () -> String? = { nil }
     var accessibility: any AccessibilityPermissionProviding
     var hotkeyRegistry: any HotkeyRegistry
     /// `false` keeps the global hotkeys unregistered (UI tests and the test host).
@@ -88,6 +91,7 @@ struct AppDependencies {
             terminate: { NSApp.terminate(nil) }
         )
         dependencies.relaunch = { await AppRelauncher.relaunch() }
+        dependencies.pasteboardText = { NSPasteboard.general.string(forType: .string) }
         return dependencies
     }
 }

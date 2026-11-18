@@ -1037,7 +1037,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `HighlightRenderer.attributedTitle` builds the runs; rows render it only when they have highlights (visible rows only, the list is lazy). Colour is a yellow background with a black foreground, so matches stay readable in dark mode and on the selected row. Ranges are clamped, merged and widened to whole scalars. `AppearanceTab.swift` (with `AppearanceSettingsModel`) replaces the Appearance placeholder; its other controls arrive with their tasks. The "Colour" catalog comment now covers both uses (row kind and highlight style).
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-053 · Search-field behaviour: visibility, Emacs keys, ⌘V, IME
+### - [x] T-053 · Search-field behaviour: visibility, Emacs keys, ⌘V, IME
 - **Module:** PopupUI · **Covers:** F-17, EC-21 · **Depends on:** T-038 · **Size:** L
 - **Files:** `Kit/S/ClipPopupUI/Views/SearchFieldView.swift`, `Kit/S/ClipPopupUI/SearchFieldCoordinator.swift`, `Kit/S/ClipSettingsUI/AppearanceTab.swift` (Show search field), `Kit/T/ClipPopupUITests/SearchFieldBehaviourTests.swift`, `Tests/ClipAnyUITests/SearchFieldUITests.swift`
 - **Outline:**
@@ -1046,7 +1046,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - "During search" visibility shows the field on the first printable key and routes that key in.
   - `hasMarkedText` gates ↩ and query updates (EC-21).
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `SearchFieldBehaviourTests.testControlWDeletesWord` (F-17 AC1)
     - `SearchFieldBehaviourTests.testControlUClears` (F-17 AC2)
     - `SearchFieldBehaviourTests.testControlHDeletesChar`
@@ -1056,8 +1056,10 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `SearchFieldBehaviourTests.testReturnDuringCompositionDoesNotSelect` (EC-21)
     - `SearchFieldBehaviourTests.testSearchUsesCommittedTextOnly` (EC-21)
     - `SearchFieldUITests.testTypingAWithHiddenFieldShowsFieldWithA`
-  - [ ] Manual: Japanese IME conversion is committed into the query and the popup stays open (F-17 AC4).
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - Also: `AppearanceSettingsModelTests.testSearchFieldVisibilityMenuWritesSetting`; `LocalShortcutMatcherTests.testFieldEditingChords` now covers ⌘V (`PopupCommand.pasteIntoField`, exactly ⌘); `PopupPanelTests.testKeyDownsFunnelIntoHandler` covers the panel's after-dispatch hook; `SettingsUITests.testStorageIgnoreAndAdvancedTabsShowControls` checks the Show search field menu.
+    - The key routing moved from `PopupController` into `PopupKeyHandler`. The field-editing chords run in the field editor through `doCommand(by:)` (so ⌃W and ⌃H act at the insertion point); `SearchFieldCoordinator` (the field's delegate) maps `deleteToBeginningOfLine:`/`deleteToBeginningOfParagraph:` to clear and swallows `insertNewline:`. The popup has no Edit menu, so ⌘V is a matcher command that inserts the pasteboard's plain text (one line, at most 1,000 characters) at the insertion point; the pasteboard is injected (`AppDependencies.pasteboardText`: the general pasteboard in the product, the test's named pasteboard in UI-test mode). With "During search" the field stays in the view, focused, collapsed to no height, until there is a query or IME composition; the panel reports every key the field got (`keyDownDispatchedHandler`), so composition (marked text, which posts no text change) also shows the field. Settings › Appearance gains "Show search field".
+  - [ ] Manual: Japanese IME conversion is committed into the query and the popup stays open (F-17 AC4). **Deferred:** a real input method can't be driven by automation. Guided check: `ManualUITests.testJapaneseIMEConversionCommitsIntoQuery` (Manual plan, `CLIPANY_MANUAL=1`); T-089 lists it. The committed-text-only and ↩ gating are covered by `SearchFieldBehaviourTests.testSearchUsesCommittedTextOnly` and `testReturnDuringCompositionDoesNotSelect` with real marked text in a field editor.
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-054 · History cycling
 - **Module:** Hotkeys + App · **Covers:** F-09, F-08 (AC2 interplay) · **Depends on:** T-038 · **Size:** M

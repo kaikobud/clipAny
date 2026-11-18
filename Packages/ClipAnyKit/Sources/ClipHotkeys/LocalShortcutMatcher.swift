@@ -63,6 +63,8 @@ public struct LocalShortcutMatcher: Sendable {
             return Self.controlChords[letter]
         case .command where letter == ",":
             return .openSettings
+        case .command where letter == "v":
+            return .pasteIntoField
         default:
             return nil
         }

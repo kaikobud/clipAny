@@ -46,7 +46,7 @@ public final class PopupController {
     private let windows: any FrontWindowProviding
     private let tracker: PreviousAppTracker
     private let statusItemFrame: @MainActor () -> CGRect?
-    private let bindings: @MainActor (Set<PinKey>) -> LocalBindings
+    private let keys: PopupKeyHandler
     private let thumbnails = ThumbnailCache()
     private let logger = Log.logger(.popup)
     private var resizeObserver: (any NSObjectProtocol)?
@@ -54,6 +54,7 @@ public final class PopupController {
     /// - Parameters:
     ///   - statusItemFrame: the status item's screen frame, `nil` when hidden (EC-15).
     ///   - bindings: the in-popup shortcuts for the current pin keys (F-25, F-26, F-28).
+    ///   - pasteboardText: the pasteboard's plain text, read for ⌘V in the search field (F-17).
     public init(
         viewModel: PopupViewModel,
         settings: SettingsStore,
@@ -67,6 +68,7 @@ public final class PopupController {
             bindings.pinKeys = keys
             return bindings
         },
+        pasteboardText: @escaping @MainActor () -> String? = { nil },
         panel: PopupPanel = PopupPanel()
     ) {
         self.viewModel = viewModel
@@ -75,7 +77,7 @@ public final class PopupController {
         self.windows = windows
         self.tracker = tracker
         self.statusItemFrame = statusItemFrame
-        self.bindings = bindings
+        keys = PopupKeyHandler(viewModel: viewModel, searchField: searchField, bindings: bindings, pasteboardText: pasteboardText)
         self.panel = panel
         panel.contentView = NSHostingView(rootView: PopupRootView(
             viewModel: viewModel,
@@ -86,6 +88,9 @@ public final class PopupController {
         ))
         panel.keyDownHandler = { [weak self] event in
             self?.handleKeyDown(event) ?? false
+        }
+        panel.keyDownDispatchedHandler = { [weak self] in
+            self?.keys.keyDidReachField()
         }
         panel.resignKeyHandler = { [weak self] in
             guard let self, closesOnResignKey else { return }
@@ -129,6 +134,7 @@ public final class PopupController {
         guard isOpen else { return }
         settings.lastPopupOrigin = panel.frame.origin
         panel.orderOut(nil)
+        searchField.discardMarkedText()
         viewModel.didClose()
         thumbnails.purge()
         if reason != .openingOwnWindow {
@@ -143,16 +149,7 @@ public final class PopupController {
     /// `true` when the key was a popup command; otherwise the search field gets it.
     func handleKeyDown(_ event: NSEvent) -> Bool {
         guard let press = KeyPress(event: event) else { return false }
-        let matcher = LocalShortcutMatcher(bindings: bindings(viewModel.pinKeys))
-        let context = MatchContext(hasMarkedText: searchField.hasMarkedText, isPreviewOpen: viewModel.isPreviewOpen)
-        guard let command = matcher.command(for: press, context: context) else {
-            searchField.focus()
-            return false
-        }
-        if !viewModel.handleImmediately(command) {
-            Task { await viewModel.handle(command) }
-        }
-        return true
+        return keys.handle(press)
     }
 
     // MARK: Geometry

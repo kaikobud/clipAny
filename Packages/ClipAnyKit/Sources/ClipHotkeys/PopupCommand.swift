@@ -17,4 +17,7 @@ public enum PopupCommand: Sendable, Equatable {
     case escape
     /// Search-field editing (F-17): ⌃W, ⌃H, ⌃U and ⌘⌫.
     case deleteWordBackward, deleteCharBackward, clearQuery
+    /// ⌘V: paste the pasteboard's text into the search field (F-17). The popup has no
+    /// Edit menu, so the field editor would never see ⌘V by itself.
+    case pasteIntoField
 }

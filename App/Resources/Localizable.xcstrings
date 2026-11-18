@@ -157,6 +157,18 @@
         }
       }
     },
+    "Always" : {
+      "comment" : "Settings › Appearance › Show search field: always shown (F-17).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always"
+          }
+        }
+      }
+    },
     "Always ignored" : {
       "comment" : "Settings: a built-in privacy marker that can't be removed (F-39 AC2).",
       "extractionState" : "manual",
@@ -525,6 +537,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Done"
+          }
+        }
+      }
+    },
+    "During search" : {
+      "comment" : "Settings › Appearance › Show search field: shown once you type (F-17).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "During search"
+          }
+        }
+      }
+    },
+    "During search hides the field until you start typing." : {
+      "comment" : "Settings: explanation under Show search field (F-17 AC3).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "During search hides the field until you start typing."
           }
         }
       }
@@ -1573,6 +1609,18 @@
         }
       }
     },
+    "Search field" : {
+      "comment" : "Settings › Appearance section title (F-17).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search field"
+          }
+        }
+      }
+    },
     "Search mode" : {
       "comment" : "Settings: how typing in the popup filters the list (F-15).",
       "extractionState" : "manual",
@@ -1617,6 +1665,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Settings…"
+          }
+        }
+      }
+    },
+    "Show search field" : {
+      "comment" : "Settings: when the popup shows its search field (F-17).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show search field"
           }
         }
       }

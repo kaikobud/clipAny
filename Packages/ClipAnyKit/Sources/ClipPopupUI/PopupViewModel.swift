@@ -37,6 +37,16 @@ public final class PopupViewModel {
         !query.isEmpty && rows.isEmpty
     }
 
+    /// The search field's editor holds uncommitted IME text (EC-21). The query
+    /// doesn't change until the text is committed.
+    public var isComposing = false
+
+    /// F-17 AC3: "Always", or with "During search" once there is a query or IME
+    /// composition, so the first key typed shows the field with that key in it.
+    public var showsSearchField: Bool {
+        settings.searchFieldVisibility == .always || !query.isEmpty || isComposing
+    }
+
     /// Chooses the key of a newly pinned item from the keys in use (I-07); `nil` = None.
     public typealias PinKeyChooser = @Sendable (Set<PinKey>) -> PinKey?
 
@@ -147,6 +157,7 @@ public final class PopupViewModel {
     public func didClose() {
         pendingSearch?.cancel()
         isPreviewOpen = false
+        isComposing = false
     }
 
     // MARK: Commands

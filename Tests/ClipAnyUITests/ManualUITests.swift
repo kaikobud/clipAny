@@ -91,4 +91,26 @@ final class ManualUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [isOn], timeout: 120), .completed, "the toggle was not turned on")
         // The tester now copies on the iPhone and confirms that no item appears.
     }
+
+    /// F-17 AC4 (T-053), guided: a real input method can't be driven by automation.
+    /// With the popup open (seeded, test pasteboard and data), the tester switches to
+    /// a Japanese input source, types "nihon", converts with Space and confirms with
+    /// ↩ within 2 minutes. The query must hold the converted characters, the popup
+    /// stays open and the matching item is listed; ↩ during the conversion selects
+    /// nothing (EC-21).
+    @MainActor
+    func testJapaneseIMEConversionCommitsIntoQuery() throws {
+        try requireManualRun(
+            "With the popup open, switch to Japanese (Romaji) input, type “nihon”, press Space to convert to 日本 "
+                + "and ↩ to confirm: the field reads 日本, the item “日本語のメモ” is listed and the popup stays open."
+        )
+        let harness = UITestApp(seed: ["日本語のメモ", "english note"])
+        harness.launch()
+        defer { harness.tearDown() }
+        XCTAssertTrue(harness.searchField.waitForExistence(timeout: 10))
+        let committed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "日本"), object: harness.searchField)
+        XCTAssertEqual(XCTWaiter().wait(for: [committed], timeout: 120), .completed, "the conversion did not reach the query")
+        XCTAssertTrue(harness.waitForRowCount(1), "the converted query filters the list")
+        XCTAssertTrue(harness.searchField.exists, "the popup stays open after ↩ confirms the conversion")
+    }
 }

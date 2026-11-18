@@ -20,6 +20,9 @@ public final class PopupPanel: NSPanel {
     public var keyDownHandler: ((NSEvent) -> Bool)?
     /// Receives modifier changes (history cycling, F-09).
     public var flagsChangedHandler: ((NSEvent) -> Void)?
+    /// Called after a key-down that no handler took has reached the window's
+    /// responders (the search field and its IME, EC-21).
+    public var keyDownDispatchedHandler: (() -> Void)?
     /// Asked to close the popup after key focus moved to another app.
     public var resignKeyHandler: (() -> Void)?
     /// Whether a window counts as clipAny's own (preview, Settings, alerts). Key
@@ -78,6 +81,9 @@ public final class PopupPanel: NSPanel {
             break
         }
         super.sendEvent(event)
+        if event.type == .keyDown {
+            keyDownDispatchedHandler?()
+        }
     }
 
     /// ⌘ chords can arrive here before `sendEvent`.

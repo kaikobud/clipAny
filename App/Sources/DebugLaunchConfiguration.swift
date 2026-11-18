@@ -91,6 +91,7 @@
             dependencies.relaunch = Self.skipRelaunch
             let pasteboardName = options.pasteboardName ?? "\(config.bundleIdentifier).uitests.\(UUID().uuidString)"
             dependencies.pasteboard = { SystemPasteboard(NSPasteboard(name: NSPasteboard.Name(pasteboardName))) }
+            dependencies.pasteboardText = { NSPasteboard(name: NSPasteboard.Name(pasteboardName)).string(forType: .string) }
             dependencies.startsHotkeys = false
             dependencies.seed = options.seed
             dependencies.opensPopupWhenReady = options.opensPopup
@@ -113,6 +114,7 @@
             dependencies.relaunch = Self.skipRelaunch
             let pasteboardName = "\(config.bundleIdentifier).testhost.\(UUID().uuidString)"
             dependencies.pasteboard = { SystemPasteboard(NSPasteboard(name: NSPasteboard.Name(pasteboardName))) }
+            dependencies.pasteboardText = { NSPasteboard(name: NSPasteboard.Name(pasteboardName)).string(forType: .string) }
             dependencies.startsHotkeys = false
             return dependencies
         }

@@ -12,12 +12,23 @@ struct UITestApp {
     let dataDirectory: URL
     private let opensPopup: Bool
     private let opensSettings: Bool
+    /// Whether the popup shows its search field when it opens ("Show search field:
+    /// Always", the default). With "During search" the popup is recognised by its rows.
+    private let showsSearchFieldOnOpen: Bool
 
     /// How long a window may take to appear after launch, or after a request. Generous:
     /// the gate runs while the Mac is in use and under build load.
     static let appearanceTimeout: TimeInterval = 15
 
-    init(seed: [String] = [], openPopup: Bool = true, openSettings: Bool = false, extraArguments: [String] = []) {
+    /// - Parameter searchFieldDuringSearch: "Show search field: During search" (F-17),
+    ///   passed in the argument domain, which the app's settings suite reads too.
+    init(
+        seed: [String] = [],
+        openPopup: Bool = true,
+        openSettings: Bool = false,
+        searchFieldDuringSearch: Bool = false,
+        extraArguments: [String] = []
+    ) {
         let token = UUID().uuidString
         pasteboard = NSPasteboard(name: NSPasteboard.Name("com.clipany.uitests.\(token)"))
         pasteboard.clearContents()
@@ -26,6 +37,7 @@ struct UITestApp {
         app.launchEnvironment["CLIPANY_PASTEBOARD_NAME"] = pasteboard.name.rawValue
         opensPopup = openPopup
         opensSettings = openSettings
+        showsSearchFieldOnOpen = !searchFieldDuringSearch
         app.launchArguments += ["-ClipAnyUITestMode", "YES"]
         if !seed.isEmpty {
             app.launchArguments += ["-ClipAnyUITestSeed", seed.joined(separator: "|")]
@@ -35,6 +47,9 @@ struct UITestApp {
         }
         if openSettings {
             app.launchArguments += ["-ClipAnyUITestOpenSettings", "YES"]
+        }
+        if searchFieldDuringSearch {
+            app.launchArguments += ["-searchFieldVisibility", "duringSearch"]
         }
         app.launchArguments += extraArguments
     }
@@ -53,15 +68,21 @@ struct UITestApp {
 
     // MARK: Robustness while the Mac is in use
 
-    /// Waits for the popup's search field. If it isn't there (someone using the Mac
-    /// took the screen while the app started), asks the app once to open it again.
+    /// Waits for the popup's search field (or, with "During search", its first row).
+    /// If it isn't there (someone using the Mac took the screen while the app
+    /// started), asks the app once to open it again.
     @discardableResult
     func waitForPopup() -> Bool {
-        if searchField.waitForExistence(timeout: Self.appearanceTimeout) {
+        if popupMarker.waitForExistence(timeout: Self.appearanceTimeout) {
             return true
         }
         requestPopup(reason: "the popup isn't shown \(Int(Self.appearanceTimeout)) s after launch")
-        return searchField.waitForExistence(timeout: Self.appearanceTimeout)
+        return popupMarker.waitForExistence(timeout: Self.appearanceTimeout)
+    }
+
+    /// The element that shows the popup is open.
+    private var popupMarker: XCUIElement {
+        showsSearchFieldOnOpen ? searchField : rows.firstMatch
     }
 
     /// The Settings window; asked for once more if it doesn't appear.
@@ -230,6 +251,18 @@ struct UITestApp {
         searchField.typeText(text)
     }
 
+    /// Types into the popup while its search field is collapsed ("During search"):
+    /// the collapsed field isn't in the accessibility tree (and XCUITest doesn't list
+    /// the popup panel as a window), so the keys are sent through the first row; they
+    /// reach the panel's key view, the focused field.
+    func typeIntoPopup(_ text: String) {
+        if searchField.exists {
+            type(text)
+        } else {
+            rows.firstMatch.typeText(text)
+        }
+    }
+
     func typeKey(_ key: XCUIKeyboardKey, modifierFlags: XCUIElement.KeyModifierFlags = []) {
         focusSearchField()
         searchField.typeKey(key, modifierFlags: modifierFlags)
@@ -261,6 +294,17 @@ struct UITestApp {
     /// in `SLSGetDisplaysWithRect`).
     var searchField: XCUIElement {
         app.searchFields["popupSearchField"]
+    }
+
+    /// The search field is shown with a visible height ("During search" keeps it in
+    /// the popup, focused, but collapsed to no height until you type, F-17 AC3).
+    var isSearchFieldShown: Bool {
+        searchField.exists && searchField.frame.height >= 1
+    }
+
+    /// Waits up to `timeout` for the search field to be shown (`true`) or collapsed.
+    func waitForSearchField(shown: Bool, timeout: TimeInterval = appearanceTimeout) -> Bool {
+        waitUntil(timeout: timeout) { isSearchFieldShown == shown }
     }
 
     var rows: XCUIElementQuery {

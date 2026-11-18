@@ -29,11 +29,12 @@ public struct PopupRootView: View {
             if settings.showHeader {
                 HeaderView(title: productName)
             }
-            if showsSearchField {
-                SearchFieldView(text: $viewModel.query, controller: searchField)
-                    .padding(.horizontal, 8)
-                    .frame(height: PopupLayout.searchFieldHeight)
-            }
+            // Always in the view, so it keeps key focus; collapsed while hidden (F-17 AC3).
+            SearchFieldView(viewModel: viewModel, controller: searchField, isRevealed: showsSearchField)
+                .padding(.horizontal, 8)
+                .frame(height: showsSearchField ? PopupLayout.searchFieldHeight : 0)
+                .opacity(showsSearchField ? 1 : 0)
+                .clipped()
             Divider()
             if viewModel.rows.isEmpty {
                 emptyState
@@ -68,9 +69,8 @@ public struct PopupRootView: View {
         .ignoresSafeArea(.container, edges: .top)
     }
 
-    /// "Always", or "During search" once there is a query (F-17 AC3).
     private var showsSearchField: Bool {
-        settings.searchFieldVisibility == .always || !viewModel.query.isEmpty
+        viewModel.showsSearchField
     }
 
     private var emptyState: some View {

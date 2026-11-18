@@ -182,7 +182,8 @@ struct PopupPanelTests {
         #expect(!panel.isVisible)
     }
 
-    /// Key-downs reach the injected handler first; a handled key stops there.
+    /// Key-downs reach the injected handler first; a handled key stops there, an
+    /// unhandled one is dispatched and then reported (`keyDownDispatchedHandler`).
     @Test func testKeyDownsFunnelIntoHandler() throws {
         let panel = orderedFrontPanel()
         defer { panel.orderOut(nil) }
@@ -209,8 +210,21 @@ struct PopupPanelTests {
             context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: 56
         ))
         panel.sendEvent(shiftDown)
+        var dispatched = 0
+        panel.keyDownDispatchedHandler = { dispatched += 1 }
+        panel.sendEvent(escape)
+        #expect(dispatched == 0, "a handled key stops at the handler")
 
-        #expect(received == [53, 18])
+        // An unhandled key reaches the responders (the search field, EC-21), then the hook.
+        panel.keyDownHandler = { _ in false }
+        let letter = try #require(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: panel.windowNumber,
+            context: nil, characters: "a", charactersIgnoringModifiers: "a", isARepeat: false, keyCode: 0
+        ))
+        panel.sendEvent(letter)
+
+        #expect(received == [53, 18, 53])
         #expect(flags == [.shift])
+        #expect(dispatched == 1)
     }
 }

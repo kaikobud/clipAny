@@ -16,4 +16,14 @@ struct AppearanceSettingsModelTests {
         let titles = HighlightStyle.allCases.map(AppearanceSettingsModel.title(of:))
         #expect(titles == ["Bold", "Italic", "Underline", "Colour"])
     }
+
+    /// F-17: "Show search field" (default Always) writes the setting the popup reads.
+    @Test func testSearchFieldVisibilityMenuWritesSetting() {
+        let model = AppearanceSettingsModel(settings: settings.store)
+        #expect(model.searchFieldVisibility == .always)
+        model.searchFieldVisibility = .duringSearch
+        #expect(settings.store.searchFieldVisibility == .duringSearch)
+        let titles = SearchFieldVisibility.allCases.map(AppearanceSettingsModel.title(of:))
+        #expect(titles == ["Always", "During search"])
+    }
 }

@@ -107,7 +107,8 @@ final class AppEnvironment {
             tracker: PreviousAppTracker(apps: dependencies.appActivation),
             productName: productName,
             statusItemFrame: { link.environment?.statusItem?.anchorFrame },
-            bindings: { LocalBindings.current(registry: registry, pinKeys: $0) }
+            bindings: { LocalBindings.current(registry: registry, pinKeys: $0) },
+            pasteboardText: dependencies.pasteboardText
         )
         explainer = AccessibilityExplainerWindow(dependencies, productName: productName)
         lifecycle = LifecycleCoordinator(willSleep: { link.environment?.systemWillSleep() }, didWake: { link.environment?.systemDidWake() })

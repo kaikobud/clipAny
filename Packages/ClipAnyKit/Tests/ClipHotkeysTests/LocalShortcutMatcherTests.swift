@@ -122,6 +122,11 @@ struct LocalShortcutMatcherTests {
         #expect(command(press(kVK_ANSI_W, "w", .control)) == .deleteWordBackward)
         #expect(command(press(kVK_ANSI_H, "h", .control)) == .deleteCharBackward)
         #expect(command(press(kVK_ANSI_U, "u", .control)) == .clearQuery)
+        // ⌘V pastes into the field (F-17); only with exactly ⌘.
+        #expect(command(press(kVK_ANSI_V, "v", .command)) == .pasteIntoField)
+        #expect(command(press(kVK_ANSI_V, "V", [.command, .capsLock])) == .pasteIntoField)
+        #expect(command(press(kVK_ANSI_V, "v", [.command, .shift])) == nil)
+        #expect(command(press(kVK_ANSI_V, "v")) == nil)
     }
 
     /// EC-23: Caps Lock changes nothing, for the customisable keys and pin keys alike.
