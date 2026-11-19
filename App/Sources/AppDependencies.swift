@@ -55,6 +55,8 @@ struct AppDependencies {
     /// Activates clipAny for the Settings window.
     var activateApp: @MainActor () -> Void
     var terminate: @MainActor () -> Void
+    /// Answers `applicationShouldTerminate` after the quit work (F-44). Tests record it.
+    var replyToTerminate: @MainActor (Bool) -> Void = { NSApp.reply(toApplicationShouldTerminate: $0) }
     /// Asks before clearing the history (F-43); tests answer without an alert.
     var confirmClear: @MainActor (ClearScope) -> Bool = PopupCoordinator.confirmWithAlert
     /// Scrubs and removes the data directory: Erase all data and Reset history.

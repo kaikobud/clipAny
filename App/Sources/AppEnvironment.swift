@@ -27,6 +27,8 @@ final class AppEnvironment {
     /// Start-up milestones, in the order they happened (NFR-19; tests).
     enum Milestone: Equatable {
         case statusItem, hotkeys, storeOpened, indexBuilt, monitorStarted, storeFailed
+        /// "Clear history on quit" cleared the unpinned items (F-44).
+        case clearedOnQuit
         /// Reset history after a failed open scrubbed the data directory (§6).
         case historyReset
     }
@@ -59,7 +61,8 @@ final class AppEnvironment {
 
     private let dependencies: AppDependencies
     private var hotkeyTask: Task<Void, Never>?
-    private var startupTask: Task<Void, Never>?
+    /// Opens the store, builds the index, starts the monitor (NFR-19).
+    private(set) var startupTask: Task<Void, Never>?
     private let logger = Log.logger(.app)
 
     init(productName: String, dependencies: AppDependencies) {
@@ -68,13 +71,7 @@ final class AppEnvironment {
         settings = SettingsStore(defaults: dependencies.defaults)
         accessibility = dependencies.accessibility
         pasteboard = PasteboardService(factory: dependencies.pasteboard)
-        paster = Paster(
-            pasteboard: pasteboard,
-            accessibility: dependencies.accessibility,
-            poster: dependencies.keyPoster,
-            keyCodes: dependencies.keyCodes,
-            clock: dependencies.pasteClock
-        )
+        paster = Self.makePaster(pasteboard: pasteboard, dependencies)
         let registry = dependencies.hotkeyRegistry
         hotkeys = HotkeyService(registry: registry)
         settingsWindow = Self.makeSettingsWindow(settings: settings, maintenance: maintenance, history: history, productName, dependencies)
@@ -85,6 +82,7 @@ final class AppEnvironment {
             history: history,
             cycling: Self.makeCycling(settings: settings, dependencies),
             paster: paster,
+            pasteboard: pasteboard,
             settingsWindow: settingsWindow,
             ignoreNextCopy: { link.environment?.ignoreNextCopy() },
             terminate: dependencies.terminate,
@@ -111,7 +109,7 @@ final class AppEnvironment {
             pasteboardText: dependencies.pasteboardText
         )
         explainer = AccessibilityExplainerWindow(dependencies, productName: productName)
-        lifecycle = LifecycleCoordinator(willSleep: { link.environment?.systemWillSleep() }, didWake: { link.environment?.systemDidWake() })
+        lifecycle = Self.makeLifecycle(link: link, replyToTerminate: dependencies.replyToTerminate)
 
         link.environment = self
         connectPopup()
@@ -273,13 +271,13 @@ final class AppEnvironment {
         Task { await monitor.ignoreNextCopy() }
     }
 
-    private func systemWillSleep() {
+    func systemWillSleep() {
         guard let monitor else { return }
         Task { await monitor.pause() }
     }
 
     /// EC-13: poll at once, and reload the list from the store (NFR-18).
-    private func systemDidWake() {
+    func systemDidWake() {
         viewModel.stop()
         viewModel.start()
         guard let monitor else { return }
@@ -300,6 +298,11 @@ final class AppEnvironment {
         } catch {
             logger.error("checkpoint on quit failed: \(String(describing: error), privacy: .public)")
         }
+    }
+
+    /// Records a milestone (start-up, quit).
+    func reach(_ milestone: Milestone) {
+        milestones.append(milestone)
     }
 }
 
@@ -366,6 +369,6 @@ extension AppEnvironment {
 
 /// A weak reference to the environment for callbacks created before `init` finishes.
 @MainActor
-private final class EnvironmentLink {
+final class EnvironmentLink {
     weak var environment: AppEnvironment?
 }

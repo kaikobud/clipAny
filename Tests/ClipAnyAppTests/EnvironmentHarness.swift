@@ -117,6 +117,10 @@ final class EnvironmentHarness {
     let suiteName = "test-\(UUID().uuidString)"
     private(set) var activations = 0
     private(set) var terminations = 0
+    /// The answers to `applicationShouldTerminate` (F-44); no app ever quits.
+    private(set) var terminationReplies: [Bool] = []
+    /// The environment's milestones when it replied (what finished before the exit).
+    private(set) var milestonesAtReply: [AppEnvironment.Milestone] = []
     /// The answer to "Confirm before clearing" (F-43); no alert is ever shown.
     var confirmsClear = true
     /// The scopes the clear confirmation was asked about, in order.
@@ -183,6 +187,7 @@ final class EnvironmentHarness {
             confirmClear: { scope in link.harness?.confirmClear(scope) ?? false }
         )
         dependencies.currentModifiers = { link.harness?.heldModifiers ?? [] }
+        dependencies.replyToTerminate = { shouldTerminate in link.harness?.recordTerminationReply(shouldTerminate) }
         dependencies.cyclingClock = cyclingClock
         if let recognizer {
             dependencies.recognizer = recognizer
@@ -209,6 +214,11 @@ final class EnvironmentHarness {
             link.harness?.storeFailures.append(failure)
             return link.harness?.storeFailureChoice ?? .quit
         }
+    }
+
+    private func recordTerminationReply(_ shouldTerminate: Bool) {
+        terminationReplies.append(shouldTerminate)
+        milestonesAtReply = environment.milestones
     }
 
     private func confirmClear(_ scope: ClearScope) -> Bool {

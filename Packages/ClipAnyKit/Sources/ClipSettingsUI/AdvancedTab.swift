@@ -41,6 +41,28 @@ struct AdvancedTab: View {
                     isOn: $model.confirmBeforeClearing
                 )
                 .accessibilityIdentifier("confirmClearToggle")
+                Toggle(
+                    String(
+                        localized: "Clear history on quit",
+                        comment: "Settings toggle: unpinned items are removed when the app quits (F-44)."
+                    ),
+                    isOn: $model.clearOnQuit
+                )
+                .accessibilityIdentifier("clearOnQuitToggle")
+                Toggle(
+                    String(
+                        localized: "Clear system clipboard when clearing history",
+                        comment: "Settings toggle: clearing the history also empties the clipboard (F-45)."
+                    ),
+                    isOn: $model.clearSystemClipboardOnClear
+                )
+                .accessibilityIdentifier("clearSystemClipboardToggle")
+                Text(String(
+                    localized: "Pinned items are always kept when the history is cleared on quit.",
+                    comment: "Settings: note under Clear history on quit (F-44)."
+                ))
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
             Section(String(localized: "Data", comment: "Settings › Advanced section title.")) {
                 Button(role: .destructive) {

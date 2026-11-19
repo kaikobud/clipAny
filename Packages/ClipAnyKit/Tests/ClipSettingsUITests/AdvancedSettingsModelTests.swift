@@ -75,4 +75,16 @@ struct AdvancedSettingsModelTests {
         model.requestErase()
         #expect(model.eraseFailure == nil)
     }
+
+    /// F-44, F-45: both toggles are off by default and write the settings the app reads.
+    @Test func testClearOnQuitAndClearClipboardToggles() {
+        let settings = TestSettings()
+        let model = AdvancedSettingsModel(settings: settings.store, maintenance: SpyMaintenance())
+        #expect(!model.clearOnQuit)
+        #expect(!model.clearSystemClipboardOnClear)
+        model.clearOnQuit = true
+        model.clearSystemClipboardOnClear = true
+        #expect(settings.store.clearOnQuit)
+        #expect(settings.store.clearSystemClipboardOnClear)
+    }
 }

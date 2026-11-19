@@ -36,45 +36,14 @@ final class SettingsUITests: XCTestCase {
 @MainActor
 extension SettingsUITests {
     /// The controls of Storage, Appearance, Pins, Ignore and Advanced are present
-    /// (T-036, T-045…T-047, T-051…T-053, T-055, T-056, T-058, T-062).
+    /// (T-036, T-045…T-047, T-051…T-053, T-055, T-056, T-058, T-062, T-063).
     func testStorageIgnoreAndAdvancedTabsShowControls() {
         let harness = UITestApp(openPopup: false, openSettings: true)
         harness.launch()
         defer { harness.tearDown() }
 
         XCTAssertTrue(harness.ensureSettingsFront(), "the Settings window did not open")
-        let tabs: [(String, [String])] = [
-            (
-                "Storage",
-                [
-                    "saveTextToggle", "saveImagesToggle", "saveFilesToggle", "historySizeField", "historySizeStepper", "sortOrderPicker",
-                    "databaseSize",
-                ]
-            ),
-            (
-                "Appearance",
-                [
-                    "popupPositionPicker",
-                    "popupScreenPicker",
-                    "pinPlacementPicker",
-                    "showAppIconsToggle",
-                    "previewAutoOpenToggle",
-                    "previewDelayStepper",
-                    "highlightStylePicker",
-                    "searchFieldVisibilityPicker",
-                ]
-            ),
-            ("Pins", ["pinsEmptyState"]),
-            (
-                "Ignore",
-                [
-                    "appFilterMode", "addAppButton", "builtInType", "ignoredTypesList", "newTypeField", "ignoreRemoteDevicesToggle",
-                    "ignoredRegexList", "newRegexField",
-                ]
-            ),
-            ("Advanced", ["pauseToggle", "checkIntervalField", "confirmClearToggle", "eraseAllDataButton"]),
-        ]
-        for (tab, identifiers) in tabs {
+        for (tab, identifiers) in Self.controlsByTab {
             XCTAssertTrue(harness.selectSettingsTab(tab), "the \(tab) tab isn't selected")
             for identifier in identifiers {
                 XCTAssertNotNil(harness.settingsElement(identifier, in: tab), "\(tab): missing \(identifier)")
@@ -108,4 +77,47 @@ extension SettingsUITests {
         XCTAssertNotNil(harness.settingsElement("pauseToggle", in: "Advanced"), "Advanced: missing pauseToggle after the tab was lost")
         XCTAssertTrue(harness.isSettingsTabSelected("Advanced"))
     }
+
+    /// The controls each tab must show.
+    static let controlsByTab: [(String, [String])] = [
+        (
+            "Storage",
+            [
+                "saveTextToggle", "saveImagesToggle", "saveFilesToggle", "historySizeField", "historySizeStepper", "sortOrderPicker",
+                "databaseSize",
+            ]
+        ),
+        (
+            "Appearance",
+            [
+                "popupPositionPicker",
+                "popupScreenPicker",
+                "pinPlacementPicker",
+                "showAppIconsToggle",
+                "previewAutoOpenToggle",
+                "previewDelayStepper",
+                "highlightStylePicker",
+                "searchFieldVisibilityPicker",
+            ]
+        ),
+        ("Pins", ["pinsEmptyState"]),
+        (
+            "Ignore",
+            [
+                "appFilterMode", "addAppButton", "builtInType", "ignoredTypesList", "newTypeField", "ignoreRemoteDevicesToggle",
+                "ignoredRegexList", "newRegexField",
+            ]
+        ),
+        (
+            "Advanced",
+            [
+                "pauseToggle",
+                "checkIntervalField",
+                "confirmClearToggle",
+                "clearOnQuitToggle",
+                "clearSystemClipboardToggle",
+                "eraseAllDataButton",
+            ]
+        ),
+    ]
 }

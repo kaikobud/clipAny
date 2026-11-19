@@ -421,6 +421,30 @@
         }
       }
     },
+    "Clear history on quit" : {
+      "comment" : "Settings toggle: unpinned items are removed when the app quits (F-44).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear history on quit"
+          }
+        }
+      }
+    },
+    "Clear system clipboard when clearing history" : {
+      "comment" : "Settings toggle: clearing the history also empties the clipboard (F-45).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear system clipboard when clearing history"
+          }
+        }
+      }
+    },
     "Clear the history?" : {
       "comment" : "Confirmation title: clear unpinned items (F-43).",
       "extractionState" : "manual",
@@ -1677,6 +1701,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pinned items"
+          }
+        }
+      }
+    },
+    "Pinned items are always kept when the history is cleared on quit." : {
+      "comment" : "Settings: note under Clear history on quit (F-44).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinned items are always kept when the history is cleared on quit."
           }
         }
       }

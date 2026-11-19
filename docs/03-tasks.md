@@ -1223,19 +1223,21 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - Source tracking itself (F-32 AC1, AC3) already existed (T-019). New: `AppIconCache` (`@MainActor`; `urlForApplication(withBundleIdentifier:)` then `icon(forFile:)` at 16 pt, cached per bundle id, a missing app remembered too; injectable loader). `RowModel.sourceName` and `appIconBundleID(showAppIcons:)`; the row draws the icon (hidden from VoiceOver, the row's label is unchanged) only with "Show app icons" on, read live from the observable settings, so the list follows the toggle without a rebuild. The preview's metadata shows the icon beside the source name under the same setting (`PreviewMetadata.sourceBundleID`). Settings › Appearance gains a "List" section with "Show app icons" (off by default).
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-063 · Clear on quit and clear the system clipboard on clear
+### - [x] T-063 · Clear on quit and clear the system clipboard on clear
 - **Module:** App + Settings (UI) · **Covers:** F-44, F-45 · **Depends on:** T-040 · **Size:** S
 - **Files:** `App/Sources/LifecycleCoordinator.swift` (`applicationShouldTerminate` → clear unpinned → checkpoint → reply), `App/Sources/PopupCoordinator+Clear.swift`, `Kit/S/ClipSettingsUI/AdvancedTab.swift`, `Tests/ClipAnyAppTests/{LifecycleCoordinatorTests,ClearHistoryTests}.swift`
 - **Outline:**
   - Clear on quit uses `.terminateLater` and replies after the store finishes.
   - F-45 calls `pasteboard.clearContents()`, which is recorded as a self-write so F-42 doesn't trigger.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `LifecycleCoordinatorTests.testClearOnQuitKeepsPins` (F-44 AC1)
     - `LifecycleCoordinatorTests.testClearOnQuitOffKeepsAll` (F-44 AC2)
     - `ClearHistoryTests.testClearsSystemPasteboardWhenEnabled` (F-45 AC1)
     - `ClearHistoryTests.testOwnClearNotTreatedAsForget`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - Also: `AdvancedSettingsModelTests.testClearOnQuitAndClearClipboardToggles`; `SettingsUITests.testStorageIgnoreAndAdvancedTabsShowControls` checks both toggles.
+    - `PopupCoordinator.clearHistory` now asks (F-43 AC3), then runs `performClear` (the store's scrubbing clear, then F-45's `clearContents()` through `PasteboardService`, recorded as a self-write, so F-42 never forgets the pin that was on the pasteboard, then the search resync), then closes the popup. `LifecycleCoordinator.shouldTerminate()` answers `.terminateLater`, runs `AppEnvironment.prepareToQuit()` (with "Clear history on quit" on, `performClear(.unpinned)` once the store is open, the milestone `.clearedOnQuit`; then `shutdown()`: capture stopped, WAL truncated) and only then replies (a second quit request doesn't start it again). The reply is injected (`AppDependencies.replyToTerminate`), so the tests quit no app: an on-disk history in a temporary directory, quit, reopened from disk. With F-45 on, a clear on quit empties the clipboard too (it is the same clear). Settings › Advanced gains both toggles (off by default).
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-064 · Show or hide the menu bar icon, and icon styles
 - **Module:** MenuBar + App + Settings (UI) · **Covers:** F-46, F-47 · **Depends on:** T-038 · **Size:** M

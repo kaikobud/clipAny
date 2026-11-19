@@ -33,6 +33,18 @@ public final class AdvancedSettingsModel {
         set { settings.confirmBeforeClearing = newValue }
     }
 
+    /// "Clear history on quit" (F-44): off by default. Pins are kept.
+    public var clearOnQuit: Bool {
+        get { settings.clearOnQuit }
+        set { settings.clearOnQuit = newValue }
+    }
+
+    /// "Clear system clipboard when clearing history" (F-45): off by default.
+    public var clearSystemClipboardOnClear: Bool {
+        get { settings.clearSystemClipboardOnClear }
+        set { settings.clearSystemClipboardOnClear = newValue }
+    }
+
     /// The clipboard check interval in ms, clamped to 100…2,000 (F-01, NFR-05).
     public var checkIntervalMs: Int {
         get { settings.checkIntervalMs }

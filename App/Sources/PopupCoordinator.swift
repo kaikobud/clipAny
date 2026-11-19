@@ -28,6 +28,8 @@ final class PopupCoordinator: PopupActions, StatusItemActions {
     /// History cycling's decisions for the popup hotkey (F-09).
     let cycling: CyclingController
     private let paster: any Pasting
+    /// Emptied after a clear with "Clear system clipboard when clearing history" (F-45).
+    let pasteboard: any PasteboardWriting
     private let settingsWindow: SettingsWindowController
     private let ignoreNextCopy: @MainActor () -> Void
     private let terminate: @MainActor () -> Void
@@ -40,6 +42,7 @@ final class PopupCoordinator: PopupActions, StatusItemActions {
         history: any HistoryReading & HistoryEditing,
         cycling: CyclingController,
         paster: any Pasting,
+        pasteboard: any PasteboardWriting,
         settingsWindow: SettingsWindowController,
         ignoreNextCopy: @escaping @MainActor () -> Void,
         terminate: @escaping @MainActor () -> Void = { NSApp.terminate(nil) },
@@ -49,6 +52,7 @@ final class PopupCoordinator: PopupActions, StatusItemActions {
         self.history = history
         self.cycling = cycling
         self.paster = paster
+        self.pasteboard = pasteboard
         self.settingsWindow = settingsWindow
         self.ignoreNextCopy = ignoreNextCopy
         self.terminate = terminate

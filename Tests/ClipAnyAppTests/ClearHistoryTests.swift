@@ -72,6 +72,59 @@ struct ClearHistoryTests {
         await harness.tearDown()
     }
 
+    /// F-45 AC1: with "Clear system clipboard when clearing history" on, clearing
+    /// empties the pasteboard; with it off (the default) the pasteboard is untouched.
+    @Test func testClearsSystemPasteboardWhenEnabled() async {
+        let harness = EnvironmentHarness()
+        await harness.start()
+        harness.environment.settings.confirmBeforeClearing = false
+        await harness.copy("on the clipboard")
+        #expect(!harness.environment.settings.clearSystemClipboardOnClear)
+
+        await harness.environment.popupCoordinator.clearHistory(.unpinned)
+        #expect(harness.pasteboard.clearCount == 0, "off: the pasteboard is untouched")
+        #expect(harness.pasteboard.types?.isEmpty == false)
+
+        await harness.copy("second copy")
+        harness.environment.settings.clearSystemClipboardOnClear = true
+        await harness.environment.popupCoordinator.clearHistory(.unpinned)
+
+        #expect(harness.pasteboard.clearCount == 1)
+        #expect(harness.pasteboard.types?.isEmpty != false, "the pasteboard is empty (pbpaste prints nothing)")
+        #expect(harness.pasteboard.items.isEmpty)
+        await harness.tearDown()
+    }
+
+    /// F-45 vs F-42: clipAny's own clear of the pasteboard is a self-write, so the
+    /// monitor never takes it for a cleared secret: the pinned item that was on the
+    /// pasteboard survives. (An external clear does forget it, the control.)
+    @Test func testOwnClearNotTreatedAsForget() async throws {
+        let harness = EnvironmentHarness()
+        await harness.start()
+        harness.environment.settings.confirmBeforeClearing = false
+        harness.environment.settings.clearSystemClipboardOnClear = true
+        await harness.copy("pinned and current")
+        let id = try #require(harness.environment.viewModel.rows.first?.id)
+        _ = try await harness.environment.history.pin(id)
+
+        await harness.environment.popupCoordinator.clearHistory(.unpinned)
+        #expect(harness.pasteboard.clearCount == 1)
+        await harness.poll()
+        await harness.poll()
+
+        let summaries = try await harness.environment.history.summaries(sort: .lastCopied)
+        #expect(summaries.map(\.id) == [id], "the pin wasn't forgotten")
+
+        // Control: an external clear of a fresh copy is F-42's cleared secret.
+        await harness.copy("secret")
+        let handled = harness.environment.capture.handledEventCount
+        _ = harness.pasteboard.externalClear()
+        await harness.poll()
+        await harness.waitUntil { harness.environment.capture.handledEventCount > handled }
+        #expect(try await harness.environment.history.summaries(sort: .lastCopied).map(\.id) == [id])
+        await harness.tearDown()
+    }
+
     /// F-43 AC4: the popup closes after clearing; a declined confirmation leaves it open.
     @Test func testPopupClosesAfterClear() async throws {
         let harness = EnvironmentHarness()

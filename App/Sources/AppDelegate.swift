@@ -35,14 +35,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return false
     }
 
-    /// Stops capture and checkpoints the store before quitting (ADR-0001).
+    /// Clears on quit if asked (F-44), stops capture and checkpoints the store, then
+    /// lets the app exit (`LifecycleCoordinator`, ADR-0001).
     func applicationShouldTerminate(_: NSApplication) -> NSApplication.TerminateReply {
-        guard let environment else { return .terminateNow }
-        Task {
-            await environment.shutdown()
-            NSApp.reply(toApplicationShouldTerminate: true)
-        }
-        return .terminateLater
+        environment?.lifecycle.shouldTerminate() ?? .terminateNow
     }
 
     private func makeDependencies() -> AppDependencies {
