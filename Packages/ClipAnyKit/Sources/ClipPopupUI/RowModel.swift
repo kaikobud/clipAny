@@ -81,6 +81,18 @@ public struct RowModel: Sendable, Equatable, Identifiable {
         return CGSize(width: (width * scale).rounded(), height: (height * scale).rounded())
     }
 
+    /// The app the item was copied from (F-32 AC1), e.g. "Safari"; `nil` if unknown.
+    public var sourceName: String? {
+        summary.source?.name
+    }
+
+    /// The bundle identifier whose icon the row shows (F-32 AC2): only with "Show app
+    /// icons" on (off by default) and a known source app.
+    public func appIconBundleID(showAppIcons: Bool) -> String? {
+        guard showAppIcons, let bundleID = summary.source?.bundleID, !bundleID.isEmpty else { return nil }
+        return bundleID
+    }
+
     /// The item's kind, spoken by VoiceOver (F-57).
     public var kindDescription: String {
         switch summary.kind {

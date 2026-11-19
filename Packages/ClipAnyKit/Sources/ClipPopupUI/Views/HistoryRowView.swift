@@ -10,9 +10,17 @@ struct HistoryRowView: View {
     let imageHeight: Int
     let highlightStyle: HighlightStyle
     let thumbnail: NSImage?
+    /// The source app's icon (F-32 AC2), only with "Show app icons" on.
+    var appIcon: NSImage?
 
     var body: some View {
         HStack(spacing: 8) {
+            if let appIcon {
+                Image(nsImage: appIcon)
+                    .resizable()
+                    .frame(width: AppIconCache.iconSize.width, height: AppIconCache.iconSize.height)
+                    .accessibilityHidden(true)
+            }
             content
             Spacer(minLength: 4)
             if row.showsPinIndicator {

@@ -7,6 +7,7 @@ import SwiftUI
 /// text and never rendered (I-05, EC-04). Semantic colours only (light and dark).
 struct PreviewView: View {
     @Bindable var model: PreviewModel
+    var appIcons = AppIconCache()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -47,7 +48,10 @@ struct PreviewView: View {
             }
             if let metadata = model.metadata {
                 Divider()
-                PreviewMetadataGrid(metadata: metadata)
+                PreviewMetadataGrid(
+                    metadata: metadata,
+                    sourceIcon: model.showsAppIcon ? appIcons.icon(forBundleID: metadata.sourceBundleID) : nil
+                )
             }
         }
         .padding(10)
@@ -147,16 +151,26 @@ private struct PreviewEditor: View {
 /// Source app, copy times, copy count, and for images the pixel size; the byte size.
 private struct PreviewMetadataGrid: View {
     let metadata: PreviewMetadata
+    /// The source app's icon, with "Show app icons" on (F-32).
+    let sourceIcon: NSImage?
 
     var body: some View {
         Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 2) {
-            row(
-                String(localized: "Source", comment: "Preview metadata: the app the item was copied from (F-31)."),
-                metadata.source ?? String(
-                    localized: "Unknown",
-                    comment: "Preview metadata: the source app isn't known."
-                )
-            )
+            GridRow {
+                Text(String(localized: "Source", comment: "Preview metadata: the app the item was copied from (F-31)."))
+                    .foregroundStyle(.secondary)
+                HStack(spacing: 4) {
+                    if let sourceIcon {
+                        Image(nsImage: sourceIcon)
+                            .resizable()
+                            .frame(width: AppIconCache.iconSize.width, height: AppIconCache.iconSize.height)
+                            .accessibilityHidden(true)
+                    }
+                    Text(metadata.source ?? String(localized: "Unknown", comment: "Preview metadata: the source app isn't known."))
+                        .textSelection(.enabled)
+                }
+            }
+            .accessibilityElement(children: .combine)
             row(
                 String(localized: "First copied", comment: "A sort order (Settings › Storage, F-36) and a preview metadata label (F-31)."),
                 metadata.firstCopied.formatted(date: .abbreviated, time: .shortened)

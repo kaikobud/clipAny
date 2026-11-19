@@ -8,6 +8,7 @@ public struct PopupRootView: View {
     let settings: SettingsStore
     let searchField: SearchFieldController
     let thumbnails: ThumbnailCache
+    let appIcons: AppIconCache
     let productName: String
 
     public init(
@@ -15,12 +16,14 @@ public struct PopupRootView: View {
         settings: SettingsStore,
         searchField: SearchFieldController,
         thumbnails: ThumbnailCache,
+        appIcons: AppIconCache,
         productName: String
     ) {
         self.viewModel = viewModel
         self.settings = settings
         self.searchField = searchField
         self.thumbnails = thumbnails
+        self.appIcons = appIcons
         self.productName = productName
     }
 
@@ -43,7 +46,9 @@ public struct PopupRootView: View {
                     viewModel: viewModel,
                     imageHeight: settings.imageHeight,
                     highlightStyle: settings.highlightStyle,
-                    thumbnails: thumbnails
+                    thumbnails: thumbnails,
+                    appIcons: appIcons,
+                    showAppIcons: settings.showAppIcons
                 )
             }
             if settings.showFooter {

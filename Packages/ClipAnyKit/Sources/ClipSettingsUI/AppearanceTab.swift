@@ -48,6 +48,16 @@ struct AppearanceTab: View {
                 }
                 .accessibilityIdentifier("pinPlacementPicker")
             }
+            Section(String(localized: "List", comment: "Settings › Appearance section title: how the popup's rows look (F-32, F-50).")) {
+                Toggle(
+                    String(
+                        localized: "Show app icons",
+                        comment: "Settings toggle: each row shows the icon of the app it was copied from (F-32)."
+                    ),
+                    isOn: $model.showAppIcons
+                )
+                .accessibilityIdentifier("showAppIconsToggle")
+            }
             Section(String(
                 localized: "Preview",
                 comment: "Settings: the in-popup preview shortcut (General) and the preview section (Appearance, F-31)."

@@ -114,6 +114,14 @@ public final class AppearanceSettingsModel {
         }
     }
 
+    // MARK: List rows (F-32)
+
+    /// "Show app icons": off by default (F-32 AC2).
+    public var showAppIcons: Bool {
+        get { settings.showAppIcons }
+        set { settings.showAppIcons = newValue }
+    }
+
     // MARK: Preview (F-31)
 
     /// "Open the preview automatically": on by default.

@@ -22,6 +22,8 @@ public enum PreviewBody: Sendable, Equatable {
 /// The preview's metadata grid (F-31 AC1, AC2).
 public struct PreviewMetadata: Sendable, Equatable {
     public let source: String?
+    /// The source app's bundle identifier, for its icon (F-32).
+    public let sourceBundleID: String?
     public let firstCopied: Date
     public let lastCopied: Date
     public let copyCount: Int
@@ -30,6 +32,7 @@ public struct PreviewMetadata: Sendable, Equatable {
 
     public init(summary: ClipSummary) {
         source = summary.source?.name
+        sourceBundleID = summary.source?.bundleID
         firstCopied = summary.firstCopiedAt
         lastCopied = summary.lastCopiedAt
         copyCount = summary.copyCount
@@ -124,6 +127,11 @@ public final class PreviewModel {
         self.search = search
         self.settings = settings
         self.clock = clock
+    }
+
+    /// "Show app icons" (F-32 AC2): the metadata shows the source app's icon too.
+    public var showsAppIcon: Bool {
+        settings.showAppIcons
     }
 
     /// The auto-open timer is running.

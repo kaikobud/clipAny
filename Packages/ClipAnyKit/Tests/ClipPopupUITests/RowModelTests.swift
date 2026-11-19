@@ -1,3 +1,4 @@
+import ClipSettings
 import ClipShared
 import CoreGraphics
 import Foundation
@@ -14,13 +15,16 @@ struct RowModelTests {
         pinKey: PinKey? = nil,
         pinOrder: Int? = nil,
         thumbnail: Data? = nil,
-        pixelSize: PixelSize? = nil
+        pixelSize: PixelSize? = nil,
+        source: AppIdentity? = nil
     ) -> ClipSummary {
         ClipSummary(
             id: ItemID(id), kind: kind, title: "item \(id)", isPinned: pinOrder != nil, pinKey: pinKey, pinOrder: pinOrder,
-            firstCopiedAt: date, lastCopiedAt: date, thumbnailPNG: thumbnail, pixelSize: pixelSize, byteSize: 10
+            firstCopiedAt: date, lastCopiedAt: date, source: source, thumbnailPNG: thumbnail, pixelSize: pixelSize, byteSize: 10
         )
     }
+
+    private static let safari = AppIdentity(bundleID: "com.apple.Safari", name: "Safari")
 
     @Test func testShortcutHintOnlyForFirstNine() {
         let rows = RowModel.rows(from: (1 ... 12).map { Self.summary($0) }, hits: nil, placement: .top)
@@ -71,5 +75,33 @@ struct RowModelTests {
         // Only image rows use a thumbnail.
         #expect(rows[2].thumbnailPNG == nil)
         #expect(rows[2].thumbnailSize(imageHeight: 40) == nil)
+    }
+
+    /// F-32 AC1: an item copied from Safari names Safari as its source (row and
+    /// preview metadata); an item from an unknown app names none.
+    @Test func testSourceNameIsSafari() {
+        let rows = RowModel.rows(from: [Self.summary(1, source: Self.safari), Self.summary(2)], hits: nil, placement: .top)
+        #expect(rows[0].sourceName == "Safari")
+        #expect(rows[1].sourceName == nil)
+        let metadata = PreviewMetadata(summary: rows[0].summary)
+        #expect(metadata.source == "Safari")
+        #expect(metadata.sourceBundleID == "com.apple.Safari")
+    }
+
+    /// F-32 AC2: with "Show app icons" on the row shows its source app's icon; off
+    /// (the default) it shows none. Without a known bundle id there is no icon either.
+    @Test func testAppIconShownOnlyWhenEnabled() {
+        let rows = RowModel.rows(
+            from: [
+                Self.summary(1, source: Self.safari),
+                Self.summary(2),
+                Self.summary(3, source: AppIdentity(bundleID: nil, name: "Other device", isRemoteDevice: true)),
+            ],
+            hits: nil,
+            placement: .top
+        )
+        #expect(!SettingsDefaults.showAppIcons, "off by default")
+        #expect(rows.map { $0.appIconBundleID(showAppIcons: SettingsDefaults.showAppIcons) } == [nil, nil, nil])
+        #expect(rows.map { $0.appIconBundleID(showAppIcons: true) } == ["com.apple.Safari", nil, nil])
     }
 }

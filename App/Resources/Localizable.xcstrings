@@ -1237,6 +1237,18 @@
         }
       }
     },
+    "List" : {
+      "comment" : "Settings › Appearance section title: how the popup's rows look (F-32, F-50).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "List"
+          }
+        }
+      }
+    },
     "Listed apps" : {
       "comment" : "VoiceOver: the ignore list of apps.",
       "extractionState" : "manual",
@@ -2145,6 +2157,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Shortcut key of the pin %@"
+          }
+        }
+      }
+    },
+    "Show app icons" : {
+      "comment" : "Settings toggle: each row shows the icon of the app it was copied from (F-32).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show app icons"
           }
         }
       }

@@ -82,4 +82,14 @@ struct AppearanceSettingsModelTests {
         #expect(model.previewDelayMs == 200)
         #expect(AppearanceSettingsModel.previewDelayRange == 200 ... 10000)
     }
+
+    /// F-32 AC2: "Show app icons" is off by default and writes the setting the rows read.
+    @Test func testShowAppIconsWritesSetting() {
+        let model = AppearanceSettingsModel(settings: settings.store)
+        #expect(!model.showAppIcons)
+        model.showAppIcons = true
+        #expect(settings.store.showAppIcons)
+        model.showAppIcons = false
+        #expect(!settings.store.showAppIcons)
+    }
 }

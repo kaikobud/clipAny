@@ -96,16 +96,19 @@ public final class PreviewPanelController {
     public private(set) var side: PreviewPlacement.Side?
     private let reduceMotion: @MainActor () -> Bool
 
-    /// - Parameter reduceMotion: whether to skip the slide-out (NFR-14); the system
-    ///   setting by default.
+    /// - Parameters:
+    ///   - appIcons: the source-app icons shown in the metadata (F-32).
+    ///   - reduceMotion: whether to skip the slide-out (NFR-14); the system setting
+    ///     by default.
     public init(
         model: PreviewModel,
         panel: PreviewPanel = PreviewPanel(),
+        appIcons: AppIconCache = AppIconCache(),
         reduceMotion: @escaping @MainActor () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
     ) {
         self.panel = panel
         self.reduceMotion = reduceMotion
-        panel.contentView = NSHostingView(rootView: PreviewView(model: model))
+        panel.contentView = NSHostingView(rootView: PreviewView(model: model, appIcons: appIcons))
     }
 
     public var isShown: Bool {

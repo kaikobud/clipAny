@@ -55,6 +55,8 @@ public final class PopupController {
     private let statusItemFrame: @MainActor () -> CGRect?
     private let keys: PopupKeyHandler
     private let thumbnails = ThumbnailCache()
+    /// Source-app icons for the rows and the preview (F-32 AC2).
+    private let appIcons = AppIconCache()
     private let logger = Log.logger(.popup)
     private var resizeObserver: (any NSObjectProtocol)?
     private var moveObserver: (any NSObjectProtocol)?
@@ -88,12 +90,13 @@ public final class PopupController {
         self.statusItemFrame = statusItemFrame
         keys = PopupKeyHandler(viewModel: viewModel, searchField: searchField, bindings: bindings, pasteboardText: pasteboardText)
         self.panel = panel
-        preview = PreviewPanelController(model: viewModel.preview, panel: previewPanel)
+        preview = PreviewPanelController(model: viewModel.preview, panel: previewPanel, appIcons: appIcons)
         panel.contentView = NSHostingView(rootView: PopupRootView(
             viewModel: viewModel,
             settings: settings,
             searchField: searchField,
             thumbnails: thumbnails,
+            appIcons: appIcons,
             productName: productName
         ))
         connectPreview()

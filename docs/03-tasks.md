@@ -1210,16 +1210,18 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `OCRService` (ClipMonitor actor) runs a `VNRecognizeTextRequest` (`.accurate`, language correction, `automaticallyDetectsLanguage`) on its own utility-QoS serial queue, created per call so it never crosses isolation; it reads the pixel size from the header and refuses images over 20 MP (Q12) before anything is decoded; cancelling the caller cancels the request through its progress handler. Vision runs on the device (no network; `NetworkPolicyTests` unchanged). It sits behind `TextRecognizing`, injected through `AppDependencies.recognizer`. `CaptureCoordinator+OCR` starts one utility-priority task per recorded image (the work runs off the main actor), stores the text with `setOCRText` and upserts the item's new search document; `HistoryGateway.removals` (UI delete and clear) plus the monitor's forgotten/evicted events cancel it, and a run whose item went away indexes nothing. Recognised text is never logged (only line and character counts). `ClipContent` gains `ocrText` (loaded by `content(for:)`); the preview shows "Copy text" for an image with OCR text. Deviations from the architecture sketch: `recognize(imageData:)` takes any ImageIO format (the stored original, not only PNG), and `PopupActions.copyText(_:from:)` takes the image's id, so the copy is clipAny's own write of that item (EC-25: the image is touched, the text isn't recorded as a new item). The fixture `quarterly-report.png` is drawn by clipAny's own code (CoreText). The first Vision request after a new binary compiles its models once (about 25 s here), so `testOCRTextSearchableWithin5s` warms up once before its clock starts.
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-062 · Source-app icon in rows and in preview metadata
+### - [x] T-062 · Source-app icon in rows and in preview metadata
 - **Module:** PopupUI + Settings (UI) · **Covers:** F-32 (AC1, AC2) · **Depends on:** T-038 · **Size:** S
 - **Files:** `Kit/S/ClipPopupUI/AppIconCache.swift`, `Kit/S/ClipPopupUI/Views/HistoryRowView.swift`, `Kit/S/ClipSettingsUI/AppearanceTab.swift` (Show app icons), `Kit/T/ClipPopupUITests/{RowModelTests,AppIconCacheTests}.swift`
 - **Outline:** `NSWorkspace.icon(forFile:)` via `urlForApplication(withBundleIdentifier:)`, cached per bundle id. Off by default.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `RowModelTests.testSourceNameIsSafari` (F-32 AC1)
     - `RowModelTests.testAppIconShownOnlyWhenEnabled` (F-32 AC2)
     - `AppIconCacheTests.testIconLoadedOncePerBundleID`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - Also: `AppIconCacheTests.testWorkspaceLookup` (Finder's icon at row size; nothing for an unknown id), `AppearanceSettingsModelTests.testShowAppIconsWritesSetting`; `SettingsUITests.testStorageIgnoreAndAdvancedTabsShowControls` checks the toggle.
+    - Source tracking itself (F-32 AC1, AC3) already existed (T-019). New: `AppIconCache` (`@MainActor`; `urlForApplication(withBundleIdentifier:)` then `icon(forFile:)` at 16 pt, cached per bundle id, a missing app remembered too; injectable loader). `RowModel.sourceName` and `appIconBundleID(showAppIcons:)`; the row draws the icon (hidden from VoiceOver, the row's label is unchanged) only with "Show app icons" on, read live from the observable settings, so the list follows the toggle without a rebuild. The preview's metadata shows the icon beside the source name under the same setting (`PreviewMetadata.sourceBundleID`). Settings › Appearance gains a "List" section with "Show app icons" (off by default).
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-063 · Clear on quit and clear the system clipboard on clear
 - **Module:** App + Settings (UI) · **Covers:** F-44, F-45 · **Depends on:** T-040 · **Size:** S

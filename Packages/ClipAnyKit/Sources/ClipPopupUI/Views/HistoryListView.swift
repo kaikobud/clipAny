@@ -10,6 +10,9 @@ struct HistoryListView: View {
     let imageHeight: Int
     let highlightStyle: HighlightStyle
     let thumbnails: ThumbnailCache
+    let appIcons: AppIconCache
+    /// "Show app icons" (F-32 AC2).
+    let showAppIcons: Bool
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -22,7 +25,8 @@ struct HistoryListView: View {
                                 isSelected: row.id == viewModel.selection,
                                 imageHeight: imageHeight,
                                 highlightStyle: highlightStyle,
-                                thumbnail: thumbnails.image(for: row)
+                                thumbnail: thumbnails.image(for: row),
+                                appIcon: appIcons.icon(forBundleID: row.appIconBundleID(showAppIcons: showAppIcons))
                             )
                             .id(row.id)
                             .onTapGesture { activate(row.id) }
