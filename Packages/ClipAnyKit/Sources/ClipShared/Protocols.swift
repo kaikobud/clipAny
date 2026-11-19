@@ -52,6 +52,14 @@ public protocol HistoryEditing: Sendable {
     func applyRetention(_ policy: RetentionPolicy) async throws -> [ItemID]
 }
 
+/// An edit refused because another item already has that content (F-29 AC2: the
+/// two are never merged). The store's error reports it; UI modules recognise it
+/// without depending on the store.
+public protocol DuplicateContentReporting: Error {
+    /// The item that already has the content; `nil` for any other failure.
+    var duplicateItem: ItemID? { get }
+}
+
 /// Pasteboard writes. `ClipMonitor.PasteboardService` implements it.
 public protocol PasteboardWriting: Sendable {
     /// Returns the pasteboard's new change count.

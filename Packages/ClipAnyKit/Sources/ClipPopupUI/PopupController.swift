@@ -96,9 +96,7 @@ public final class PopupController {
             thumbnails: thumbnails,
             productName: productName
         ))
-        viewModel.preview.onOpenChange = { [weak self] isOpen in
-            self?.previewOpenDidChange(isOpen)
-        }
+        connectPreview()
         panel.keyDownHandler = { [weak self] event in
             self?.handleKeyDown(event) ?? false
         }
@@ -235,12 +233,40 @@ public final class PopupController {
 
     // MARK: Preview (F-31)
 
+    private func connectPreview() {
+        viewModel.preview.onOpenChange = { [weak self] isOpen in
+            self?.previewOpenDidChange(isOpen)
+        }
+        viewModel.preview.onEditingChange = { [weak self] editing in
+            self?.previewEditingDidChange(editing)
+        }
+        // While a pin is edited the preview holds the keyboard (F-29 AC2): focus
+        // leaving it for another app closes the popup like the popup's own resign.
+        preview.panel.resignKeyHandler = { [weak self] in
+            guard let self, closesOnResignKey, panel.shouldCloseOnResignKey(newKeyWindow: panel.currentKeyWindow()) else { return }
+            close(reason: .resignedKey)
+        }
+    }
+
     /// Shows the preview beside the open popup, or hides it.
     private func previewOpenDidChange(_ isOpen: Bool) {
         if isOpen, self.isOpen {
             preview.show(beside: panel)
         } else {
             preview.hide()
+        }
+    }
+
+    /// F-29 AC2: the preview's editor takes the keyboard while a pin is edited; the
+    /// search field gets it back afterwards.
+    private func previewEditingDidChange(_ editing: Bool) {
+        guard isOpen else {
+            preview.panel.allowsKeyFocus = false
+            return
+        }
+        preview.setEditing(editing, returningFocusTo: panel)
+        if !editing {
+            searchField.focus()
         }
     }
 

@@ -3,8 +3,9 @@ import SwiftUI
 
 /// The preview's window (ADR-0006, F-31): a borderless, non-activating panel shown
 /// as a child of the popup, beside it. It never becomes key, so the popup keeps the
-/// keyboard and its search field (EC-16), and being borderless it has no close,
-/// minimise or zoom buttons.
+/// keyboard and its search field (EC-16), except while a pin's text is edited in it
+/// (F-29 AC2, ``allowsKeyFocus``). Being borderless it has no close, minimise or
+/// zoom buttons.
 @MainActor
 public final class PreviewPanel: NSPanel {
     public static let panelStyleMask: NSWindow.StyleMask = [.borderless, .nonactivatingPanel]
@@ -26,13 +27,28 @@ public final class PreviewPanel: NSPanel {
         setAccessibilityIdentifier("previewPanel")
     }
 
-    /// Never key: the popup keeps the keyboard (EC-16).
+    /// Set only while a pin is edited in the preview (F-29 AC2): the editor needs the
+    /// keyboard. Being non-activating, the panel still doesn't activate clipAny.
+    public var allowsKeyFocus = false
+
+    /// Not key, so the popup keeps the keyboard (EC-16), unless editing.
     override public var canBecomeKey: Bool {
-        false
+        allowsKeyFocus
     }
 
     override public var canBecomeMain: Bool {
         false
+    }
+
+    /// Called on the next turn after the panel lost key focus (only possible while
+    /// editing), so the popup can close if focus went to another app.
+    public var resignKeyHandler: (() -> Void)?
+
+    override public func resignKey() {
+        super.resignKey()
+        Task { @MainActor [weak self] in
+            self?.resignKeyHandler?()
+        }
     }
 }
 
@@ -130,8 +146,20 @@ public final class PreviewPanelController {
         }
     }
 
+    /// F-29 AC2: while editing the preview takes the keyboard; afterwards it gives
+    /// it back to `popup`.
+    public func setEditing(_ editing: Bool, returningFocusTo popup: NSWindow) {
+        panel.allowsKeyFocus = editing
+        if editing {
+            panel.makeKey()
+        } else if panel.isKeyWindow || popup.isVisible {
+            popup.makeKey()
+        }
+    }
+
     /// Hides the preview and detaches it from the popup.
     public func hide() {
+        panel.allowsKeyFocus = false
         panel.parent?.removeChildWindow(panel)
         panel.orderOut(nil)
         side = nil

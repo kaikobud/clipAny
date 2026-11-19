@@ -152,6 +152,49 @@ struct PreviewPanelTests {
         #expect(!controller.panel.isKeyWindow)
     }
 
+    /// F-29 AC2 through the composed app: editing a text pin lets the preview take
+    /// the keyboard (for its editor) while the popup stays open; Cancel gives it back
+    /// to the popup. Without editing the preview can't become key (EC-16).
+    @Test func testEditingPinLetsPreviewTakeKeyFocus() async throws {
+        let harness = EnvironmentHarness()
+        await harness.start()
+        harness.environment.settings.previewAutoOpen = false
+        await harness.copy("pin me")
+        let id = try #require(harness.environment.viewModel.rows.first?.id)
+        _ = try await harness.environment.history.pin(id)
+        await harness.waitUntil { harness.environment.viewModel.rows.first?.isPinned == true }
+        await harness.openPopup()
+        let model = harness.environment.viewModel.preview
+        let panel = harness.popup.preview.panel
+
+        #expect(harness.pressKey(UInt16(kVK_Space), " ", modifiers: .control))
+        await harness.waitUntil { model.canEdit }
+        #expect(!panel.canBecomeKey)
+        model.beginEditing()
+        #expect(model.isEditing)
+        #expect(panel.canBecomeKey)
+        if InteractiveSession.canBecomeKey {
+            await waitForWindowServer { panel.isKeyWindow }
+            #expect(panel.isKeyWindow)
+        }
+        // Focus moving to the preview (one of the popup's own windows) keeps it open:
+        // let the panels' deferred resign-key checks run.
+        for _ in 0 ..< 10 {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(harness.popup.isOpen)
+
+        model.cancelEditing()
+        #expect(!panel.canBecomeKey)
+        if InteractiveSession.canBecomeKey {
+            await waitForWindowServer { harness.popup.panel.isKeyWindow }
+            #expect(harness.popup.panel.isKeyWindow)
+        }
+        #expect(harness.popup.isOpen)
+        #expect(harness.popup.preview.isShown)
+        await harness.tearDown()
+    }
+
     /// NFR-14: Reduce Motion turns the slide-out off; the panel is placed at once.
     @Test func testReduceMotionPlacesWithoutSliding() throws {
         #expect(PreviewPanelController.slideDuration(reduceMotion: true) == 0)

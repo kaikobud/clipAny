@@ -10,8 +10,17 @@ import Foundation
 /// copies" sorts it by `copyCount`, descending (stable). Every requested sort is
 /// recorded in ``requestedSorts``.
 public actor FakeHistory: HistoryReading, HistoryEditing {
-    public enum FakeError: Error, Equatable {
+    public enum FakeError: Error, Equatable, DuplicateContentReporting {
         case notFound(ItemID)
+        /// ``replaceText(_:for:)``: another item already has that text (F-29 AC2).
+        case duplicateContent(ItemID)
+
+        public var duplicateItem: ItemID? {
+            if case let .duplicateContent(id) = self {
+                return id
+            }
+            return nil
+        }
     }
 
     /// One `setPinned` call.
@@ -159,7 +168,11 @@ public actor FakeHistory: HistoryReading, HistoryEditing {
         publish()
     }
 
+    /// Refused when another item already has `text` as its title (the fake's content).
     public func replaceText(_ text: String, for id: ItemID) throws {
+        if let holder = items.first(where: { $0.id != id && $0.title == text }) {
+            throw FakeError.duplicateContent(holder.id)
+        }
         try update(id) { $0.withTitle(text) }
     }
 

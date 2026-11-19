@@ -76,4 +76,24 @@ extension PopupViewModel {
         guard !query.isEmpty else { return }
         runSearch(selecting: .first)
     }
+
+    /// F-29 AC2: an edited pin was saved and indexed; a shown search runs again, so
+    /// it matches the new text.
+    func previewDidEditContent() {
+        if !query.isEmpty {
+            runSearch(selecting: .keep)
+        }
+    }
+
+    /// ⌃W (F-17 AC1): trailing whitespace, then the word before it.
+    static func deletingWordBackward(_ text: String) -> String {
+        var result = Substring(text)
+        while let last = result.last, last.isWhitespace {
+            result.removeLast()
+        }
+        while let last = result.last, !last.isWhitespace {
+            result.removeLast()
+        }
+        return String(result)
+    }
 }

@@ -91,7 +91,10 @@ public final class PopupViewModel {
         self.settings = settings
         self.actions = actions
         self.clock = clock
-        preview = PreviewModel(reader: reader, settings: settings, clock: clock)
+        preview = PreviewModel(reader: reader, editor: editor, search: search, settings: settings, clock: clock)
+        preview.onContentEdited = { [weak self] in
+            self?.previewDidEditContent()
+        }
     }
 
     // MARK: Lifecycle
@@ -329,18 +332,6 @@ public final class PopupViewModel {
         let next = wrapping ? ((target % count) + count) % count : min(max(target, 0), count - 1)
         selection = rows[next].id
     }
-
-    /// ⌃W (F-17 AC1): trailing whitespace, then the word before it.
-    static func deletingWordBackward(_ text: String) -> String {
-        var result = Substring(text)
-        while let last = result.last, last.isWhitespace {
-            result.removeLast()
-        }
-        while let last = result.last, !last.isWhitespace {
-            result.removeLast()
-        }
-        return String(result)
-    }
 }
 
 // MARK: - Updates
@@ -364,6 +355,7 @@ extension PopupViewModel {
     private func apply(_ newSummaries: [ClipSummary]) {
         summaries = newSummaries
         rebuild(selecting: .keep)
+        preview.summaryDidUpdate(selectedSummary)
         if !query.isEmpty {
             runSearch(selecting: .keep)
         }

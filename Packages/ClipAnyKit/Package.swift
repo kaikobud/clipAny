@@ -73,6 +73,10 @@ let testDependencies: [String: [Target.Dependency]] = [
     // PinsSettingsModelTests edit pins in a real store, reopened from disk (F-29 AC3).
     // The model itself sees only the ClipShared protocols.
     "ClipSettingsUITests": ["ClipHistory"],
+    // PreviewEditingTests edit a pin in a real store and write it through the real
+    // PasteboardService onto a FakePasteboard (F-29 AC2). ClipPopupUI itself sees
+    // only the ClipShared protocols.
+    "ClipPopupUITests": ["ClipHistory", "ClipMonitor"],
 ]
 
 /// Test resources, by test target (copied as-is, read through `Bundle.module`).

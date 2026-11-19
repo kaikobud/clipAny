@@ -14,3 +14,12 @@ public enum HistoryStoreError: Error, Sendable, Equatable {
     /// An edit would make the item identical to another item (F-29 AC2: a merge is refused).
     case duplicateContent(ItemID)
 }
+
+extension HistoryStoreError: DuplicateContentReporting {
+    public var duplicateItem: ItemID? {
+        if case let .duplicateContent(id) = self {
+            return id
+        }
+        return nil
+    }
+}

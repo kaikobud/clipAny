@@ -1176,18 +1176,20 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `PreviewModel` (owned by `PopupViewModel`, which forwards open/close, selection changes and ⌃Space) loads content lazily with `content(for:)` and builds the body in a `nonisolated` function, off the main actor: plain text capped at the first 2 MB at a character boundary (with a "Showing the first 2 MB." note), RTF (≤ 2 MB) rendered with its AppKit attributes, RTFD and HTML-only content as plain text (HTML is never rendered, I-05), file items as their paths, images downsampled with ImageIO to 1,600 px and re-encoded as PNG (no `CGImage` crosses isolation). The metadata grid shows source app, first and last copy, copies, "1920 × 1080" for images, and the byte size. The auto-open timer runs on the injected clock only while the popup is open and restarts on every selection change (I-09); an open preview follows the selection. `PreviewPanel` is a borderless non-activating panel that can't become key or main (no window buttons, EC-16), at the popup's level; `PreviewPanelController` adds it as the popup's child on the side that fits (`PreviewPlacement`: right, else left, else the roomier side, narrowed but never below 220 pt, top-aligned and kept on screen) and slides it out unless Reduce Motion is on. The text is an `NSTextView` (lazy layout for megabytes, adaptive colours in dark mode). Settings › Appearance gains "Open the preview automatically" and its delay (200–10,000 ms). The "Preview", "Image", "First copied" and "Last copied" catalog comments now cover both their uses.
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-060 · Edit pin content in the preview
+### - [x] T-060 · Edit pin content in the preview
 - **Module:** PopupUI + HistoryStore · **Covers:** F-29 (AC2) · **Depends on:** T-059, T-058 · **Size:** S
 - **Files:** `Kit/S/ClipPopupUI/Views/PreviewView.swift` (Edit/Save for text pins), `Kit/S/ClipHistory/HistoryStore+Edit.swift` (`replaceText`: new representations, new hash, search doc), `Kit/T/ClipPopupUITests/PreviewEditingTests.swift`
 - **Outline:**
   - `replaceText` swaps the representations for `public.utf8-plain-text` only, recomputes the hash (a merge on collision is refused with a message) and updates the index.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `PreviewEditingTests.testEditPinContentPastesNewText` (F-29 AC2)
     - `PreviewEditingTests.testEditUpdatesHashAndSearchIndex`
     - `PreviewEditingTests.testEditOnlyForTextPins`
     - `PreviewEditingTests.testEditCollidingWithExistingItemRefused`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - Also: `PreviewPanelTests.testEditingPinLetsPreviewTakeKeyFocus` (the composed app: while a pin is edited the preview may take the keyboard and the popup stays open; Cancel gives it back; otherwise the preview never becomes key, EC-16).
+    - `replaceText` already existed and was tested in the store (T-016: new representation, title, search text and hash; `.duplicateContent` on a collision; old representations scrubbed), so `HistoryStore+Edit.swift` needed no change. New: `PreviewModel` editing (`canEdit` only for a pinned `.text` item whose whole text is shown, not RTF, images, files, colours or a text cut at 2 MB; `beginEditing`/`cancelEditing`/`saveEdit`), saving through `HistoryEditing.replaceText` and then upserting the item's new search document into the index; a shown search runs again. A collision is refused with "Another item already has this text." (and a blank text with "A pin can’t be empty."), the editor stays open and nothing is merged. UI modules can't import the store's error, so `ClipShared` gains `DuplicateContentReporting`, which `HistoryStoreError` (and `FakeHistory.FakeError`) adopt. `PreviewView` shows "Edit" for a text pin, then a `TextEditor` with Save (⌘S) and Cancel (Esc). The preview panel normally can't become key (EC-16); while editing, `PreviewPanel.allowsKeyFocus` lets its editor take the keyboard (the panel is still non-activating), the popup doesn't close (the preview is its child), and focus leaving the preview for another app closes the popup like the popup's own resign. `ClipPopupUITests` may use `ClipHistory` and `ClipMonitor` (test-only dependencies, like `ClipSettingsUITests`), for the real store and the real `PasteboardService` on a `FakePasteboard`.
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-061 · OCR text search in images
 - **Module:** ClipboardMonitor + App + PopupUI · **Covers:** F-18 · **Depends on:** T-059, T-021, T-024 · **Size:** M

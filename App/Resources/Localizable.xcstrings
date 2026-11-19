@@ -37,6 +37,18 @@
         }
       }
     },
+    "A pin can’t be empty." : {
+      "comment" : "Preview: saving an edited pin with no text is refused (F-29).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A pin can’t be empty."
+          }
+        }
+      }
+    },
     "About %@" : {
       "comment" : "Popup footer button. The argument is the app name.",
       "extractionState" : "manual",
@@ -217,6 +229,18 @@
         }
       }
     },
+    "Another item already has this text." : {
+      "comment" : "Preview: an edited pin would be identical to another history item, so it isn't saved (F-29).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another item already has this text."
+          }
+        }
+      }
+    },
     "Appearance" : {
       "comment" : "Settings tab.",
       "extractionState" : "manual",
@@ -321,6 +345,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Centre of the screen"
+          }
+        }
+      }
+    },
+    "Changes the text this pin pastes." : {
+      "comment" : "VoiceOver hint of the preview's Edit button (F-29).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changes the text this pin pastes."
           }
         }
       }
@@ -717,6 +753,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "During search hides the field until you start typing."
+          }
+        }
+      }
+    },
+    "Edit" : {
+      "comment" : "Preview button: edit the text of a pinned item (F-29).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit"
           }
         }
       }
@@ -1561,6 +1609,18 @@
         }
       }
     },
+    "Pin text" : {
+      "comment" : "VoiceOver: the editor for a pinned item's text in the preview (F-29).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pin text"
+          }
+        }
+      }
+    },
     "Pinned" : {
       "comment" : "VoiceOver: the item is pinned.",
       "extractionState" : "manual",
@@ -1821,6 +1881,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Same as ⌥-clicking the menu bar icon."
+          }
+        }
+      }
+    },
+    "Save" : {
+      "comment" : "Preview button: save the edited text of a pinned item (F-29).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
           }
         }
       }
@@ -2181,6 +2253,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Text copies that match any of these patterns aren’t saved. Use them for passwords and keys that apps don’t mark as private, for example ones copied from a menu bar app."
+          }
+        }
+      }
+    },
+    "The change couldn’t be saved." : {
+      "comment" : "Preview: saving an edited pin failed (F-29).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The change couldn’t be saved."
           }
         }
       }

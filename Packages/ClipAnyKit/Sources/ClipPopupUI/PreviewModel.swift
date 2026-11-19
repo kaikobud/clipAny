@@ -1,11 +1,10 @@
 import AppKit
+import ClipSearch
 import ClipSettings
 import ClipShared
 import Foundation
-import ImageIO
 import Observation
 import os
-import UniformTypeIdentifiers
 
 /// What the preview shows of an item's content (F-31). Built off the main actor.
 public enum PreviewBody: Sendable, Equatable {
@@ -60,6 +59,10 @@ public struct PreviewMetadata: Sendable, Equatable {
 ///   ``PreviewBody`` off the main actor: text capped at 2 MB (EC-01), RTF rendered,
 ///   HTML as plain text and never rendered (I-05, EC-04), images downsampled with
 ///   ImageIO.
+/// - A text pin can be edited in place (F-29 AC2, ``beginEditing()``): saving goes
+///   through `HistoryEditing.replaceText` (new representation, hash and search
+///   text) and then updates the search index. An edit that would make the pin
+///   identical to another item is refused with a message, never merged.
 @MainActor
 @Observable
 public final class PreviewModel {
@@ -74,20 +77,47 @@ public final class PreviewModel {
     public private(set) var metadata: PreviewMetadata?
     /// `nil` while loading.
     public private(set) var body: PreviewBody?
+    /// Editing the pin's text (F-29 AC2).
+    public private(set) var isEditing = false
+    /// The text being edited.
+    public var draft = ""
+    /// Why the last save was refused (e.g. another item already has that text).
+    public private(set) var editError: String?
+    /// A save is running.
+    public private(set) var isSaving = false
     /// Called when ``isOpen`` changes (the popup shows or hides the panel).
     @ObservationIgnored public var onOpenChange: ((Bool) -> Void)?
+    /// Called when ``isEditing`` changes: the panel takes key focus for the editor
+    /// while editing and gives it back to the popup afterwards.
+    @ObservationIgnored public var onEditingChange: ((Bool) -> Void)?
+    /// Called after an edit was saved and indexed (a shown search runs again).
+    @ObservationIgnored public var onContentEdited: (() -> Void)?
 
     @ObservationIgnored private let reader: any HistoryReading
+    @ObservationIgnored private let editor: (any HistoryEditing)?
+    @ObservationIgnored private let search: (any SearchServing)?
     @ObservationIgnored private let settings: SettingsStore
     @ObservationIgnored private let clock: any Clock<Duration>
-    @ObservationIgnored private var summary: ClipSummary?
+    /// The selected item's summary (observed: pinning it makes it editable).
+    private var summary: ClipSummary?
     @ObservationIgnored private var isPopupOpen = false
     @ObservationIgnored private var timer: Task<Void, Never>?
     @ObservationIgnored private var loading: Task<Void, Never>?
     @ObservationIgnored private let logger = Log.logger(.popup)
 
-    public init(reader: any HistoryReading, settings: SettingsStore, clock: any Clock<Duration>) {
+    /// - Parameters:
+    ///   - editor: saves edited pins (F-29 AC2); `nil` = the preview is read-only.
+    ///   - search: the index an edited pin's new text goes to.
+    public init(
+        reader: any HistoryReading,
+        editor: (any HistoryEditing)? = nil,
+        search: (any SearchServing)? = nil,
+        settings: SettingsStore,
+        clock: any Clock<Duration>
+    ) {
         self.reader = reader
+        self.editor = editor
+        self.search = search
         self.settings = settings
         self.clock = clock
     }
@@ -113,6 +143,16 @@ public final class PreviewModel {
         timer = nil
         setOpen(false)
         clearContent()
+    }
+
+    /// The store sent new summaries: the selected item's (e.g. it was pinned, or an
+    /// edit changed its size) replaces the old one. Nothing else changes.
+    public func summaryDidUpdate(_ newSummary: ClipSummary?) {
+        guard let newSummary, newSummary.id == summary?.id, newSummary != summary else { return }
+        summary = newSummary
+        if isOpen, item == newSummary.id {
+            metadata = PreviewMetadata(summary: newSummary)
+        }
     }
 
     /// The popup's selection changed (I-09): an open preview shows the new item;
@@ -144,6 +184,7 @@ public final class PreviewModel {
         }
         if isOpen {
             if changed {
+                endEditing()
                 loadContent()
             } else if let newSummary {
                 metadata = PreviewMetadata(summary: newSummary)
@@ -191,6 +232,7 @@ public final class PreviewModel {
     }
 
     private func clearContent() {
+        endEditing()
         loading?.cancel()
         loading = nil
         item = nil
@@ -228,66 +270,87 @@ public final class PreviewModel {
         await loading?.value
     }
 
-    // MARK: Building the body (off the main actor)
+    // MARK: Editing a pin (F-29 AC2)
 
-    /// The body for `content`. Runs on the global executor, never on the main actor.
-    nonisolated static func body(for content: ClipContent) async -> PreviewBody {
-        if content.kind == .image, let image = imageBody(content) {
-            return image
-        }
-        if content.kind == .file {
-            let paths = content.fileURLs.map(\.path).joined(separator: "\n")
-            return paths.isEmpty ? .unavailable : .text(paths, truncated: false)
-        }
-        if let rich = richTextBody(content) {
-            return rich
-        }
-        if let plain = content.firstRepresentation(of: PasteboardType.plainText) {
-            return cappedText(plain.data)
-        }
-        // RTFD or HTML-only content: its plain text. HTML is never rendered (I-05, EC-04).
-        guard let text = content.plainText else { return .unavailable }
-        return cappedText(Data(text.utf8))
+    /// Only a pinned plain-text item whose whole text is shown can be edited: rich
+    /// text, images, files and colours can't, nor a text cut at 2 MB (EC-01).
+    public var canEdit: Bool {
+        guard editor != nil, let summary, summary.isPinned, summary.kind == .text, item == summary.id,
+              case .text(_, truncated: false) = body
+        else { return false }
+        return true
     }
 
-    /// RTF up to ``textLimit`` bytes, rendered with its formatting (AppKit
-    /// attributes: fonts, colours). Larger RTF shows as capped plain text.
-    nonisolated static func richTextBody(_ content: ClipContent) -> PreviewBody? {
-        guard let rtf = content.firstRepresentation(of: PasteboardType.rtf), rtf.data.count <= textLimit,
-              let attributed = NSAttributedString(rtf: rtf.data, documentAttributes: nil)
-        else { return nil }
-        let rich = (try? AttributedString(attributed, including: \.appKit)) ?? AttributedString(attributed)
-        return .richText(rich)
+    /// "Edit": the draft starts as the pin's text.
+    public func beginEditing() {
+        guard canEdit, !isEditing, case let .text(text, _) = body else { return }
+        draft = text
+        editError = nil
+        isEditing = true
+        onEditingChange?(true)
     }
 
-    /// The first ``textLimit`` bytes of UTF-8 `data`, cut at a character boundary.
-    nonisolated static func cappedText(_ data: Data) -> PreviewBody {
-        var end = min(data.count, textLimit)
-        // Back up over UTF-8 continuation bytes (10xxxxxx) to a scalar boundary.
-        while end < data.count, end > 0, data[data.startIndex + end] & 0xC0 == 0x80 {
-            end -= 1
+    /// "Cancel": the draft is dropped; the pin is unchanged.
+    public func cancelEditing() {
+        endEditing()
+    }
+
+    /// "Save": replaces the pin's content with the draft (new representation, hash
+    /// and search text), then updates the search index. Refused, with
+    /// ``editError`` set and the editor kept open, when the draft is blank or another
+    /// item already has that text (never merged).
+    public func saveEdit() async {
+        guard isEditing, !isSaving, let id = item, let editor else { return }
+        let text = draft
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            editError = String(localized: "A pin can’t be empty.", comment: "Preview: saving an edited pin with no text is refused (F-29).")
+            return
         }
-        guard let text = String(bytes: data.prefix(end), encoding: .utf8) else { return .unavailable }
-        return .text(text, truncated: end < data.count)
+        if case let .text(original, _) = body, original == text {
+            endEditing()
+            return
+        }
+        isSaving = true
+        defer { isSaving = false }
+        do {
+            try await editor.replaceText(text, for: id)
+        } catch {
+            if let duplicate = error as? any DuplicateContentReporting, duplicate.duplicateItem != nil {
+                logger.info("edit of item \(id.rawValue, privacy: .public) refused: identical to another item")
+                editError = String(
+                    localized: "Another item already has this text.",
+                    comment: "Preview: an edited pin would be identical to another history item, so it isn't saved (F-29)."
+                )
+            } else {
+                logger.error("edit of item \(id.rawValue, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+                editError = String(localized: "The change couldn’t be saved.", comment: "Preview: saving an edited pin failed (F-29).")
+            }
+            return
+        }
+        await reindex(id)
+        guard item == id, isEditing else { return }
+        body = Self.cappedText(Data(text.utf8))
+        endEditing()
+        onContentEdited?()
     }
 
-    /// The first image representation, downsampled to ``imageMaxPixelSize`` with
-    /// ImageIO and re-encoded as PNG.
-    nonisolated static func imageBody(_ content: ClipContent) -> PreviewBody? {
-        guard let data = PasteboardType.imagePreference.lazy.compactMap({ content.firstRepresentation(of: $0)?.data }).first,
-              let source = CGImageSourceCreateWithData(data as CFData, nil)
-        else { return nil }
-        let options: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: imageMaxPixelSize,
-            kCGImageSourceShouldCacheImmediately: true,
-        ]
-        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
-        let output = NSMutableData()
-        guard let destination = CGImageDestinationCreateWithData(output, UTType.png.identifier as CFString, 1, nil) else { return nil }
-        CGImageDestinationAddImage(destination, image, nil)
-        guard CGImageDestinationFinalize(destination) else { return nil }
-        return .image(output as Data)
+    /// The edited item's new search document replaces its old one.
+    private func reindex(_ id: ItemID) async {
+        guard let search else { return }
+        do {
+            if let document = try await reader.searchDocuments().first(where: { $0.id == id }) {
+                await search.upsert(document)
+            }
+        } catch {
+            logger.error("reindexing item \(id.rawValue, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    private func endEditing() {
+        editError = nil
+        guard isEditing else { return }
+        isEditing = false
+        draft = ""
+        onEditingChange?(false)
     }
 }

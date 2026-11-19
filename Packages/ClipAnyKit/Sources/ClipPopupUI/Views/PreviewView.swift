@@ -6,12 +6,28 @@ import SwiftUI
 /// formatting, or its image scaled to fit, then the metadata. HTML is shown as plain
 /// text and never rendered (I-05, EC-04). Semantic colours only (light and dark).
 struct PreviewView: View {
-    let model: PreviewModel
+    @Bindable var model: PreviewModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            content
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if model.isEditing {
+                PreviewEditor(model: model)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                content
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if model.canEdit {
+                    Button(String(localized: "Edit", comment: "Preview button: edit the text of a pinned item (F-29).")) {
+                        model.beginEditing()
+                    }
+                    .controlSize(.small)
+                    .accessibilityHint(String(
+                        localized: "Changes the text this pin pastes.",
+                        comment: "VoiceOver hint of the preview's Edit button (F-29)."
+                    ))
+                    .accessibilityIdentifier("previewEditButton")
+                }
+            }
             if case .text(_, truncated: true) = model.body {
                 Text(String(localized: "Showing the first 2 MB.", comment: "Preview: a long text is cut for display (EC-01)."))
                     .font(.caption)
@@ -71,6 +87,49 @@ struct PreviewView: View {
     private var unavailable: some View {
         Text(String(localized: "No preview available.", comment: "Preview: the content can't be shown."))
             .foregroundStyle(.secondary)
+    }
+}
+
+/// The editor for a text pin (F-29 AC2): the draft, Save (⌘S or ⌘↩) and Cancel
+/// (Esc), and the reason when a save was refused.
+private struct PreviewEditor: View {
+    @Bindable var model: PreviewModel
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            TextEditor(text: $model.draft)
+                .font(.body)
+                .scrollContentBackground(.hidden)
+                .focused($focused)
+                .accessibilityLabel(String(
+                    localized: "Pin text",
+                    comment: "VoiceOver: the editor for a pinned item's text in the preview (F-29)."
+                ))
+                .accessibilityIdentifier("previewEditor")
+            if let error = model.editError {
+                Text(error)
+                    .font(.caption)
+                    .foregroundStyle(.red)
+                    .accessibilityIdentifier("previewEditError")
+            }
+            HStack {
+                Spacer()
+                Button(String(localized: "Cancel", comment: "Alert button.")) {
+                    model.cancelEditing()
+                }
+                .keyboardShortcut(.cancelAction)
+                .accessibilityIdentifier("previewCancelEditButton")
+                Button(String(localized: "Save", comment: "Preview button: save the edited text of a pinned item (F-29).")) {
+                    Task { await model.saveEdit() }
+                }
+                .keyboardShortcut("s", modifiers: .command)
+                .disabled(model.isSaving)
+                .accessibilityIdentifier("previewSaveEditButton")
+            }
+            .controlSize(.small)
+        }
+        .onAppear { focused = true }
     }
 }
 
