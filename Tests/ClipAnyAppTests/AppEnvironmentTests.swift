@@ -101,6 +101,28 @@ struct AppEnvironmentTests {
         // NFR-09, architecture §11 (T-043): the real data directory is never resolved.
         #expect(AppPaths.productionResolutionCount == 0)
     }
+
+    /// F-46 AC1 through the composed app: with "Show menu bar icon" off the status
+    /// item is gone and the global hotkey still opens (and closes) the popup; with
+    /// "Popup at: Menu bar icon" it falls back to the cursor (EC-15).
+    @Test func testHiddenMenuBarIconHotkeyStillOpensPopup() async {
+        let harness = EnvironmentHarness()
+        await harness.start()
+        harness.environment.settings.popupPosition = .menuBarIcon
+        harness.environment.settings.showMenuBarIcon = false
+        await harness.waitUntil { harness.environment.statusItem?.isShown == false }
+        #expect(harness.environment.statusItem?.isShown == false)
+        #expect(harness.environment.statusItem?.anchorFrame == nil)
+        #expect(harness.environment.hotkeys.isRunning)
+
+        harness.registry.press(.togglePopup)
+        await harness.waitUntil { harness.popup.isOpen }
+        #expect(harness.popup.isOpen)
+        harness.registry.press(.togglePopup)
+        await harness.waitUntil { !harness.popup.isOpen }
+        #expect(!harness.popup.isOpen)
+        await harness.tearDown()
+    }
 }
 
 /// Holds the store's opening until the test lets it continue.

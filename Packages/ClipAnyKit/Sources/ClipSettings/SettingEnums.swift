@@ -46,6 +46,26 @@ public enum HighlightStyle: String, Sendable, CaseIterable {
 /// ClipSettings, not the other way round.
 public enum MenuBarIconStyle: String, Sendable, CaseIterable {
     case clipAny, clipboard, paperclip, stack
+
+    /// The asset catalog name of the style's glyph (clipAny's own designs).
+    public var assetName: String {
+        switch self {
+        case .clipAny: "MenuBarClipAny"
+        case .clipboard: "MenuBarClipboard"
+        case .paperclip: "MenuBarPaperclip"
+        case .stack: "MenuBarStack"
+        }
+    }
+
+    /// An SF Symbol used when the asset isn't available (package tests have no asset catalog).
+    public var fallbackSymbolName: String {
+        switch self {
+        case .clipAny: "doc.on.clipboard"
+        case .clipboard: "clipboard"
+        case .paperclip: "paperclip"
+        case .stack: "square.stack"
+        }
+    }
 }
 
 /// F-17 "Show search field".

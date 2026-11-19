@@ -48,6 +48,39 @@ struct AppearanceTab: View {
                 }
                 .accessibilityIdentifier("pinPlacementPicker")
             }
+            Section(String(localized: "Menu bar", comment: "Settings › Appearance section title: the menu bar icon (F-46, F-47).")) {
+                Toggle(
+                    String(localized: "Show menu bar icon", comment: "Settings toggle: show the status item (F-46)."),
+                    isOn: $model.showMenuBarIcon
+                )
+                .accessibilityIdentifier("showMenuBarIconToggle")
+                Picker(
+                    String(
+                        localized: "Menu bar icon",
+                        comment: "Settings › Appearance: the status item (Popup at, F-11; the icon style picker, F-47)."
+                    ),
+                    selection: $model.menuBarIconStyle
+                ) {
+                    ForEach(MenuBarIconStyle.allCases, id: \.self) { style in
+                        Label {
+                            Text(AppearanceSettingsModel.title(of: style))
+                        } icon: {
+                            if let image = AppearanceSettingsModel.image(of: style) {
+                                Image(nsImage: image)
+                            }
+                        }
+                        .tag(style)
+                    }
+                }
+                .accessibilityIdentifier("menuBarIconStylePicker")
+                Text(String(
+                    localized: "With the icon hidden, the popup shortcut still works. Open the app again from Finder to show Settings.",
+                    comment: "Settings: note under Show menu bar icon (F-46)."
+                ))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
             Section(String(localized: "List", comment: "Settings › Appearance section title: how the popup's rows look (F-32, F-50).")) {
                 Toggle(
                     String(

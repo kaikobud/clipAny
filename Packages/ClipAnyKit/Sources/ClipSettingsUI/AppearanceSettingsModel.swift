@@ -90,7 +90,10 @@ public final class AppearanceSettingsModel {
     public static func title(of position: PopupPositionSetting) -> String {
         switch position {
         case .cursor: String(localized: "Mouse pointer", comment: "Settings › Appearance › Popup at: where the mouse is (F-11).")
-        case .menuBarIcon: String(localized: "Menu bar icon", comment: "Settings › Appearance › Popup at: below the status item (F-11).")
+        case .menuBarIcon: String(
+                localized: "Menu bar icon",
+                comment: "Settings › Appearance: the status item (Popup at, F-11; the icon style picker, F-47)."
+            )
         case .windowCenter: String(
                 localized: "Centre of the active window",
                 comment: "Settings › Appearance › Popup at: centred on the frontmost window (F-11)."
@@ -112,6 +115,39 @@ public final class AppearanceSettingsModel {
         case .top: String(localized: "At the top", comment: "Settings › Appearance › Pinned items: above the history (F-27).")
         case .bottom: String(localized: "At the bottom", comment: "Settings › Appearance › Pinned items: below the history (F-27).")
         }
+    }
+
+    // MARK: Menu bar (F-46, F-47)
+
+    /// "Show menu bar icon": on by default (F-46).
+    public var showMenuBarIcon: Bool {
+        get { settings.showMenuBarIcon }
+        set { settings.showMenuBarIcon = newValue }
+    }
+
+    /// "Menu bar icon": the clipAny glyph by default (F-47).
+    public var menuBarIconStyle: MenuBarIconStyle {
+        get { settings.menuBarIconStyle }
+        set { settings.menuBarIconStyle = newValue }
+    }
+
+    /// The "Menu bar icon" menu's title for each style.
+    public static func title(of style: MenuBarIconStyle) -> String {
+        switch style {
+        case .clipAny: String(localized: "Standard", comment: "Settings › Appearance › Menu bar icon: the app's own default glyph (F-47).")
+        case .clipboard: String(localized: "Clipboard", comment: "Settings › Appearance › Menu bar icon: a clipboard glyph (F-47).")
+        case .paperclip: String(localized: "Paperclip", comment: "Settings › Appearance › Menu bar icon: a paperclip glyph (F-47).")
+        case .stack: String(localized: "Stack", comment: "Settings › Appearance › Menu bar icon: a stack-of-cards glyph (F-47).")
+        }
+    }
+
+    /// The style's glyph for the menu: the app's asset (a template image), or a
+    /// system symbol where there is no asset catalog.
+    public static func image(of style: MenuBarIconStyle) -> NSImage? {
+        let image = NSImage(named: style.assetName)
+            ?? NSImage(systemSymbolName: style.fallbackSymbolName, accessibilityDescription: title(of: style))
+        image?.isTemplate = true
+        return image
     }
 
     // MARK: List rows (F-32)

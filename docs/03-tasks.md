@@ -1239,7 +1239,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `PopupCoordinator.clearHistory` now asks (F-43 AC3), then runs `performClear` (the store's scrubbing clear, then F-45's `clearContents()` through `PasteboardService`, recorded as a self-write, so F-42 never forgets the pin that was on the pasteboard, then the search resync), then closes the popup. `LifecycleCoordinator.shouldTerminate()` answers `.terminateLater`, runs `AppEnvironment.prepareToQuit()` (with "Clear history on quit" on, `performClear(.unpinned)` once the store is open, the milestone `.clearedOnQuit`; then `shutdown()`: capture stopped, WAL truncated) and only then replies (a second quit request doesn't start it again). The reply is injected (`AppDependencies.replyToTerminate`), so the tests quit no app: an on-disk history in a temporary directory, quit, reopened from disk. With F-45 on, a clear on quit empties the clipboard too (it is the same clear). Settings › Advanced gains both toggles (off by default).
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-064 · Show or hide the menu bar icon, and icon styles
+### - [x] T-064 · Show or hide the menu bar icon, and icon styles
 - **Module:** MenuBar + App + Settings (UI) · **Covers:** F-46, F-47 · **Depends on:** T-038 · **Size:** M
 - **Files:** `Kit/S/ClipMenuBar/{StatusItemController,MenuBarIconStyle}.swift`, `App/Sources/AppDelegate.swift` (`applicationShouldHandleReopen` → Settings), `Kit/S/ClipSettingsUI/AppearanceTab.swift`, `Kit/T/ClipMenuBarTests/{StatusItemControllerTests,MenuBarIconStyleTests}.swift`, `Tests/ClipAnyAppTests/AppDelegateTests.swift`
 - **Outline:**
@@ -1247,12 +1247,14 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - Four template glyphs, with `isTemplate = true` asserted.
   - A style change swaps `button.image` immediately.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `StatusItemControllerTests.testHideRemovesStatusItemHotkeyStillWorks` (F-46 AC1)
     - `AppDelegateTests.testReopenOpensSettings` (F-46 AC2)
     - `StatusItemControllerTests.testStyleChangeAppliesWithoutRelaunch` (F-47 AC1)
     - `MenuBarIconStyleTests.testAllStylesAreTemplateImages` (F-47 AC2)
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - Also: `AppEnvironmentTests.testHiddenMenuBarIconHotkeyStillOpensPopup` (the composed app: with the icon hidden the status item has no frame and the global hotkey still opens and closes the popup, "Popup at: Menu bar icon" falling back to the cursor, EC-15; the package test covers the status item, which doesn't own the hotkey), `AppearanceSettingsModelTests.testMenuBarIconSettings`; `AppLaunchTests.testEveryIconStyleHasATemplateAsset` (T-034) still checks the four assets in the app; `SettingsUITests.testStorageIgnoreAndAdvancedTabsShowControls` checks the toggle and the picker.
+    - The four glyphs are clipAny's own SVGs from T-034 (template rendering intent); `assetName` and `fallbackSymbolName` moved from `ClipMenuBar` into `ClipSettings`' `MenuBarIconStyle` (pure strings) so the Settings picker can show each glyph without depending on `ClipMenuBar`; `templateImage` stays in `ClipMenuBar`. `StatusItemController` observes "Show menu bar icon" (`statusItem.isVisible`; hidden, `anchorFrame` is `nil`) and "Menu bar icon" (`button.image` swapped on the next main-actor turn, `shownIconStyle`). `applicationShouldHandleReopen` already showed Settings (T-035); `AppDelegate.environment` is now settable so the test drives a delegate over the test environment, not the host app's windows. Settings › Appearance gains a "Menu bar" section: "Show menu bar icon", the "Menu bar icon" picker (glyph and name) and a note on how to get back to Settings. The "Menu bar icon" catalog comment now covers both its uses.
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-065 · Recent copy shown in the menu bar
 - **Module:** MenuBar + App · **Covers:** F-48 · **Depends on:** T-064 · **Size:** S

@@ -505,6 +505,18 @@
         }
       }
     },
+    "Clipboard" : {
+      "comment" : "Settings › Appearance › Menu bar icon: a clipboard glyph (F-47).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clipboard"
+          }
+        }
+      }
+    },
     "Clipboard History" : {
       "comment" : "Title of the popup window (read by VoiceOver).",
       "extractionState" : "manual",
@@ -1297,8 +1309,20 @@
         }
       }
     },
+    "Menu bar" : {
+      "comment" : "Settings › Appearance section title: the menu bar icon (F-46, F-47).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menu bar"
+          }
+        }
+      }
+    },
     "Menu bar icon" : {
-      "comment" : "Settings › Appearance › Popup at: below the status item (F-11).",
+      "comment" : "Settings › Appearance: the status item (Popup at, F-11; the icon style picker, F-47).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -1593,6 +1617,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Other devices"
+          }
+        }
+      }
+    },
+    "Paperclip" : {
+      "comment" : "Settings › Appearance › Menu bar icon: a paperclip glyph (F-47).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paperclip"
           }
         }
       }
@@ -2209,6 +2245,18 @@
         }
       }
     },
+    "Show menu bar icon" : {
+      "comment" : "Settings toggle: show the status item (F-46).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show menu bar icon"
+          }
+        }
+      }
+    },
     "Show search field" : {
       "comment" : "Settings: when the popup shows its search field (F-17).",
       "extractionState" : "manual",
@@ -2289,6 +2337,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spotlight: Show Spotlight search"
+          }
+        }
+      }
+    },
+    "Stack" : {
+      "comment" : "Settings › Appearance › Menu bar icon: a stack-of-cards glyph (F-47).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stack"
+          }
+        }
+      }
+    },
+    "Standard" : {
+      "comment" : "Settings › Appearance › Menu bar icon: the app's own default glyph (F-47).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standard"
           }
         }
       }
@@ -2505,6 +2577,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unknown"
+          }
+        }
+      }
+    },
+    "With the icon hidden, the popup shortcut still works. Open the app again from Finder to show Settings." : {
+      "comment" : "Settings: note under Show menu bar icon (F-46).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With the icon hidden, the popup shortcut still works. Open the app again from Finder to show Settings."
           }
         }
       }

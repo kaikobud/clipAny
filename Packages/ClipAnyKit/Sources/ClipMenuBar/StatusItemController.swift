@@ -11,6 +11,8 @@ import os
 ///   shows a menu with Clear History, Clear All History, Settings and Quit (F-43).
 /// - While recording is paused the icon is dimmed (`appearsDisabled`). It follows
 ///   `SettingsStore.paused`, so the Advanced tab's toggle dims it too.
+/// - "Show menu bar icon" hides and shows the item (F-46); the global hotkey is
+///   separate and keeps working. "Menu bar icon" swaps the glyph at once (F-47).
 @MainActor
 public final class StatusItemController: NSObject {
     /// Accessibility identifiers (UI tests).
@@ -25,6 +27,8 @@ public final class StatusItemController: NSObject {
     /// The menu shown on right-click.
     public let menu = NSMenu()
     public private(set) var statusItem: NSStatusItem?
+    /// The glyph shown now (F-47).
+    public private(set) var shownIconStyle: MenuBarIconStyle?
 
     private let settings: SettingsStore
     private weak var actions: (any StatusItemActions)?
@@ -41,6 +45,13 @@ public final class StatusItemController: NSObject {
         buildMenu()
         install()
         observePaused()
+        observeVisibility()
+        observeIconStyle()
+    }
+
+    /// Whether the item is in the menu bar (F-46).
+    public var isShown: Bool {
+        statusItem?.isVisible ?? false
     }
 
     /// Removes the status item from the menu bar.
@@ -117,7 +128,6 @@ public final class StatusItemController: NSObject {
     private func install() {
         let item = statusBar.statusItem(withLength: NSStatusItem.squareLength)
         if let button = item.button {
-            button.image = settings.menuBarIconStyle.templateImage(accessibilityDescription: productName)
             button.identifier = Identifier.button
             button.setAccessibilityLabel(productName)
             button.toolTip = productName
@@ -126,6 +136,7 @@ public final class StatusItemController: NSObject {
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
         }
         statusItem = item
+        applyIconStyle(settings.menuBarIconStyle)
         setPaused(settings.paused)
         logger.debug("status item installed")
     }
@@ -190,6 +201,35 @@ public final class StatusItemController: NSObject {
             Task { @MainActor in self?.observePaused() }
         }
         setPaused(paused)
+    }
+
+    /// F-46: "Show menu bar icon" shows or hides the item. Hidden, it has no frame, so
+    /// "Menu bar icon" placement falls back to the cursor (EC-15).
+    private func observeVisibility() {
+        let shown = withObservationTracking {
+            settings.showMenuBarIcon
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.observeVisibility() }
+        }
+        guard let statusItem, statusItem.isVisible != shown else { return }
+        statusItem.isVisible = shown
+        logger.info("status item \(shown ? "shown" : "hidden", privacy: .public)")
+    }
+
+    /// F-47 AC1: a new style swaps the glyph without a relaunch.
+    private func observeIconStyle() {
+        let style = withObservationTracking {
+            settings.menuBarIconStyle
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.observeIconStyle() }
+        }
+        applyIconStyle(style)
+    }
+
+    private func applyIconStyle(_ style: MenuBarIconStyle) {
+        guard let button = statusItem?.button, shownIconStyle != style else { return }
+        button.image = style.templateImage(accessibilityDescription: productName)
+        shownIconStyle = style
     }
 
     private static let pausedDescription = String(

@@ -92,4 +92,21 @@ struct AppearanceSettingsModelTests {
         model.showAppIcons = false
         #expect(!settings.store.showAppIcons)
     }
+
+    /// F-46, F-47: "Show menu bar icon" (on by default) and "Menu bar icon" (the
+    /// clipAny glyph by default) write the settings the status item follows; each
+    /// style has a title and a template glyph.
+    @Test func testMenuBarIconSettings() {
+        let model = AppearanceSettingsModel(settings: settings.store)
+        #expect(model.showMenuBarIcon)
+        #expect(model.menuBarIconStyle == .clipAny)
+        model.showMenuBarIcon = false
+        model.menuBarIconStyle = .stack
+        #expect(!settings.store.showMenuBarIcon)
+        #expect(settings.store.menuBarIconStyle == .stack)
+        #expect(MenuBarIconStyle.allCases.map(AppearanceSettingsModel.title(of:)) == ["Standard", "Clipboard", "Paperclip", "Stack"])
+        for style in MenuBarIconStyle.allCases {
+            #expect(AppearanceSettingsModel.image(of: style)?.isTemplate == true)
+        }
+    }
 }

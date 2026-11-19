@@ -5,7 +5,8 @@ import os
 /// The application delegate. It builds and owns the composition root (ADR-0009).
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private(set) var environment: AppEnvironment?
+    /// Built at launch; tests hand one in to call the delegate methods.
+    var environment: AppEnvironment?
     private let logger = Log.logger(.app)
     #if DEBUG
         /// UI-test mode: the test's requests to show the popup or Settings again.
@@ -29,7 +30,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #endif
     }
 
-    /// F-46 AC2: opening clipAny again shows Settings.
+    /// F-46 AC2: opening clipAny again (e.g. from Finder while it runs, the way back
+    /// when the menu bar icon is hidden) shows Settings.
     func applicationShouldHandleReopen(_: NSApplication, hasVisibleWindows _: Bool) -> Bool {
         environment?.settingsWindow.show()
         return false

@@ -202,4 +202,53 @@ struct StatusItemControllerTests {
         }
         #expect(harness.actions.clearRequests == [.unpinned, .all])
     }
+
+    /// F-46 AC1: unchecking "Show menu bar icon" removes the item from the menu bar
+    /// (no frame, so "Menu bar icon" placement falls back to the cursor, EC-15);
+    /// checking it shows it again. The controller keeps working meanwhile; the global
+    /// hotkey is registered elsewhere and is untouched (the composed app's
+    /// `AppEnvironmentTests.testHiddenMenuBarIconHotkeyStillOpensPopup` presses it).
+    @Test func testHideRemovesStatusItemHotkeyStillWorks() async {
+        let harness = Harness()
+        defer { harness.controller.remove() }
+        #expect(harness.settings.showMenuBarIcon, "shown by default")
+        #expect(harness.controller.isShown)
+
+        harness.settings.showMenuBarIcon = false
+        await harness.settle()
+
+        #expect(!harness.controller.isShown)
+        #expect(harness.controller.statusItem?.isVisible == false)
+        #expect(harness.controller.anchorFrame == nil)
+        // The actions still route (e.g. Settings from the reopen path, F-46 AC2).
+        harness.controller.handleClick(modifiers: [.option], isRightClick: false)
+        #expect(harness.actions.optionClicks == 1)
+
+        harness.settings.showMenuBarIcon = true
+        await harness.settle()
+        #expect(harness.controller.isShown)
+    }
+
+    /// F-47 AC1: choosing another style swaps the item's image on the next main-actor
+    /// turn after the change, without a relaunch; it is still a template image.
+    @Test func testStyleChangeAppliesWithoutRelaunch() async throws {
+        let harness = Harness()
+        defer { harness.controller.remove() }
+        #expect(harness.controller.shownIconStyle == .clipAny)
+        let before = try #require(harness.controller.statusItem?.button?.image?.tiffRepresentation)
+
+        harness.settings.menuBarIconStyle = .paperclip
+        await harness.settle()
+
+        #expect(harness.controller.shownIconStyle == .paperclip)
+        let image = try #require(harness.controller.statusItem?.button?.image)
+        #expect(image.isTemplate)
+        #expect(image.tiffRepresentation != before)
+        for style in MenuBarIconStyle.allCases {
+            harness.settings.menuBarIconStyle = style
+            await harness.settle()
+            #expect(harness.controller.shownIconStyle == style)
+            #expect(harness.controller.statusItem?.button?.image?.isTemplate == true)
+        }
+    }
 }
