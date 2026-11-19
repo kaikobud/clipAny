@@ -1191,7 +1191,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `replaceText` already existed and was tested in the store (T-016: new representation, title, search text and hash; `.duplicateContent` on a collision; old representations scrubbed), so `HistoryStore+Edit.swift` needed no change. New: `PreviewModel` editing (`canEdit` only for a pinned `.text` item whose whole text is shown, not RTF, images, files, colours or a text cut at 2 MB; `beginEditing`/`cancelEditing`/`saveEdit`), saving through `HistoryEditing.replaceText` and then upserting the item's new search document into the index; a shown search runs again. A collision is refused with "Another item already has this text." (and a blank text with "A pin can’t be empty."), the editor stays open and nothing is merged. UI modules can't import the store's error, so `ClipShared` gains `DuplicateContentReporting`, which `HistoryStoreError` (and `FakeHistory.FakeError`) adopt. `PreviewView` shows "Edit" for a text pin, then a `TextEditor` with Save (⌘S) and Cancel (Esc). The preview panel normally can't become key (EC-16); while editing, `PreviewPanel.allowsKeyFocus` lets its editor take the keyboard (the panel is still non-activating), the popup doesn't close (the preview is its child), and focus leaving the preview for another app closes the popup like the popup's own resign. `ClipPopupUITests` may use `ClipHistory` and `ClipMonitor` (test-only dependencies, like `ClipSettingsUITests`), for the real store and the real `PasteboardService` on a `FakePasteboard`.
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-061 · OCR text search in images
+### - [x] T-061 · OCR text search in images
 - **Module:** ClipboardMonitor + App + PopupUI · **Covers:** F-18 · **Depends on:** T-059, T-021, T-024 · **Size:** M
 - **Files:** `Kit/S/ClipMonitor/OCRService.swift`, `App/Sources/CaptureCoordinator+OCR.swift`, `Kit/S/ClipPopupUI/Views/PreviewView.swift` ("Copy text"), `Kit/T/ClipMonitorTests/OCRServiceTests.swift`, `Tests/ClipAnyAppTests/CaptureCoordinatorTests.swift`, `Kit/T/ClipMonitorTests/Fixtures/quarterly-report.png`
 - **Outline:**
@@ -1200,13 +1200,15 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - The result goes to `setOCRText` and then to an index upsert.
   - The task is cancelled when the item is deleted.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `OCRServiceTests.testRecognizesQuarterlyReport` (F-18 AC1)
     - `CaptureCoordinatorTests.testOCRTextSearchableWithin5s` (F-18 AC1)
     - `CaptureCoordinatorTests.testSkipsImagesOver20MP`
     - `CaptureCoordinatorTests.testOCRCancelledWhenItemDeleted`
     - `PreviewModelTests.testCopyTextButtonPutsOCRTextOnPasteboard` (F-18 AC2)
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - Also: `OCRServiceTests.testRefusesImagesOver20MP` (from the header, 20 MP exactly is fine; unreadable data), `OCRServiceTests.testBlankImageAndCancellation`, `SecureDeletionTests.testDeletedOCRTextNotFoundInAnyFile` (the OCR text is scrubbed with its item; `content(for:)` carries it), `PopupCoordinatorTests.testCopyTextPutsOCRTextOnPasteboard` (the composed app: "Copy text" puts the text on the pasteboard and closes the popup; the next poll touches the image and records no new item).
+    - `OCRService` (ClipMonitor actor) runs a `VNRecognizeTextRequest` (`.accurate`, language correction, `automaticallyDetectsLanguage`) on its own utility-QoS serial queue, created per call so it never crosses isolation; it reads the pixel size from the header and refuses images over 20 MP (Q12) before anything is decoded; cancelling the caller cancels the request through its progress handler. Vision runs on the device (no network; `NetworkPolicyTests` unchanged). It sits behind `TextRecognizing`, injected through `AppDependencies.recognizer`. `CaptureCoordinator+OCR` starts one utility-priority task per recorded image (the work runs off the main actor), stores the text with `setOCRText` and upserts the item's new search document; `HistoryGateway.removals` (UI delete and clear) plus the monitor's forgotten/evicted events cancel it, and a run whose item went away indexes nothing. Recognised text is never logged (only line and character counts). `ClipContent` gains `ocrText` (loaded by `content(for:)`); the preview shows "Copy text" for an image with OCR text. Deviations from the architecture sketch: `recognize(imageData:)` takes any ImageIO format (the stored original, not only PNG), and `PopupActions.copyText(_:from:)` takes the image's id, so the copy is clipAny's own write of that item (EC-25: the image is touched, the text isn't recorded as a new item). The fixture `quarterly-report.png` is drawn by clipAny's own code (CoreText). The first Vision request after a new binary compiles its models once (about 25 s here), so `testOCRTextSearchableWithin5s` warms up once before its clock starts.
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-062 · Source-app icon in rows and in preview metadata
 - **Module:** PopupUI + Settings (UI) · **Covers:** F-32 (AC1, AC2) · **Depends on:** T-038 · **Size:** S

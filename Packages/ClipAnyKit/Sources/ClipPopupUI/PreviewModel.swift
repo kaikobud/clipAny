@@ -77,6 +77,8 @@ public final class PreviewModel {
     public private(set) var metadata: PreviewMetadata?
     /// `nil` while loading.
     public private(set) var body: PreviewBody?
+    /// The text recognised in the shown image (F-18), if any: "Copy text" copies it.
+    public private(set) var ocrText: String?
     /// Editing the pin's text (F-29 AC2).
     public private(set) var isEditing = false
     /// The text being edited.
@@ -92,6 +94,8 @@ public final class PreviewModel {
     @ObservationIgnored public var onEditingChange: ((Bool) -> Void)?
     /// Called after an edit was saved and indexed (a shown search runs again).
     @ObservationIgnored public var onContentEdited: (() -> Void)?
+    /// "Copy text" (F-18 AC2): the popup's actions put the text on the pasteboard.
+    @ObservationIgnored public var onCopyText: ((String, ItemID) async -> Void)?
 
     @ObservationIgnored private let reader: any HistoryReading
     @ObservationIgnored private let editor: (any HistoryEditing)?
@@ -238,6 +242,7 @@ public final class PreviewModel {
         item = nil
         metadata = nil
         body = nil
+        ocrText = nil
     }
 
     private func loadContent() {
@@ -246,13 +251,16 @@ public final class PreviewModel {
         item = summary.id
         metadata = PreviewMetadata(summary: summary)
         body = nil
+        ocrText = nil
         let reader = reader
         let id = summary.id
         loading = Task { [weak self] in
             let built: PreviewBody
+            var recognized: String?
             do {
                 let content = try await reader.content(for: id)
                 built = await Self.body(for: content)
+                recognized = content.kind == .image ? content.ocrText.flatMap { $0.isEmpty ? nil : $0 } : nil
             } catch is CancellationError {
                 return
             } catch {
@@ -262,12 +270,21 @@ public final class PreviewModel {
             }
             guard !Task.isCancelled, let self, item == id else { return }
             body = built
+            ocrText = recognized
         }
     }
 
     /// Waits for the content being loaded (tests).
     func waitForContent() async {
         await loading?.value
+    }
+
+    // MARK: OCR text (F-18 AC2)
+
+    /// "Copy text": the image's recognised text goes on the pasteboard.
+    public func copyOCRText() async {
+        guard let ocrText, let item else { return }
+        await onCopyText?(ocrText, item)
     }
 
     // MARK: Editing a pin (F-29 AC2)

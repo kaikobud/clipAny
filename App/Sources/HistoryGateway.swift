@@ -9,6 +9,20 @@ import os
 final class HistoryGateway: HistoryReading, HistoryEditing, Sendable {
     typealias Store = any HistoryEditing & HistoryReading
 
+    /// Items removed through the UI (delete, clear). Capture cancels their OCR (F-18).
+    enum Removal: Sendable, Equatable {
+        case items([ItemID])
+        case cleared(ClearScope)
+    }
+
+    /// Every successful delete and clear, for one consumer (`CaptureCoordinator`).
+    let removals: AsyncStream<Removal>
+    private let removalContinuation: AsyncStream<Removal>.Continuation
+
+    init() {
+        (removals, removalContinuation) = AsyncStream.makeStream(of: Removal.self)
+    }
+
     private struct State {
         var store: Store?
         var waiters: [CheckedContinuation<Store, Never>] = []
@@ -92,10 +106,13 @@ final class HistoryGateway: HistoryReading, HistoryEditing, Sendable {
 
     func delete(_ ids: [ItemID]) async throws {
         try await store().delete(ids)
+        removalContinuation.yield(.items(ids))
     }
 
     func clear(_ scope: ClearScope) async throws -> Int {
-        try await store().clear(scope)
+        let removed = try await store().clear(scope)
+        removalContinuation.yield(.cleared(scope))
+        return removed
     }
 
     func setPinned(_ pinned: Bool, for id: ItemID, key: PinKey?) async throws {

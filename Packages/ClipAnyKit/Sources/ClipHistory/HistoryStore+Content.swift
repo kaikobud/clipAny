@@ -4,17 +4,19 @@ import GRDB
 
 public extension HistoryStore {
     /// An item's representations, loaded on demand (F-03 lazy): inline bytes from
-    /// SQLite, larger ones from their blob files (ADR-0010).
+    /// SQLite, larger ones from their blob files (ADR-0010). An image's OCR text
+    /// comes with it (F-18 AC2).
     func content(for id: ItemID) async throws -> ClipContent {
-        let (kind, rows) = try await writer.read { database -> (String?, [RepresentationRecord]) in
-            let kind = try String.fetchOne(database, sql: "SELECT kind FROM item WHERE id = ?", arguments: [id.rawValue])
+        let (item, rows) = try await writer.read { database -> ((kind: String, ocrText: String?)?, [RepresentationRecord]) in
+            let item = try Row.fetchOne(database, sql: "SELECT kind, ocrText FROM item WHERE id = ?", arguments: [id.rawValue])
+                .map { row -> (kind: String, ocrText: String?) in (row["kind"], row["ocrText"]) }
             let rows = try RepresentationRecord
                 .filter(RepresentationRecord.Columns.itemId == id.rawValue)
                 .order(RepresentationRecord.Columns.pbIndex, RepresentationRecord.Columns.ordinal)
                 .fetchAll(database)
-            return (kind, rows)
+            return (item, rows)
         }
-        guard let kind else { throw HistoryStoreError.notFound(id) }
+        guard let item else { throw HistoryStoreError.notFound(id) }
         var representations: [Representation] = []
         representations.reserveCapacity(rows.count)
         for row in rows {
@@ -28,6 +30,6 @@ public extension HistoryStore {
             }
             representations.append(Representation(pasteboardItemIndex: row.pbIndex, type: row.type, data: data))
         }
-        return ClipContent(id: id, kind: ItemKind(rawValue: kind) ?? .text, representations: representations)
+        return ClipContent(id: id, kind: ItemKind(rawValue: item.kind) ?? .text, representations: representations, ocrText: item.ocrText)
     }
 }

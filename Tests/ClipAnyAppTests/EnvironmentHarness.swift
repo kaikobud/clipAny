@@ -135,12 +135,15 @@ final class EnvironmentHarness {
     private(set) var storeFailures: [StoreOpenFailure] = []
     private(set) var environment: AppEnvironment
 
-    /// - Parameter dataPaths: an on-disk history there (a temporary directory) instead
-    ///   of one in memory.
+    /// - Parameters:
+    ///   - dataPaths: an on-disk history there (a temporary directory) instead of one
+    ///     in memory.
+    ///   - recognizer: OCR (F-18); the real on-device `OCRService` by default.
     init(
         trusted: Bool = false,
         openStore: (@Sendable () async throws -> HistoryStore)? = nil,
-        dataPaths: AppPaths? = nil
+        dataPaths: AppPaths? = nil,
+        recognizer: (any TextRecognizing)? = nil
     ) {
         accessibility = SpyAccessibilityPermission(trusted: trusted)
         let link = HarnessLink()
@@ -181,6 +184,9 @@ final class EnvironmentHarness {
         )
         dependencies.currentModifiers = { link.harness?.heldModifiers ?? [] }
         dependencies.cyclingClock = cyclingClock
+        if let recognizer {
+            dependencies.recognizer = recognizer
+        }
         Self.recordErasesAndFailures(in: &dependencies, link: link, zeroFills: zeroFills)
         environment = AppEnvironment(productName: "clipAny", dependencies: dependencies)
         link.harness = self
@@ -232,6 +238,17 @@ final class EnvironmentHarness {
         await environment.monitor?.tick()
         await waitUntil { self.environment.capture.handledEventCount > handled }
         await waitUntil { self.titles.contains(text) }
+    }
+
+    /// Another app copies the image `png`; the monitor's next poll records it.
+    /// Returns the image item's id.
+    func copyImage(_ png: Data) async -> ItemID? {
+        let handled = environment.capture.handledEventCount
+        _ = pasteboard.copy([[TypedData(type: PasteboardType.png, data: png)]])
+        await environment.monitor?.tick()
+        await waitUntil { self.environment.capture.handledEventCount > handled }
+        let summaries = try? await environment.history.summaries(sort: .lastCopied)
+        return summaries?.first { $0.kind == .image }?.id
     }
 
     /// One monitor poll, e.g. to see clipAny's own write.

@@ -1,6 +1,7 @@
 import AppKit
 import Carbon.HIToolbox
 import ClipHotkeys
+import ClipMonitor
 import ClipShared
 import ClipTestSupport
 import Foundation
@@ -75,6 +76,48 @@ struct PreviewModelTests {
         #expect(metadata.lastCopied == Self.lastCopy)
         #expect(metadata.copyCount == 3)
         #expect(metadata.dimensionsText == nil)
+    }
+
+    /// F-18 AC2: the preview of an image with recognised text offers "Copy text";
+    /// clicking it puts "Quarterly Report" on the pasteboard (written the way the
+    /// app's coordinator writes it, as the image item's own write). Images without
+    /// OCR text and text items offer no button.
+    @Test func testCopyTextButtonPutsOCRTextOnPasteboard() async throws {
+        let png = try Self.png(width: 64, height: 32)
+        let harness = await Harness([
+            Self.summary(1, kind: .image, title: "Image", bytes: png.count, pixelSize: PixelSize(width: 64, height: 32)),
+            Self.summary(2, kind: .image, title: "Image", bytes: png.count, pixelSize: PixelSize(width: 64, height: 32)),
+            Self.summary(3, title: "Quarterly Report", bytes: 16),
+        ])
+        let image = Representation(pasteboardItemIndex: 0, type: PasteboardType.png, data: png)
+        await harness.history.setContent(ClipContent(id: ItemID(1), kind: .image, representations: [image], ocrText: "Quarterly Report"))
+        await harness.history.setContent(ClipContent(id: ItemID(2), kind: .image, representations: [image]))
+        await harness.history.setContent(Self.content(3, .text, [(PasteboardType.plainText, Data("Quarterly Report".utf8))]))
+        let fake = FakePasteboard()
+        let pasteboard = PasteboardService { fake }
+        harness.actions.pasteboard = pasteboard
+
+        await Self.openPreview(harness)
+        let preview = harness.viewModel.preview
+        #expect(preview.item == ItemID(1))
+        #expect(preview.ocrText == "Quarterly Report")
+        await preview.copyOCRText()
+
+        #expect(harness.actions.copiedTexts.map(\.text) == ["Quarterly Report"])
+        #expect(harness.actions.copiedTexts.map(\.id) == [ItemID(1)])
+        let written = fake.items.flatMap(\.self).first { $0.type == PasteboardType.plainText }
+        #expect(written.flatMap { String(bytes: $0.data, encoding: .utf8) } == "Quarterly Report")
+        #expect(await pasteboard.selfWrite(changeCount: fake.changeCount)?.itemID == ItemID(1), "clipAny's own write of the image")
+
+        await harness.send(.moveDown)
+        await preview.waitForContent()
+        #expect(preview.item == ItemID(2))
+        #expect(preview.ocrText == nil, "no OCR text, no button")
+        await harness.send(.moveDown)
+        await preview.waitForContent()
+        #expect(preview.ocrText == nil, "text items have no Copy text")
+        await preview.copyOCRText()
+        #expect(harness.actions.copiedTexts.count == 1)
     }
 
     /// F-31 AC2: a 1920×1080 PNG is shown scaled (downsampled with ImageIO) with

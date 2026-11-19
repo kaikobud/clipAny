@@ -37,6 +37,24 @@ struct SecureDeletionTests {
         #expect(try await Self.reopenedTitles(temp).count == 10)
     }
 
+    /// F-18: an image's OCR text is scrubbed with the image (NFR-13); before that,
+    /// `content(for:)` carries it (for the preview's "Copy text").
+    @Test func testDeletedOCRTextNotFoundInAnyFile() async throws {
+        let temp = try TempDataDirectory()
+        defer { temp.remove() }
+        let store = try await makeStore(temp)
+        let id = try await store.record(Fixtures.data(Data([0x89, 0x50, 0x4E, 0x47, 1, 2, 3]), at: 100), policy: Fixtures.policy200).id
+        try await store.setOCRText("Quarterly Report \(Self.secret)", for: id)
+        #expect(try await store.content(for: id).ocrText == "Quarterly Report \(Self.secret)")
+        #expect(try await store.searchDocuments().first { $0.id == id }?.ocrText == "Quarterly Report \(Self.secret)")
+        #expect(try !temp.filesContaining(Self.needle).isEmpty)
+
+        try await store.delete([id])
+        await #expect(throws: HistoryStoreError.notFound(id)) { try await store.setOCRText("late", for: id) }
+        try await store.close()
+        #expect(try temp.filesContaining(Self.needle).isEmpty)
+    }
+
     @Test func testEvictedStringNotFoundInAnyFile() async throws {
         let temp = try TempDataDirectory()
         defer { temp.remove() }

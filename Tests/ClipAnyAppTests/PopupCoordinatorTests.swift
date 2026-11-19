@@ -275,4 +275,34 @@ struct PopupCoordinatorTests {
         #expect(harness.apps.activated == [4242])
         await harness.tearDown()
     }
+
+    /// F-18 AC2 through the composed app: the preview's "Copy text" of an image puts
+    /// its recognised text on the pasteboard and closes the popup. It is clipAny's own
+    /// write of the image (EC-25): the next poll touches the image and records no new
+    /// text item.
+    @Test func testCopyTextPutsOCRTextOnPasteboard() async throws {
+        let harness = EnvironmentHarness(recognizer: SpyRecognizer(text: "Quarterly Report"))
+        await harness.start()
+        harness.environment.settings.previewAutoOpen = false
+        await harness.copy("older text")
+        let id = try #require(await harness.copyImage(CaptureCoordinatorTests.blankPNG(width: 300, height: 200)))
+        await harness.environment.capture.ocrTask(for: id)?.value
+        await harness.openPopup()
+        let preview = harness.environment.viewModel.preview
+        #expect(harness.environment.viewModel.selection == id)
+        await harness.environment.viewModel.handle(.togglePreview)
+        await harness.waitUntil { preview.ocrText != nil }
+        #expect(preview.ocrText == "Quarterly Report")
+
+        await preview.copyOCRText()
+
+        #expect(!harness.popup.isOpen)
+        #expect(harness.pasteboard.items.first?.first { $0.type == PasteboardType.plainText }
+            .flatMap { String(bytes: $0.data, encoding: .utf8) } == "Quarterly Report")
+        await harness.poll()
+        let summaries = try await harness.environment.history.summaries(sort: .lastCopied)
+        #expect(summaries.count == 2, "no new item for the copied text")
+        #expect(summaries.first?.id == id)
+        await harness.tearDown()
+    }
 }

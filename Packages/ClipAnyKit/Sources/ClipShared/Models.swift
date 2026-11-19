@@ -203,11 +203,14 @@ public struct ClipContent: Sendable, Equatable {
     public let id: ItemID
     public let kind: ItemKind
     public let representations: [Representation]
+    /// The text recognised in an image item (F-18), once OCR has run.
+    public let ocrText: String?
 
-    public init(id: ItemID, kind: ItemKind, representations: [Representation]) {
+    public init(id: ItemID, kind: ItemKind, representations: [Representation], ocrText: String? = nil) {
         self.id = id
         self.kind = kind
         self.representations = representations
+        self.ocrText = ocrText
     }
 }
 

@@ -16,6 +16,17 @@ struct PreviewView: View {
             } else {
                 content
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if model.ocrText != nil {
+                    Button(String(localized: "Copy text", comment: "Preview button: copies the text recognised in an image (F-18).")) {
+                        Task { await model.copyOCRText() }
+                    }
+                    .controlSize(.small)
+                    .accessibilityHint(String(
+                        localized: "Copies the text recognised in this image.",
+                        comment: "VoiceOver hint of the preview's Copy text button (F-18)."
+                    ))
+                    .accessibilityIdentifier("previewCopyTextButton")
+                }
                 if model.canEdit {
                     Button(String(localized: "Edit", comment: "Preview button: edit the text of a pinned item (F-29).")) {
                         model.beginEditing()

@@ -98,7 +98,7 @@ final class AppEnvironment {
             actions: popupCoordinator,
             clock: ContinuousClock()
         )
-        capture = CaptureCoordinator(history: history, index: index, settings: settings)
+        capture = CaptureCoordinator(history: history, index: index, settings: settings, ocr: (dependencies.recognizer, history.removals))
         popup = PopupController(
             viewModel: viewModel,
             settings: settings,
@@ -235,7 +235,7 @@ final class AppEnvironment {
             rules: settings.captureRules
         )
         self.monitor = monitor
-        capture.start(monitor: monitor)
+        capture.start(monitor: monitor, recorder: store)
         await monitor.setPaused(settings.paused)
         await monitor.start()
         milestones.append(.monitorStarted)

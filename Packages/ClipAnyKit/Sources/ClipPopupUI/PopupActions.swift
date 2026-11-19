@@ -15,8 +15,9 @@ public protocol PopupActions: AnyObject {
     /// on (AC3), then clears, resynchronises search and closes the popup (AC4). The
     /// popup's chords, its footer and the status menu all come here.
     func clearHistory(_ scope: ClearScope) async
-    /// OCR "Copy text" (F-18 AC2).
-    func copyText(_ text: String) async
+    /// OCR "Copy text" (F-18 AC2): puts `text`, recognised in image item `id`, on
+    /// the pasteboard as clipAny's own write of that item; the popup closes.
+    func copyText(_ text: String, from id: ItemID) async
     /// F-68.
     func saveImage(_ id: ItemID) async
     /// Closes the popup without touching the pasteboard (Esc, F-34; after clearing, F-43 AC4).

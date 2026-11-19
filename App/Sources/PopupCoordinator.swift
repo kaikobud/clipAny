@@ -113,8 +113,17 @@ final class PopupCoordinator: PopupActions, StatusItemActions {
         NSApp.orderFrontStandardAboutPanel(nil)
     }
 
-    func copyText(_: String) async {
-        // TODO(T-061): the preview's OCR "Copy text" puts the recognised text on the pasteboard.
+    /// F-18 AC2: the text recognised in image `id` goes on the pasteboard as
+    /// clipAny's own write of that item (EC-25: the monitor only touches the image,
+    /// it doesn't record the text as a new copy); the popup closes like any copy.
+    func copyText(_ text: String, from id: ItemID) async {
+        let content = ClipContent(
+            id: id,
+            kind: .text,
+            representations: [Representation(pasteboardItemIndex: 0, type: PasteboardType.plainText, data: Data(text.utf8))]
+        )
+        popup?.close(reason: .action)
+        lastOutcome = await paster.perform(.copy, content: content)
     }
 
     func saveImage(_: ItemID) async {

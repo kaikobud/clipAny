@@ -43,6 +43,8 @@ struct AppDependencies {
     var monitorClock: any Clock<Duration>
     /// The paster's post-delay clock.
     var pasteClock: any Clock<Duration>
+    /// Recognises text in image items (F-18): Vision on the device by default.
+    var recognizer: any TextRecognizing = OCRService()
     /// The modifier keys held now (history cycling's poll, F-09). `NSEvent.modifierFlags`
     /// reads the current state; it needs no permission and no event monitor (NFR-12).
     var currentModifiers: @MainActor () -> KeyModifiers = { KeyModifiers(NSEvent.modifierFlags) }

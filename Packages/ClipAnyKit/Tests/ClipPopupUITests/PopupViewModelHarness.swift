@@ -41,7 +41,21 @@ final class SpyActions: PopupActions {
         clearRequests.append(scope)
     }
 
-    func copyText(_: String) async {}
+    /// "Copy text" (F-18 AC2), recorded; with ``pasteboard`` set it is also written
+    /// there the way `PopupCoordinator` writes it (as the image item's own write).
+    var copiedTexts: [(text: String, id: ItemID)] = []
+    var pasteboard: (any PasteboardWriting)?
+
+    func copyText(_ text: String, from id: ItemID) async {
+        copiedTexts.append((text, id))
+        let content = ClipContent(
+            id: id,
+            kind: .text,
+            representations: [Representation(pasteboardItemIndex: 0, type: PasteboardType.plainText, data: Data(text.utf8))]
+        )
+        _ = await pasteboard?.write(content, mode: .full)
+    }
+
     func saveImage(_: ItemID) async {}
 
     func closePopup() {

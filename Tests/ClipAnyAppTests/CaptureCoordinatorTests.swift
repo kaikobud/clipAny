@@ -1,0 +1,189 @@
+import AppKit
+import ClipMonitor
+import ClipSearch
+import ClipShared
+import CoreText
+import Foundation
+import ImageIO
+import os
+import Testing
+import UniformTypeIdentifiers
+@testable import ClipAnyApp
+
+/// Records every recognition and answers with a fixed text.
+final class SpyRecognizer: TextRecognizing {
+    private let calls = OSAllocatedUnfairLock(initialState: 0)
+    private let text: String
+
+    init(text: String = "recognised") {
+        self.text = text
+    }
+
+    var callCount: Int {
+        calls.withLock { $0 }
+    }
+
+    func recognize(imageData _: Data) async throws -> String {
+        calls.withLock { $0 += 1 }
+        return text
+    }
+}
+
+/// Never finishes on its own: it waits until its task is cancelled.
+final class BlockingRecognizer: TextRecognizing {
+    private let state = OSAllocatedUnfairLock(initialState: (started: false, cancelled: false))
+
+    var started: Bool {
+        state.withLock { $0.started }
+    }
+
+    var cancelled: Bool {
+        state.withLock { $0.cancelled }
+    }
+
+    func recognize(imageData _: Data) async throws -> String {
+        state.withLock { $0.started = true }
+        do {
+            try await Task.sleep(for: .seconds(120))
+        } catch {
+            state.withLock { $0.cancelled = true }
+            throw error
+        }
+        return "too late"
+    }
+}
+
+/// OCR of new images through the composed app (F-18, requirements Q12, architecture §5).
+@MainActor
+@Suite(.serialized)
+struct CaptureCoordinatorTests {
+    /// "Quarterly Report" in black on white, drawn here (clipAny's own test image).
+    static func quarterlyReportPNG() throws -> Data {
+        let width = 640, height = 160
+        let context = try #require(CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+        ))
+        context.setFillColor(CGColor(gray: 1, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        let font = CTFontCreateWithName("Helvetica-Bold" as CFString, 56, nil)
+        let text = NSAttributedString(string: "Quarterly Report", attributes: [
+            NSAttributedString.Key(kCTFontAttributeName as String): font,
+            NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(gray: 0, alpha: 1),
+        ])
+        context.textPosition = CGPoint(x: 40, y: 60)
+        CTLineDraw(CTLineCreateWithAttributedString(text), context)
+        return try png(context)
+    }
+
+    /// A blank light-grey 8-bit greyscale PNG.
+    static func blankPNG(width: Int, height: Int) throws -> Data {
+        let context = try #require(CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue
+        ))
+        context.setFillColor(gray: 0.9, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        return try png(context)
+    }
+
+    private static func png(_ context: CGContext) throws -> Data {
+        let image = try #require(context.makeImage())
+        let output = NSMutableData()
+        let destination = try #require(CGImageDestinationCreateWithData(output, UTType.png.identifier as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, image, nil)
+        #expect(CGImageDestinationFinalize(destination))
+        return output as Data
+    }
+
+    private func search(_ harness: EnvironmentHarness, _ query: String) async -> [ItemID] {
+        await (try? harness.environment.index.search(query, mode: .exact).map(\.id)) ?? []
+    }
+
+    /// F-18 AC1: a screenshot of "Quarterly Report" is found by "quarterly" within
+    /// 5 s of the copy, in the index and in the popup's list, with the real on-device
+    /// OCR. (The first Vision request on a machine compiles its models once, which
+    /// took about 25 s on the development Mac; one warm-up recognition runs before
+    /// the clock starts, so the test measures the steady state the AC is about.)
+    @Test func testOCRTextSearchableWithin5s() async throws {
+        let image = try Self.quarterlyReportPNG()
+        _ = try await OCRService().recognize(imageData: image)
+        let harness = EnvironmentHarness()
+        await harness.start()
+        let start = ContinuousClock.now
+
+        let id = try #require(await harness.copyImage(image))
+        var found: [ItemID] = []
+        while ContinuousClock.now - start < .seconds(5) {
+            found = await search(harness, "quarterly")
+            if found.contains(id) {
+                break
+            }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        let elapsed = ContinuousClock.now - start
+
+        #expect(found == [id])
+        #expect(elapsed < .seconds(5), "searchable after \(elapsed)")
+        #expect(try await harness.environment.history.content(for: id).ocrText?.contains("Quarterly Report") == true)
+        await harness.openPopup()
+        harness.environment.viewModel.query = "quarterly"
+        await harness.waitUntil { harness.environment.viewModel.rows.map(\.id) == [id] }
+        #expect(harness.environment.viewModel.rows.map(\.id) == [id])
+        await harness.tearDown()
+    }
+
+    /// Requirements Q12: an image over 20 megapixels is recorded, but never goes to
+    /// OCR; a small image does.
+    @Test func testSkipsImagesOver20MP() async throws {
+        let spy = SpyRecognizer(text: "small image text")
+        let harness = EnvironmentHarness(recognizer: spy)
+        await harness.start()
+
+        let large = try #require(await harness.copyImage(Self.blankPNG(width: 5000, height: 4001)))
+        await harness.environment.capture.ocrTask(for: large)?.value
+        #expect(spy.callCount == 0)
+        #expect(try await harness.environment.history.content(for: large).ocrText == nil)
+        #expect(harness.environment.capture.ocrTask(for: large) == nil)
+
+        let small = try #require(await harness.copyImage(Self.blankPNG(width: 300, height: 200)))
+        await harness.environment.capture.ocrTask(for: small)?.value
+        #expect(spy.callCount == 1)
+        #expect(try await harness.environment.history.content(for: small).ocrText == "small image text")
+        #expect(await search(harness, "small image text") == [small])
+        await harness.tearDown()
+    }
+
+    /// Architecture §5: deleting an image while its OCR runs cancels the OCR; no
+    /// text is stored or indexed. A clear cancels it too.
+    @Test func testOCRCancelledWhenItemDeleted() async throws {
+        let blocking = BlockingRecognizer()
+        let harness = EnvironmentHarness(recognizer: blocking)
+        await harness.start()
+        let id = try #require(await harness.copyImage(Self.blankPNG(width: 300, height: 200)))
+        let task = try #require(harness.environment.capture.ocrTask(for: id))
+        await harness.waitUntil { blocking.started }
+        #expect(blocking.started)
+
+        try await harness.environment.history.delete([id])
+        await harness.waitUntil { blocking.cancelled }
+
+        #expect(blocking.cancelled)
+        await task.value
+        #expect(harness.environment.capture.ocrTask(for: id) == nil)
+        #expect(await search(harness, "too late").isEmpty)
+
+        // Clearing the history cancels a running OCR as well.
+        let second = BlockingRecognizer()
+        let cleared = EnvironmentHarness(recognizer: second)
+        await cleared.start()
+        let other = try #require(await cleared.copyImage(Self.blankPNG(width: 300, height: 200)))
+        await cleared.waitUntil { second.started }
+        _ = try await cleared.environment.history.clear(.unpinned)
+        await cleared.waitUntil { second.cancelled }
+        #expect(second.cancelled)
+        #expect(cleared.environment.capture.ocrTask(for: other) == nil)
+        await cleared.tearDown()
+        await harness.tearDown()
+    }
+}

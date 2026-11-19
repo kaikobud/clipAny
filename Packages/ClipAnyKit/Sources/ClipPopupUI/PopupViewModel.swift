@@ -95,6 +95,9 @@ public final class PopupViewModel {
         preview.onContentEdited = { [weak self] in
             self?.previewDidEditContent()
         }
+        preview.onCopyText = { [weak self] text, id in
+            await self?.actions?.copyText(text, from: id)
+        }
     }
 
     // MARK: Lifecycle

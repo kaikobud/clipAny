@@ -613,6 +613,30 @@
         }
       }
     },
+    "Copies the text recognised in this image." : {
+      "comment" : "VoiceOver hint of the preview's Copy text button (F-18).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copies the text recognised in this image."
+          }
+        }
+      }
+    },
+    "Copy text" : {
+      "comment" : "Preview button: copies the text recognised in an image (F-18).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy text"
+          }
+        }
+      }
+    },
     "Cycle through history" : {
       "comment" : "Settings toggle: history cycling with the popup shortcut (F-09).",
       "extractionState" : "manual",
