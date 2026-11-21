@@ -1438,7 +1438,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `SearchPerformanceTests.testMixedP95Under50ms`
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-076 · Performance test NFR-03: idle CPU <1%
+### - [x] T-076 · Performance test NFR-03: idle CPU <1%
 - **Module:** App (perf) · **Covers:** NFR-03 · **Depends on:** T-073 · **Size:** M
 - **Files:** `Tests/ClipAnyPerfTests/IdleCPUTests.swift`, `.github/workflows/ci.yml` (nightly job)
 - **Outline:**
@@ -1446,8 +1446,8 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - Sample `task_info(TASK_THREAD_TIMES_INFO)` and `getrusage` CPU time over `IDLE_CPU_SECONDS` (60 on PRs, 600 nightly).
   - Assert CPU time / wall time < 1% × multiplier.
 - **Definition of Done:**
-  - [ ] Test `IdleCPUTests.testIdleCPUBelowOnePercent` passes (60 s in the CI perf job, 600 s nightly).
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] Test `IdleCPUTests.testIdleCPUBelowOnePercent` passes (60 s in the CI perf job, 600 s nightly). (T-076: 60 s locally through `make perf` at 1.0; the `perf` and `nightly` jobs run it at 1.5 once a GitHub remote exists. Deviation: the monitor polls a uniquely named private pasteboard, not the general one, so the user's own copies are never read; the cost per tick is the same `changeCount` read.)
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-077 · Performance test NFR-04: RSS <80 MB with 1,000 text items
 - **Module:** App (perf) · **Covers:** NFR-04, EC-02 · **Depends on:** T-073 · **Size:** M

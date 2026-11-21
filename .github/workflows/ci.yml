@@ -7,6 +7,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The nightly job only (NFR-03 over its full 10 minutes).
+  schedule:
+    - cron: "0 3 * * *"
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -23,6 +26,7 @@ env:
 
 jobs:
   lint:
+    if: github.event_name != 'schedule'
     runs-on: macos-14
     timeout-minutes: 20
     steps:
@@ -43,6 +47,7 @@ jobs:
 
   build-test:
     needs: lint
+    if: github.event_name != 'schedule'
     runs-on: macos-14
     timeout-minutes: 60
     steps:
@@ -125,6 +130,41 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: perf-results
+          path: |
+            ~/Library/Developer/Xcode/DerivedData/clipAny/PerfResults.xcresult
+            ~/Library/Developer/Xcode/DerivedData/clipAny/perf-report.txt
+          if-no-files-found: warn
+
+  # ADR-0012 §8: the idle-CPU test over the full 10 minutes (NFR-03). The 9,999-item
+  # cold start (NFR-19) joins it with T-080.
+  nightly:
+    if: github.event_name == 'schedule'
+    runs-on: macos-14
+    timeout-minutes: 90
+    env:
+      PERF_BUDGET_MULTIPLIER: "1.5"
+      IDLE_CPU_SECONDS: "600"
+      PERF_ONLY: ClipAnyPerfTests/IdleCPUTests
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache pinned tools
+        uses: actions/cache@v4
+        with:
+          path: .tools
+          key: tools-${{ runner.os }}-${{ hashFiles('scripts/tool-versions.env') }}
+      - name: select-xcode
+        run: scripts/ci-local.sh --step select-xcode
+      - name: bootstrap
+        run: scripts/ci-local.sh --step bootstrap
+      - name: generate
+        run: scripts/ci-local.sh --step generate
+      - name: Idle CPU over 10 minutes
+        run: scripts/perf.sh
+      - name: Upload performance results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-perf-results
           path: |
             ~/Library/Developer/Xcode/DerivedData/clipAny/PerfResults.xcresult
             ~/Library/Developer/Xcode/DerivedData/clipAny/perf-report.txt
