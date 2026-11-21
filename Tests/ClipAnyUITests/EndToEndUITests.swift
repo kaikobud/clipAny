@@ -23,7 +23,7 @@ final class EndToEndUITests: XCTestCase {
         harness.pasteboard.setString(text, forType: .string)
 
         let row = harness.row(containing: text)
-        XCTAssertTrue(row.waitForExistence(timeout: 1.0), "the copy was not listed within 1 s")
+        XCTAssertTrue(harness.appears(row, within: 1.0), "the copy was not listed within 1 s")
         XCTAssertTrue(harness.waitForRowCount(2))
         XCTAssertEqual(harness.rows.firstMatch.label.hasPrefix(text), true, "the copy is item 1")
     }

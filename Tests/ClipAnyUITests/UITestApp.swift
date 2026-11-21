@@ -319,6 +319,22 @@ struct UITestApp {
         app.windows["popupPanel"]
     }
 
+    /// Whether `element` shows up within `budget` seconds, checked about every 50 ms;
+    /// a check that starts after the budget doesn't count. For short timing budgets
+    /// (F-01 AC1's 1 s): `waitForExistence(timeout:)` re-checks only about once a
+    /// second, so with a 1 s timeout its verdict depends on when its last check
+    /// happens to land, not on when the element appeared.
+    func appears(_ element: XCUIElement, within budget: TimeInterval) -> Bool {
+        let deadline = Date().addingTimeInterval(budget)
+        while Date() < deadline {
+            if element.exists {
+                return true
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        }
+        return false
+    }
+
     /// Waits until `count` rows are listed.
     func waitForRowCount(_ count: Int, timeout: TimeInterval = 10) -> Bool {
         let predicate = NSPredicate { _, _ in rows.count == count }
