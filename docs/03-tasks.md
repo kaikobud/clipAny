@@ -1426,17 +1426,17 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - [x] Test `PopupOpenPerformanceTests.testPopupOpensUnder100msMedianWith1000Items` passes at multiplier 1.0 on an M1 and at 1.5 on CI. (T-074: passes at 1.0 on this Apple Silicon host through `make perf`; the CI `perf` job runs it at 1.5 once a GitHub remote exists, a T-089 checklist item.)
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-075 · Performance test NFR-02: search p95 <50 ms per keystroke
+### - [x] T-075 · Performance test NFR-02: search p95 <50 ms per keystroke
 - **Module:** Search (perf) · **Covers:** NFR-02 · **Depends on:** T-073, T-050 · **Size:** M
 - **Files:** `Kit/Tests/ClipPerfKitTests/SearchPerformanceTests.swift`
 - **Outline:** Type a 10-character query one character at a time against the 1,000-item fixture, collect per-keystroke durations over 20 repetitions, and compute p95 for each mode.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `SearchPerformanceTests.testExactP95Under50ms`
     - `SearchPerformanceTests.testFuzzyP95Under50ms`
     - `SearchPerformanceTests.testRegexP95Under50ms`
     - `SearchPerformanceTests.testMixedP95Under50ms`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-076 · Performance test NFR-03: idle CPU <1%
 - **Module:** App (perf) · **Covers:** NFR-03 · **Depends on:** T-073 · **Size:** M

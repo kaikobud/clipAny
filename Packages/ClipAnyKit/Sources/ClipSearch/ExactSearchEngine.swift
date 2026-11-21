@@ -20,12 +20,13 @@ public struct ExactSearchEngine: SearchEngine {
         guard !query.isEmpty else {
             return documents.map { SearchHit(id: $0.id) }
         }
+        let ascii = ASCIIQuery(query)
         var hits: [SearchHit] = []
         for (index, document) in documents.enumerated() {
             if index.isMultiple(of: SearchCancellation.stride) {
                 try Task.checkCancellation()
             }
-            if matches(query, document) {
+            if matches(query, ascii, document) {
                 hits.append(SearchHit(id: document.id, titleHighlights: HighlightRanges.exact(query, in: document.title)))
             }
         }
@@ -33,8 +34,80 @@ public struct ExactSearchEngine: SearchEngine {
     }
 
     static func matches(_ query: String, _ document: SearchDocument) -> Bool {
-        document.title.range(of: query, options: options) != nil
-            || document.text.range(of: query, options: options) != nil
-            || document.ocrText?.range(of: query, options: options) != nil
+        matches(query, ASCIIQuery(query), document)
+    }
+
+    private static func matches(_ query: String, _ ascii: ASCIIQuery?, _ document: SearchDocument) -> Bool {
+        contains(document.title, query, ascii)
+            || contains(document.text, query, ascii)
+            || document.ocrText.map { contains($0, query, ascii) } == true
+    }
+
+    /// Foundation's case-insensitive literal search, with an ASCII fast path (NFR-02):
+    /// for an ASCII query a byte scan decides every hit, and every miss in ASCII
+    /// text. Only a miss in text with non-ASCII characters asks Foundation, whose case
+    /// folding can match ASCII letters there ("ß" ~ "ss", "ﬁ" ~ "fi", Kelvin "K" ~ "k").
+    static func contains(_ text: String, _ query: String, _ ascii: ASCIIQuery?) -> Bool {
+        switch ascii?.find(in: text) ?? .undecided {
+        case .found: true
+        case .notFound: false
+        case .undecided: text.range(of: query, options: options) != nil
+        }
+    }
+}
+
+/// An ASCII query, lowercased, for a case-insensitive byte scan of UTF-8 text.
+struct ASCIIQuery {
+    /// The answer of a byte scan.
+    enum Scan: Equatable {
+        case found
+        /// Certain: the text is all ASCII.
+        case notFound
+        /// The text has non-ASCII characters (or no contiguous UTF-8 storage).
+        case undecided
+    }
+
+    private let bytes: [UInt8]
+
+    /// `nil` for an empty query or one with any non-ASCII character.
+    init?(_ query: String) {
+        guard !query.isEmpty, query.utf8.allSatisfy({ $0 < 0x80 }) else { return nil }
+        bytes = query.utf8.map(Self.lowercase)
+    }
+
+    /// ASCII A–Z to a–z; every other byte unchanged.
+    static func lowercase(_ byte: UInt8) -> UInt8 {
+        byte &- 65 < 26 ? byte | 0x20 : byte
+    }
+
+    /// Whether `text` contains the query, ASCII letters compared case-insensitively.
+    func find(in text: String) -> Scan {
+        text.utf8.withContiguousStorageIfAvailable { scan($0) } ?? .undecided
+    }
+
+    private func scan(_ haystack: UnsafeBufferPointer<UInt8>) -> Scan {
+        let count = haystack.count
+        let length = bytes.count
+        let lastStart = count - length
+        let first = bytes[0]
+        var sawNonASCII = false
+        var index = 0
+        while index < count {
+            let byte = haystack[index]
+            if byte >= 0x80 {
+                // UTF-8 continuation and lead bytes never equal an ASCII query byte.
+                sawNonASCII = true
+            } else if index <= lastStart, Self.lowercase(byte) == first {
+                var offset = 1
+                while offset < length, Self.lowercase(haystack[index + offset]) == bytes[offset] {
+                    offset += 1
+                }
+                if offset == length {
+                    return .found
+                }
+            }
+            index += 1
+        }
+        return sawNonASCII ? .undecided : .notFound
     }
 }

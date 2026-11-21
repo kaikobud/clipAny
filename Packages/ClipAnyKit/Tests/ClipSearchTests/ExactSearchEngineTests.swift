@@ -82,4 +82,33 @@ struct ExactSearchEngineTests {
         }
         await #expect(throws: CancellationError.self) { try await task.value }
     }
+
+    /// NFR-02: the ASCII fast path gives exactly Foundation's case-insensitive literal
+    /// answer. A byte scan decides hits and misses in ASCII text; a miss in text with
+    /// non-ASCII characters asks Foundation, whose case folding matches "ß" ~ "ss",
+    /// Kelvin "K" ~ "k", "ﬁ" ~ "fi" and "ſ" ~ "s".
+    @Test func testASCIIFastPathAgreesWithFoundation() async throws {
+        let cases: [(text: String, query: String)] = [
+            ("Invoice 2024", "INV"), ("Invoice 2024", "voice 20"), ("Invoice 2024", "invoices"),
+            ("strasse", "STRASSE"), ("stra\u{DF}e", "strasse"), ("\u{212A}elvin", "kelvin"), ("\u{FB01}le", "file"),
+            ("\u{17F}un", "sun"), ("\u{130}stanbul", "istanbul"), ("cafe\u{301}", "cafe"), ("Café", "cafe"),
+            ("emoji 😀 then text", "THEN"), ("emoji 😀", "absent"), ("a\u{0}b", "a\u{0}b"), ("short", "much longer query"),
+            ("", "x"), ("[brackets] and $", "] AND $"), ("tab\there", "B\tH"),
+        ]
+        for (text, query) in cases {
+            let foundation = text.range(of: query, options: [.caseInsensitive, .literal]) != nil
+            #expect(ExactSearchEngine.contains(text, query, ASCIIQuery(query)) == foundation, "\(text) / \(query)")
+            #expect(ExactSearchEngine.matches(query, doc(1, "t", text: text)) == (foundation || "t".contains(query)))
+        }
+        #expect(ASCIIQuery("") == nil)
+        #expect(ASCIIQuery("café") == nil, "a non-ASCII query always uses Foundation")
+        #expect(ASCIIQuery("abc")?.find(in: "xxABCxx") == .found)
+        #expect(ASCIIQuery("abc")?.find(in: "xxABxCx") == .notFound, "ASCII text: the miss is certain")
+        #expect(ASCIIQuery("abc")?.find(in: "xx😀xx") == .undecided, "non-ASCII text: undecided")
+        #expect(ExactSearchEngine.contains("Straße", "café", ASCIIQuery("café")) == false)
+        #expect(ExactSearchEngine.contains("Café au lait", "CAFÉ", ASCIIQuery("CAFÉ")))
+        // Through the engine, with a long ASCII document and a deep match.
+        let long = String(repeating: "lorem ipsum ", count: 10000) + "Needle"
+        #expect(try await engine.search("NEEDLE", in: [doc(1, "x", text: long), doc(2, "y")]).map(\.id) == [ItemID(1)])
+    }
 }

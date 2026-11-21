@@ -57,6 +57,27 @@ struct BoundedRegexTests {
         #expect(ContinuousClock.now - start < .seconds(5))
     }
 
+    /// NFR-02: the deadline is checked on every 64th progress callback (ICU calls
+    /// back once per character while scanning). A long scan still stops soon after
+    /// its deadline, a catastrophic match within milliseconds of it, and a scan with
+    /// time to spare gives the full answer.
+    @Test(.timeLimit(.minutes(1)))
+    func testThrottledChecksStillStopAtDeadline() throws {
+        #expect(BoundedRegex.progressCheckInterval == 64)
+        let text = String(repeating: "lorem ipsum dolor sit amet ", count: 150_000) // ~4 MB
+        let regex = try BoundedRegex(pattern: "zq9x", caseInsensitive: true)
+        let start = ContinuousClock.now
+        #expect(regex.firstMatch(in: text, deadline: start + .milliseconds(1)) == .stopped)
+        #expect(ContinuousClock.now - start < .milliseconds(500))
+        #expect(regex.firstMatch(in: text, deadline: .now + .seconds(30)) == .notFound)
+        #expect(regex.firstMatch(in: text + "ZQ9X", deadline: .now + .seconds(30)) == .found)
+
+        let catastrophic = try BoundedRegex(pattern: "(a+)+$")
+        let begin = ContinuousClock.now
+        #expect(catastrophic.firstMatch(in: String(repeating: "a", count: 64) + "b", deadline: begin + .milliseconds(50)) == .stopped)
+        #expect(ContinuousClock.now - begin < .milliseconds(300), "stopped within milliseconds of the deadline")
+    }
+
     @Test func testPassedDeadlineOrCancellationStopsAtOnce() async throws {
         let regex = try BoundedRegex(pattern: "a")
         #expect(regex.firstMatch(in: "a", deadline: .now - .seconds(1)) == .stopped)

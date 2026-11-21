@@ -88,19 +88,30 @@ public struct BoundedRegex: Sendable {
             return
         }
         let whole = NSRange(location: 0, length: text.utf16.count)
+        var progressCalls = 0
         expression.enumerateMatches(in: text, options: [.reportProgress], range: whole) { result, _, stop in
             if let result, result.range.location != NSNotFound {
                 let range = result.range.location ..< result.range.location + result.range.length
                 if !body(range) {
                     stop.pointee = true
                 }
-            } else if Self.mustStop(deadline) {
-                // A progress callback (no result): give up on this text.
+                return
+            }
+            // A progress callback (no result). ICU calls back once per character
+            // while scanning, and about every 0.1 ms while backtracking, so reading
+            // the clock on every 64th call keeps a scan cheap (NFR-02) and still
+            // stops a runaway match within milliseconds of the deadline.
+            progressCalls &+= 1
+            if progressCalls % Self.progressCheckInterval == 0, Self.mustStop(deadline) {
+                // Past the deadline or cancelled: give up on this text.
                 _ = body(nil)
                 stop.pointee = true
             }
         }
     }
+
+    /// Progress callbacks between two deadline and cancellation checks.
+    public static let progressCheckInterval = 64
 
     private static func mustStop(_ deadline: ContinuousClock.Instant) -> Bool {
         Task.isCancelled || ContinuousClock.now >= deadline
