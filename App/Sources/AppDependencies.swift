@@ -40,6 +40,9 @@ struct AppDependencies {
     var frontWindows: any FrontWindowProviding
     var appActivation: any AppActivating
     var frontmost: FrontmostAppTracker
+    /// Where sleep and wake are announced (EC-13): the workspace's centre in the
+    /// product; tests post simulated notifications on their own centre.
+    var workspaceNotifications: NotificationCenter = NSWorkspace.shared.notificationCenter
     /// The monitor's polling clock.
     var monitorClock: any Clock<Duration>
     /// The paster's post-delay clock.

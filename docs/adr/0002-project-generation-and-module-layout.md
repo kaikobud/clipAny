@@ -33,9 +33,10 @@ The architecture has twelve logical modules (App, ClipboardMonitor, HistoryStore
 | MenuBar | `ClipMenuBar` | ClipShared, ClipSettings |
 | Updates | `ClipUpdates` | ClipShared, Sparkle |
 | (tests only) | `ClipTestSupport` | ClipShared (fakes: `FakePasteboard`, `ManualClock`, `FakeKeyEventPoster`, …) |
+| (tests only) | `StoreStressHelper` (executable) | ClipShared, ClipHistory (T-081: records copies into a temporary store so `ReliabilityTests` can kill it mid-write) |
 | App (composition root) | Xcode target `clipAny` | everything above except `ClipTestSupport` |
 
-   The package exports one product, `ClipAnyKit`, that contains every non-test target. The app links that product. `ClipTestSupport` is not in any product, so only package test targets can see it.
+   The package exports one product, `ClipAnyKit`, that contains every non-test target. The app links that product. `ClipTestSupport` is not in any product, so only package test targets can see it. The test-only executable `StoreStressHelper` is not in `ClipAnyKit` either. Only the package's tests run it, and only on a temporary store path; it refuses anything else.
 3. **Enforcement of dependency direction:**
    - At compile time, SwiftPM refuses `import X` unless X is in the target's declared dependency closure. Because `ClipPopupUI`, `ClipMenuBar` and `ClipSettingsUI` don't depend on `ClipHistory`, they **cannot** import GRDB or the store. They reach persistence only through protocols in `ClipShared` (`HistoryBrowsing`), which the composition root injects.
    - In CI, `scripts/check-module-deps.sh` parses `swift package describe --type json` and fails if any target's dependencies differ from the table above (T-007). This catches widened dependencies in review.

@@ -6,6 +6,7 @@ import ClipSearch
 import ClipSettings
 import ClipSettingsUI
 import ClipShared
+import Foundation
 
 // MARK: - Factories
 
@@ -48,9 +49,11 @@ extension AppEnvironment {
     /// Sleep, wake and quit (EC-13, F-44), calling back into the environment.
     static func makeLifecycle(
         link: EnvironmentLink,
+        notificationCenter: NotificationCenter,
         replyToTerminate: @escaping @MainActor (Bool) -> Void
     ) -> LifecycleCoordinator {
         LifecycleCoordinator(
+            notificationCenter: notificationCenter,
             willSleep: { link.environment?.systemWillSleep() },
             didWake: { link.environment?.systemDidWake() },
             prepareToQuit: { await link.environment?.prepareToQuit() },

@@ -63,6 +63,13 @@ let testSupportTarget: Target = .target(
     swiftSettings: ourSwiftSettings
 )
 
+/// Test-only executables, in no product (only the package's tests run them).
+/// `StoreStressHelper` records rapid copies into a temporary store so that
+/// `ReliabilityTests` can `SIGKILL` it mid-write (NFR-18, T-081).
+let testExecutableTargets: [Target] = [
+    .executableTarget(name: "StoreStressHelper", dependencies: ["ClipShared", "ClipHistory"], swiftSettings: ourSwiftSettings),
+]
+
 /// Extra test-only dependencies, by test target. ClipMonitorTests drives the real
 /// store in its integration tests (architecture §11); the library targets' own
 /// dependencies stay as ADR-0002 allows.
@@ -112,6 +119,6 @@ let package = Package(
         .package(url: "https://github.com/sparkle-project/Sparkle", .upToNextMajor(from: "2.6.0")),
         .package(url: "https://github.com/groue/GRDB.swift", .upToNextMajor(from: "7.0.0")),
     ],
-    targets: libraryTargets + [testSupportTarget] + unitTestTargets + [perfTestTarget],
+    targets: libraryTargets + [testSupportTarget] + testExecutableTargets + unitTestTargets + [perfTestTarget],
     swiftLanguageModes: [.v6]
 )

@@ -13,7 +13,8 @@
     "ClipPopupUI" : ["ClipHotkeys", "ClipSearch", "ClipSettings", "ClipShared"],
     "ClipMenuBar" : ["ClipSettings", "ClipShared"],
     "ClipUpdates" : ["ClipShared", "Sparkle"],
-    "ClipTestSupport" : ["ClipShared"]
+    "ClipTestSupport" : ["ClipShared"],
+    "StoreStressHelper" : ["ClipHistory", "ClipShared"]
   },
   "uiTargetsNeverReach" : {
     "$comment" : "Hard invariant, checked transitively and independently of the table above: UI modules never reach persistence (architecture §2).",

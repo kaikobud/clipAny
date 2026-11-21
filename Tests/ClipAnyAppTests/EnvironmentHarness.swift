@@ -115,6 +115,8 @@ final class EnvironmentHarness {
     var heldModifiers: KeyModifiers = []
     let screens = FakeScreens()
     let apps = FakeAppActivation()
+    /// Sleep and wake are posted here (EC-13), never on the system's centre.
+    let workspaceNotifications = NotificationCenter()
     let suiteName = "test-\(UUID().uuidString)"
     private(set) var activations = 0
     private(set) var terminations = 0
@@ -196,6 +198,7 @@ final class EnvironmentHarness {
             confirmClear: { scope in link.harness?.confirmClear(scope) ?? false }
         )
         dependencies.currentModifiers = { link.harness?.heldModifiers ?? [] }
+        dependencies.workspaceNotifications = workspaceNotifications
         dependencies.replyToTerminate = { shouldTerminate in link.harness?.recordTerminationReply(shouldTerminate) }
         dependencies.cyclingClock = cyclingClock
         dependencies.signposts = signposts

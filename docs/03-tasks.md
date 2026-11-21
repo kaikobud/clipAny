@@ -1512,20 +1512,21 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - **Launch metric.** `LaunchPerformanceUITests` builds the fixture in the runner. It runs `XCTApplicationLaunchMetric` for 5 iterations; every relaunch carries the same UI-test-mode argument, `CLIPANY_DATA_DIR` and pasteboard. Locally the average is 0.452 s. The Unit plan skips it, and the Performance plan selects it.)
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-081 · Reliability NFR-18: crash, kill -9 and sleep/wake
+### - [x] T-081 · Reliability NFR-18: crash, kill -9 and sleep/wake
 - **Module:** HistoryStore + App · **Covers:** NFR-18, EC-13 · **Depends on:** T-021, T-015 · **Size:** M
 - **Files:** `Kit/Package.swift` (add the test-only executable target `StoreStressHelper`, not in any product), `scripts/allowed-module-deps.json` (allow `StoreStressHelper → ClipHistory, ClipShared`), `Kit/Sources/StoreStressHelper/main.swift`, `Kit/T/ClipHistoryTests/ReliabilityTests.swift`, `Tests/ClipAnyAppTests/WakeReloadTests.swift`
 - **Outline:**
   - The helper process records 100 rapid copies into a temp store. The test sends `SIGKILL` at a random point, reopens the store and runs `integrity_check`. It asserts the count equals the number of committed records and that the orphan sweep removes partial blobs.
   - Wake: simulate `didWake`, and the view model reloads with the count unchanged.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `ReliabilityTests.testKill9DuringRapidCopiesLeavesIntactDatabase`
     - `ReliabilityTests.testReopenAfterCrashSweepsOrphanBlobs`
     - `WakeReloadTests.testWakeReloadsAndCountUnchanged` (EC-13)
-  - [ ] `scripts/check-module-deps.sh` still passes.
-  - [ ] Manual (release checklist): lock overnight, then the count is unchanged.
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    (T-081: `StoreStressHelper` is a test-only executable target in no product, with dependencies ClipShared and ClipHistory. It records rapid copies into the store at `--store`, a temporary path that must already exist; every 7th copy is a 400 KB blob. It prints `begin n` and `committed n id`. It refuses to run without a path (exit 64), and refuses a path inside a clipAny data directory (checked against both `HOME` and the account's home) or outside the temporary directory (exit 77), before any file-system write (`ReliabilityTests.testHelperRefusesMissingOrForeignPaths`, with a stand-in home so the real directory is never named). The kill test runs 8 rounds. Each kill point (1–90) and delay (0–1,500 µs) comes from the seed `0x0D15_EA5E_0081`, or from `CLIPANY_RELIABILITY_SEED`, and each round is logged as `RELIABILITY …` on stderr. The stdout handler `SIGKILL`s that helper's own PID only. The reopen (`openOnDisk`) passes `integrity_check`. Every committed copy survives; only the one in-flight copy may also be present (all or nothing). Every item reads back whole, and `blobs/` holds exactly the referenced files. The orphan test kills a helper writing 32 MB blobs as soon as a `.tmp-` file appears; the reopen's sweep removes that partial file, about 23–26 MB of 32 MB, so only referenced blobs remain. The wake test posts a simulated `didWake` on an injected `AppDependencies.workspaceNotifications` centre. A second connection has renamed an item while "asleep", which the live list can't see; the wake reloads it, and the count is unchanged.)
+  - [x] `scripts/check-module-deps.sh` still passes. (14 targets; the allowlist gains `StoreStressHelper → ClipHistory, ClipShared`, and ADR-0002 gains the row.)
+  - [ ] Manual (release checklist): lock overnight, then the count is unchanged. **Deferred:** this needs a real overnight screen lock on a running build; the T-089 release checklist lists it.
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-082 · Accessibility: VoiceOver labels, keyboard-only use, Reduce Motion, Increase Contrast, audits
 - **Module:** PopupUI + Settings (UI) + MenuBar · **Covers:** F-57, NFR-14 · **Depends on:** T-059, T-066, T-067, T-068, T-072, T-058 · **Size:** L

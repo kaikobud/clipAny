@@ -112,7 +112,11 @@ final class AppEnvironment {
         intents = Self.makeIntents(link: link, history: history, index: index, settings: settings)
         popup = Self.makePopup(viewModel: viewModel, settings: settings, link: link, productName, dependencies)
         explainer = AccessibilityExplainerWindow(dependencies, productName: productName)
-        lifecycle = Self.makeLifecycle(link: link, replyToTerminate: dependencies.replyToTerminate)
+        lifecycle = Self.makeLifecycle(
+            link: link,
+            notificationCenter: dependencies.workspaceNotifications,
+            replyToTerminate: dependencies.replyToTerminate
+        )
 
         link.environment = self
         connectPopup()
