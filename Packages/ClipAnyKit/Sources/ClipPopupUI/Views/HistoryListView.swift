@@ -7,12 +7,10 @@ import SwiftUI
 /// kept visible as it moves (F-19, F-50 AC3).
 struct HistoryListView: View {
     @Bindable var viewModel: PopupViewModel
-    let imageHeight: Int
-    let highlightStyle: HighlightStyle
+    /// The Appearance options every row is drawn with.
+    let options: RowDisplayOptions
     let thumbnails: ThumbnailCache
     let appIcons: AppIconCache
-    /// "Show app icons" (F-32 AC2).
-    let showAppIcons: Bool
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -23,10 +21,9 @@ struct HistoryListView: View {
                             HistoryRowView(
                                 row: row,
                                 isSelected: row.id == viewModel.selection,
-                                imageHeight: imageHeight,
-                                highlightStyle: highlightStyle,
+                                options: options,
                                 thumbnail: thumbnails.image(for: row),
-                                appIcon: appIcons.icon(forBundleID: row.appIconBundleID(showAppIcons: showAppIcons))
+                                appIcon: appIcons.icon(forBundleID: row.appIconBundleID(showAppIcons: options.showAppIcons))
                             )
                             .id(row.id)
                             .onTapGesture { activate(row.id) }

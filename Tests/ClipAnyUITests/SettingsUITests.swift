@@ -36,7 +36,7 @@ final class SettingsUITests: XCTestCase {
 @MainActor
 extension SettingsUITests {
     /// The controls of Storage, Appearance, Pins, Ignore and Advanced are present
-    /// (T-036, T-045…T-047, T-051…T-053, T-055, T-056, T-058, T-062, T-063, T-064, T-065, T-066).
+    /// (T-036, T-045…T-047, T-051…T-053, T-055, T-056, T-058, T-062, T-063, T-064, T-065, T-066, T-067).
     func testStorageIgnoreAndAdvancedTabsShowControls() {
         let harness = UITestApp(openPopup: false, openSettings: true)
         harness.launch()
@@ -98,6 +98,9 @@ extension SettingsUITests {
                 "showRecentCopyToggle",
                 "recentCopyLengthStepper",
                 "showAppIconsToggle",
+                "imageHeightStepper",
+                "showSpecialSymbolsToggle",
+                "showHexSwatchToggle",
                 "maxVisibleRowsStepper",
                 "previewAutoOpenToggle",
                 "previewDelayStepper",

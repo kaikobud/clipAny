@@ -33,6 +33,37 @@ public struct RowModel: Sendable, Equatable, Identifiable {
         return String(title[..<newline])
     }
 
+    /// The (custom) title goes on after the line the row shows (F-50 AC2). A captured
+    /// title is already its first line, so only a custom title can.
+    public var hasMoreLines: Bool {
+        summary.displayTitle.contains(where: \.isNewline)
+    }
+
+    /// The text the row draws: ``title``, or with "Show special symbols" on (F-52)
+    /// its tabs and edge spaces as symbols plus a newline symbol when it goes on
+    /// (F-50 AC2). Applied at render time only; ``titleHighlights`` still fit the
+    /// mapped text, which has the same UTF-16 length up to the appended symbol.
+    public func displayTitle(showSpecialSymbols: Bool) -> String {
+        guard showSpecialSymbols else { return title }
+        let mapped = SpecialSymbols.map(title)
+        return hasMoreLines ? mapped + String(SpecialSymbols.newline) : mapped
+    }
+
+    /// The colour a HEX swatch shows next to the title (F-06 AC1), from the item's
+    /// `colorHex`; `nil` with "Show HEX colour swatch" off (F-06 AC2) or no colour.
+    public func swatchColor(showHexSwatch: Bool) -> HexColor? {
+        guard showHexSwatch, let hex = summary.colorHex else { return nil }
+        return HexColor(hex)
+    }
+
+    /// VoiceOver: the swatch's colour, e.g. "Colour #FF8800" (F-06, F-57).
+    public static func swatchAccessibilityLabel(_ color: HexColor) -> String {
+        String(
+            localized: "Colour \(color.hexString)",
+            comment: "VoiceOver: a colour swatch in a row. The argument is a HEX code like #FF8800 (F-06)."
+        )
+    }
+
     public var isPinned: Bool {
         summary.isPinned
     }
@@ -69,12 +100,12 @@ public struct RowModel: Sendable, Equatable, Identifiable {
         summary.kind == .image ? summary.thumbnailPNG : nil
     }
 
-    /// The thumbnail's display size: the image scaled down (never up) so that it is
-    /// at most `imageHeight` points tall, aspect ratio kept (F-04 AC1, F-51).
-    /// `nil` for rows without a thumbnail.
+    /// The thumbnail's display size: the image scaled down (never up) so that it
+    /// fits an image row of the "Image height" setting, aspect ratio kept (F-04 AC1,
+    /// F-51 AC1). `nil` for rows without a thumbnail.
     public func thumbnailSize(imageHeight: Int) -> CGSize? {
         guard thumbnailPNG != nil else { return nil }
-        let maxHeight = CGFloat(max(imageHeight, 1))
+        let maxHeight = PopupLayout.thumbnailMaxHeight(imageHeight: imageHeight)
         guard let pixels = summary.pixelSize, pixels.width > 0, pixels.height > 0 else {
             return CGSize(width: maxHeight, height: maxHeight)
         }
@@ -82,6 +113,12 @@ public struct RowModel: Sendable, Equatable, Identifiable {
         let height = CGFloat(pixels.height)
         let scale = min(1, maxHeight / height)
         return CGSize(width: (width * scale).rounded(), height: (height * scale).rounded())
+    }
+
+    /// The row's height: a text row, or an image row of at most `imageHeight`
+    /// points (F-51 AC1).
+    public func rowHeight(imageHeight: Int) -> CGFloat {
+        thumbnailPNG == nil ? PopupLayout.rowHeight : PopupLayout.imageRowHeight(imageHeight: imageHeight)
     }
 
     /// The app the item was copied from (F-32 AC1), e.g. "Safari"; `nil` if unknown.

@@ -1294,7 +1294,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - Saving at the end of a live resize, `minSize` and the N-row height already existed in `PopupController` (T-038); the rule is now the pure `PopupSizing` (`minimumSize`, `openingSize`: the saved size or 450 × 500 pt, never below three rows; N > 0 rows tall at the saved width; 0 = the saved size whatever the item count). `PopupLayout.chromeHeight` now counts the dividers and the list's padding too, so N rows fit exactly. `RowModel.title` is the first line of the (custom) title; the row view keeps `lineLimit(1)` with tail truncation (now named constants the tests check). The F-52 newline symbol in AC2 arrives with T-067. Settings › Appearance › List gains "Maximum visible rows" (unlimited, then 3–100; stepping down from 3 gives unlimited). The UI test sets the option through the argument domain (`-maxVisibleRows <integer>5</integer>`).
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-067 · Row rendering options: image height, special symbols, HEX swatch
+### - [x] T-067 · Row rendering options: image height, special symbols, HEX swatch
 - **Module:** PopupUI + Settings (UI) · **Covers:** F-51, F-52, F-06 (AC1, AC2) · **Depends on:** T-038 · **Size:** M
 - **Files:** `Kit/S/ClipPopupUI/{SpecialSymbols,RowModel}.swift`, `Kit/S/ClipPopupUI/Views/{HistoryRowView,ColorSwatchView}.swift`, `Kit/S/ClipSettingsUI/AppearanceTab.swift`, `Kit/T/ClipPopupUITests/{RowModelTests,SpecialSymbolsTests,HexSwatchTests}.swift`
 - **Outline:**
@@ -1302,7 +1302,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - The swatch reads `colorHex`.
   - Image height comes from settings and re-renders live.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `RowModelTests.testImageRowHeightCapped` (F-51 AC1)
     - `RowModelTests.testImageHeightChangeUpdatesLive` (F-51 AC2)
     - `SpecialSymbolsTests.testTabAndEdgeSpacesVisible` (F-52 AC1)
@@ -1310,7 +1310,9 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `SpecialSymbolsTests.testHighlightsSurviveSymbolMapping`
     - `HexSwatchTests.testSwatchShownForHexWhenOn` (F-06 AC1)
     - `HexSwatchTests.testNoSwatchWhenOff` (F-06 AC2)
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - Also: `AppearanceSettingsModelTests.testRowRenderingSettings`
+    - `SpecialSymbols` maps tab → ⇥, line feed → ⏎, carriage return → ␍ and leading/trailing spaces (and no-break spaces, also beside an edge tab) → ␣, each one UTF-16 unit for one, at render time only (`RowModel.displayTitle(showSpecialSymbols:)`); stored titles and search documents never change, and the search's UTF-16 highlight ranges stay on the same characters. A multi-line custom title gets ⏎ after its first line (F-50 AC2). A captured multi-line item does not: its title is already the first line, schema v1 stores no "more lines" flag, and the summary query must not read `searchText` (NFR-19, `HistoryStoreObservationTests`). The swatch (`ColorSwatchView`) reads `colorHex`, is sized with `@ScaledMetric`, outlined with the system separator colour and labelled "Colour #RRGGBB" (also appended to the row's VoiceOver label). Rows take a `RowDisplayOptions` built from `SettingsStore` in `PopupRootView.body`, so image height, symbols and swatch redraw an open popup at once. Image rows are `max(row height, image height)` tall with the thumbnail inside (2 pt padding). Settings › Appearance › List gains "Image height" (16–200, step 4), "Show special symbols" and "Show HEX colour swatch".
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-068 · Header and footer visibility
 - **Module:** PopupUI + Settings (UI) · **Covers:** F-53 · **Depends on:** T-053 · **Size:** S

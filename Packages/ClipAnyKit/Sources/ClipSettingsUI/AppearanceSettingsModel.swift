@@ -203,6 +203,31 @@ public final class AppearanceSettingsModel {
         set { settings.showAppIcons = newValue }
     }
 
+    // MARK: Row rendering (F-06, F-51, F-52)
+
+    /// "Image height": the tallest image row in points (default 40), clamped to
+    /// 16…200 (F-51). An open popup redraws at once (F-51 AC2).
+    public var imageHeight: Int {
+        get { settings.imageHeight }
+        set { settings.imageHeight = newValue }
+    }
+
+    public static let imageHeightRange = SettingsDefaults.imageHeightRange
+    public static let imageHeightStep = 4
+
+    /// "Show special symbols": off by default (F-52). Applies to every item, old
+    /// and new, when rows are drawn (F-52 AC2).
+    public var showSpecialSymbols: Bool {
+        get { settings.showSpecialSymbols }
+        set { settings.showSpecialSymbols = newValue }
+    }
+
+    /// "Show HEX colour swatch": on by default (F-06).
+    public var showHexSwatch: Bool {
+        get { settings.showHexSwatch }
+        set { settings.showHexSwatch = newValue }
+    }
+
     // MARK: Preview (F-31)
 
     /// "Open the preview automatically": on by default.

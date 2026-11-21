@@ -44,11 +44,9 @@ public struct PopupRootView: View {
             } else {
                 HistoryListView(
                     viewModel: viewModel,
-                    imageHeight: settings.imageHeight,
-                    highlightStyle: settings.highlightStyle,
+                    options: RowDisplayOptions(settings: settings),
                     thumbnails: thumbnails,
-                    appIcons: appIcons,
-                    showAppIcons: settings.showAppIcons
+                    appIcons: appIcons
                 )
             }
             if settings.showFooter {

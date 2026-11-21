@@ -3,7 +3,9 @@ import ClipShared
 import SwiftUI
 
 /// Settings › Appearance (requirements §5): "Popup at" (F-11), "Screen" (F-12),
-/// "Pinned items" (F-27), "Highlight matches" (F-16) and "Show search field" (F-17).
+/// "Pinned items" (F-27), the menu bar (F-46–F-48), the list rows (F-06, F-32,
+/// F-50–F-52), the preview (F-31), "Highlight matches" (F-16) and "Show search
+/// field" (F-17).
 struct AppearanceTab: View {
     @Bindable var model: AppearanceSettingsModel
 
@@ -106,6 +108,33 @@ struct AppearanceTab: View {
                     isOn: $model.showAppIcons
                 )
                 .accessibilityIdentifier("showAppIconsToggle")
+                Stepper(
+                    value: $model.imageHeight,
+                    in: AppearanceSettingsModel.imageHeightRange,
+                    step: AppearanceSettingsModel.imageHeightStep
+                ) {
+                    Text(String(
+                        localized: "Image height: \(model.imageHeight) pt",
+                        comment: "Settings: the tallest image row in the popup. The argument is a number of points, 16 to 200 (F-51)."
+                    ))
+                }
+                .accessibilityIdentifier("imageHeightStepper")
+                Toggle(
+                    String(
+                        localized: "Show special symbols",
+                        comment: "Settings toggle: rows show tabs, line breaks and leading or trailing spaces as symbols (F-52)."
+                    ),
+                    isOn: $model.showSpecialSymbols
+                )
+                .accessibilityIdentifier("showSpecialSymbolsToggle")
+                Toggle(
+                    String(
+                        localized: "Show HEX colour swatch",
+                        comment: "Settings toggle: a row whose text is a colour code like #FF8800 shows that colour (F-06)."
+                    ),
+                    isOn: $model.showHexSwatch
+                )
+                .accessibilityIdentifier("showHexSwatchToggle")
                 Stepper(value: $model.maxVisibleRows, in: AppearanceSettingsModel.maxVisibleRowsRange) {
                     Text(model.maxVisibleRowsTitle)
                 }

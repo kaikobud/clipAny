@@ -1,6 +1,7 @@
 import AppKit
 import ClipSettings
 import ClipShared
+import ClipTestSupport
 import CoreGraphics
 import Foundation
 import SwiftUI
@@ -82,6 +83,69 @@ struct RowModelTests {
         #expect(rows[2].thumbnailSize(imageHeight: 40) == nil)
     }
 
+    /// F-51 AC1: with "Image height" 40, image rows are at most 40 pt tall, their
+    /// thumbnails fit inside (aspect ratio kept), and text rows keep their height.
+    @MainActor
+    @Test func testImageRowHeightCapped() throws {
+        let png = Data([0x89, 0x50, 0x4E, 0x47])
+        let rows = RowModel.rows(
+            from: [
+                Self.summary(1, kind: .image, thumbnail: png, pixelSize: PixelSize(width: 1000, height: 2000)),
+                Self.summary(2, kind: .image, thumbnail: png, pixelSize: PixelSize(width: 4000, height: 300)),
+                Self.summary(3),
+            ],
+            hits: nil,
+            placement: .top
+        )
+        #expect(SettingsDefaults.imageHeight == 40)
+        for row in rows.prefix(2) {
+            #expect(row.rowHeight(imageHeight: 40) <= 40)
+            let size = try #require(row.thumbnailSize(imageHeight: 40))
+            #expect(size.height <= row.rowHeight(imageHeight: 40))
+        }
+        #expect(rows[2].rowHeight(imageHeight: 40) == PopupLayout.rowHeight)
+        // The smallest setting never makes an image row shorter than a text row.
+        #expect(rows[0].rowHeight(imageHeight: 16) == PopupLayout.rowHeight)
+        #expect(try #require(rows[0].thumbnailSize(imageHeight: 16)).height <= 16)
+
+        // Drawn: the tall image's row is 40 pt, with a real thumbnail.
+        let thumbnail = NSImage(size: NSSize(width: 1000, height: 2000))
+        #expect(Self.renderedHeight(rows[0], options: RowDisplayOptions(imageHeight: 40), thumbnail: thumbnail) == 40)
+    }
+
+    /// F-51 AC2: changing "Image height" to 100 redraws visible image rows without
+    /// reopening: the popup's root view reads the setting (through
+    /// `RowDisplayOptions(settings:)`) and is invalidated when it changes; the same
+    /// row then draws 100 pt tall.
+    @MainActor
+    @Test func testImageHeightChangeUpdatesLive() async throws {
+        let png = Data([0x89, 0x50, 0x4E, 0x47])
+        let image = Self.summary(1, kind: .image, thumbnail: png, pixelSize: PixelSize(width: 1000, height: 2000))
+        let harness = await Harness([image, FakeHistory.text(2, "text")])
+        let row = try #require(harness.viewModel.rows.first)
+        let thumbnail = NSImage(size: NSSize(width: 1000, height: 2000))
+        #expect(RowDisplayOptions(settings: harness.settings).imageHeight == 40)
+        #expect(Self.renderedHeight(row, options: RowDisplayOptions(settings: harness.settings), thumbnail: thumbnail) == 40)
+
+        let changed = ObservationFlag()
+        withObservationTracking {
+            _ = RowDisplayOptions(settings: harness.settings)
+        } onChange: {
+            changed.set()
+        }
+        harness.settings.imageHeight = 100
+        #expect(changed.value, "the open popup's root view is redrawn")
+        let options = RowDisplayOptions(settings: harness.settings)
+        #expect(options.imageHeight == 100)
+        #expect(row.rowHeight(imageHeight: options.imageHeight) == 100)
+        #expect(Self.renderedHeight(row, options: options, thumbnail: thumbnail) == 100)
+        #expect(harness.viewModel.rows.first?.id == row.id, "still the same rows; nothing reopened")
+
+        // Clamped to the setting's range (16–200).
+        harness.settings.imageHeight = 500
+        #expect(RowDisplayOptions(settings: harness.settings).imageHeight == 200)
+    }
+
     /// F-32 AC1: an item copied from Safari names Safari as its source (row and
     /// preview metadata); an item from an unknown app names none.
     @Test func testSourceNameIsSafari() {
@@ -112,9 +176,14 @@ struct RowModelTests {
 
     /// The row view hosted at `width`, laid out; its fitting height.
     @MainActor
-    private static func renderedHeight(_ row: RowModel, width: CGFloat) -> CGFloat {
+    private static func renderedHeight(
+        _ row: RowModel,
+        width: CGFloat = 450,
+        options: RowDisplayOptions = RowDisplayOptions(),
+        thumbnail: NSImage? = nil
+    ) -> CGFloat {
         let view = NSHostingView(rootView: HistoryRowView(
-            row: row, isSelected: false, imageHeight: 40, highlightStyle: .bold, thumbnail: nil
+            row: row, isSelected: false, options: options, thumbnail: thumbnail
         ).frame(width: width))
         view.layoutSubtreeIfNeeded()
         return view.fittingSize.height
@@ -138,8 +207,8 @@ struct RowModelTests {
         #expect(Self.renderedHeight(row, width: 450) == PopupLayout.rowHeight, "one line")
     }
 
-    /// F-50 AC2: a multi-line item's row shows only its first line (the newline
-    /// symbol of F-52 arrives with T-067), also for a custom title with a line break.
+    /// F-50 AC2: a multi-line item's row shows only its first line, also for a custom
+    /// title with a line break (the newline symbol: `SpecialSymbolsTests`).
     @MainActor
     @Test func testMultilineShowsFirstLineOnly() {
         let captured = TitleSanitizer.title(from: "first line\nsecond line\nthird line")

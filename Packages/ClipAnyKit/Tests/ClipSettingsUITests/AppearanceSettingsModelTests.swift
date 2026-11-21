@@ -93,6 +93,25 @@ struct AppearanceSettingsModelTests {
         #expect(!settings.store.showAppIcons)
     }
 
+    /// F-51, F-52, F-06: "Image height" (default 40, clamped to 16–200), "Show special
+    /// symbols" (default off) and "Show HEX colour swatch" (default on) write the
+    /// settings the popup's rows read.
+    @Test func testRowRenderingSettings() {
+        let model = AppearanceSettingsModel(settings: settings.store)
+        #expect(model.imageHeight == 40)
+        #expect(!model.showSpecialSymbols)
+        #expect(model.showHexSwatch)
+        model.imageHeight = 100
+        model.showSpecialSymbols = true
+        model.showHexSwatch = false
+        #expect(settings.store.imageHeight == 100)
+        #expect(settings.store.showSpecialSymbols)
+        #expect(!settings.store.showHexSwatch)
+        model.imageHeight = 8
+        #expect(model.imageHeight == 16)
+        #expect(AppearanceSettingsModel.imageHeightRange == 16 ... 200)
+    }
+
     /// F-46, F-47: "Show menu bar icon" (on by default) and "Menu bar icon" (the
     /// clipAny glyph by default) write the settings the status item follows; each
     /// style has a title and a template glyph.

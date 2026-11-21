@@ -46,9 +46,20 @@ public enum PopupLayout {
         chromeHeight(showHeader: showHeader, showSearchField: showSearchField, showFooter: showFooter) + CGFloat(rows) * rowHeight
     }
 
-    /// The row height for an image row: the thumbnail plus padding, never below a text row.
+    /// The space above and below a thumbnail inside its row.
+    public static let thumbnailVerticalPadding: CGFloat = 2
+
+    /// An image row is "Image height" points tall, never below a text row (F-51 AC1:
+    /// with 40, image rows are at most 40 pt).
     public static func imageRowHeight(imageHeight: Int) -> CGFloat {
-        max(rowHeight, CGFloat(imageHeight) + 6)
+        max(rowHeight, CGFloat(max(imageHeight, 1)))
+    }
+
+    /// The tallest thumbnail an image row shows: the setting, less the padding
+    /// where the row is no taller than the setting.
+    public static func thumbnailMaxHeight(imageHeight: Int) -> CGFloat {
+        let height = CGFloat(max(imageHeight, 1))
+        return max(1, min(height, imageRowHeight(imageHeight: imageHeight) - 2 * thumbnailVerticalPadding))
     }
 }
 

@@ -553,6 +553,18 @@
         }
       }
     },
+    "Colour %@" : {
+      "comment" : "VoiceOver: a colour swatch in a row. The argument is a HEX code like #FF8800 (F-06).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colour %@"
+          }
+        }
+      }
+    },
     "Colour shows matches on a yellow background." : {
       "comment" : "Settings: explanation under Highlight matches (F-16 AC2).",
       "extractionState" : "manual",
@@ -1053,6 +1065,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Image"
+          }
+        }
+      }
+    },
+    "Image height: %lld pt" : {
+      "comment" : "Settings: the tallest image row in the popup. The argument is a number of points, 16 to 200 (F-51).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image height: %lld pt"
           }
         }
       }
@@ -2257,6 +2281,18 @@
         }
       }
     },
+    "Show HEX colour swatch" : {
+      "comment" : "Settings toggle: a row whose text is a colour code like #FF8800 shows that colour (F-06).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show HEX colour swatch"
+          }
+        }
+      }
+    },
     "Show app icons" : {
       "comment" : "Settings toggle: each row shows the icon of the app it was copied from (F-32).",
       "extractionState" : "manual",
@@ -2301,6 +2337,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show search field"
+          }
+        }
+      }
+    },
+    "Show special symbols" : {
+      "comment" : "Settings toggle: rows show tabs, line breaks and leading or trailing spaces as symbols (F-52).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show special symbols"
           }
         }
       }
