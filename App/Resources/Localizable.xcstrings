@@ -1309,6 +1309,30 @@
         }
       }
     },
+    "Maximum visible rows: %lld" : {
+      "comment" : "Settings: the popup is this many rows tall. The argument is a number, 3 to 100 (F-50).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maximum visible rows: %lld"
+          }
+        }
+      }
+    },
+    "Maximum visible rows: unlimited" : {
+      "comment" : "Settings: the popup shows as many rows as fit its size (F-50).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maximum visible rows: unlimited"
+          }
+        }
+      }
+    },
     "Menu bar" : {
       "comment" : "Settings › Appearance section title: the menu bar icon (F-46, F-47).",
       "extractionState" : "manual",
@@ -2589,6 +2613,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unknown"
+          }
+        }
+      }
+    },
+    "Unlimited uses the size you resize the popup to. Long items show one line; the preview shows all of it." : {
+      "comment" : "Settings: explanation under Maximum visible rows (F-49, F-50).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlimited uses the size you resize the popup to. Long items show one line; the preview shows all of it."
           }
         }
       }

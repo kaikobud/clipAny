@@ -25,9 +25,12 @@ public struct RowModel: Sendable, Equatable, Identifiable {
         summary.id
     }
 
-    /// The custom title if set (F-29), else the captured one.
+    /// The custom title if set (F-29), else the captured one; its first line only
+    /// (F-50 AC2: a row is one line; the captured title is already its first line).
     public var title: String {
-        summary.displayTitle
+        let title = summary.displayTitle
+        guard let newline = title.firstIndex(where: \.isNewline) else { return title }
+        return String(title[..<newline])
     }
 
     public var isPinned: Bool {

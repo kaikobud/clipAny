@@ -63,4 +63,48 @@ final class PopupUITests: XCTestCase {
         XCTAssertTrue(harness.searchField.waitForExistence(timeout: UITestApp.appearanceTimeout), "the request did not open the popup")
         XCTAssertTrue(harness.waitForRowCount(1))
     }
+
+    /// F-50 AC3: with "Maximum visible rows" = 5 and 20 items, exactly 5 rows are
+    /// visible when the popup opens; pressing ↓ moves past them and the list scrolls
+    /// so the selection stays visible (item 8 after seven presses).
+    @MainActor
+    func testDownKeyScrollsToKeepSelectionVisible() {
+        let token = UUID().uuidString.prefix(6)
+        let items = (1 ... 20).map { "row \($0) \(token)" }
+        let harness = UITestApp(seed: items, extraArguments: ["-maxVisibleRows", "<integer>5</integer>"])
+        harness.launch()
+        defer { harness.tearDown() }
+
+        XCTAssertTrue(harness.searchField.waitForExistence(timeout: UITestApp.appearanceTimeout), "the popup's search field did not appear")
+        XCTAssertTrue(harness.row(containing: items[0]).waitForExistence(timeout: UITestApp.appearanceTimeout), "the first row is listed")
+        let list = harness.app.descendants(matching: .any)["historyList"]
+        XCTAssertTrue(list.waitForExistence(timeout: UITestApp.appearanceTimeout), "the list is shown")
+        XCTAssertEqual(Self.visibleTitles(harness, in: list, among: items), Array(items.prefix(5)), "exactly rows 1–5 are visible")
+
+        for _ in 0 ..< 7 {
+            harness.typeKey(.downArrow, modifierFlags: [])
+        }
+
+        let eighth = harness.row(containing: items[7])
+        XCTAssertTrue(eighth.waitForExistence(timeout: 5), "row 8 exists")
+        XCTAssertTrue(eighth.isSelected, "↓ seven times selects item 8")
+        let shown = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in Self.visibleTitles(harness, in: list, among: items).contains(items[7]) },
+            object: nil
+        )
+        XCTAssertEqual(XCTWaiter().wait(for: [shown], timeout: 5), .completed, "the list scrolled to keep item 8 visible")
+        let visible = Self.visibleTitles(harness, in: list, among: items)
+        XCTAssertEqual(visible.count, 5, "still five rows visible: \(visible)")
+        XCTAssertFalse(visible.contains(items[0]), "item 1 scrolled out")
+    }
+
+    /// The seeded items whose rows lie entirely inside the list's frame.
+    @MainActor
+    private static func visibleTitles(_ harness: UITestApp, in list: XCUIElement, among items: [String]) -> [String] {
+        let bounds = list.frame.insetBy(dx: 0, dy: -1)
+        return items.filter { item in
+            let row = harness.row(containing: item)
+            return row.exists && !row.frame.isEmpty && bounds.contains(row.frame)
+        }
+    }
 }

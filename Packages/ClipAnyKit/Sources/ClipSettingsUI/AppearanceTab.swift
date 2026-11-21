@@ -106,6 +106,17 @@ struct AppearanceTab: View {
                     isOn: $model.showAppIcons
                 )
                 .accessibilityIdentifier("showAppIconsToggle")
+                Stepper(value: $model.maxVisibleRows, in: AppearanceSettingsModel.maxVisibleRowsRange) {
+                    Text(model.maxVisibleRowsTitle)
+                }
+                .accessibilityIdentifier("maxVisibleRowsStepper")
+                Text(String(
+                    localized: "Unlimited uses the size you resize the popup to. Long items show one line; the preview shows all of it.",
+                    comment: "Settings: explanation under Maximum visible rows (F-49, F-50)."
+                ))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             }
             Section(String(
                 localized: "Preview",

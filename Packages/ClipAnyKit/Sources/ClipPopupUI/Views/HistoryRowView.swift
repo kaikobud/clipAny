@@ -5,6 +5,10 @@ import SwiftUI
 /// One history row (F-04 AC1, F-20 AC4, F-26 AC1). Semantic system colours only, so it
 /// works in light and dark mode and with Increase Contrast (NFR-14).
 struct HistoryRowView: View {
+    /// F-50 AC1: a row's title is one line, cut at the popup's width with "…" at the end.
+    static let titleLineLimit = 1
+    static let titleTruncation: Text.TruncationMode = .tail
+
     let row: RowModel
     let isSelected: Bool
     let imageHeight: Int
@@ -65,8 +69,8 @@ struct HistoryRowView: View {
                 .padding(.vertical, 3)
         } else {
             title
-                .lineLimit(1)
-                .truncationMode(.tail)
+                .lineLimit(Self.titleLineLimit)
+                .truncationMode(Self.titleTruncation)
         }
     }
 

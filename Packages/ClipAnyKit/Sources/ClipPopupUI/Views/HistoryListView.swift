@@ -38,7 +38,7 @@ struct HistoryListView: View {
                     }
                 }
                 .padding(.horizontal, 6)
-                .padding(.vertical, 4)
+                .padding(.vertical, PopupLayout.listVerticalPadding)
             }
             .onChange(of: viewModel.selection) { _, selection in
                 if let selection {

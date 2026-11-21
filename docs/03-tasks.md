@@ -1273,7 +1273,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `RecentCopyTitle` (pure): only text and rich text contribute their sanitised title (never the custom title); the shown text is trimmed and cut to the configured length (characters, i.e. grapheme clusters) plus "…". `StatusItemController.setRecentCopy(_:)` keeps the full text and renders it per "Show recent copy in menu bar" and its length (5–60, default 20), re-rendering at once when either changes; the icon stays (`imageLeading`, variable length; icon only = square length). `CaptureCoordinator` sets it on `.recorded`, `.merged` and `.touched` from that item's summary, and clears it when the shown item is forgotten, evicted, deleted or cleared; `.skipped` and `.tooLarge` leave it unchanged (concealed and transient copies are never recorded, NFR-11). Nothing is shown at launch until the next pasteboard change (the newest history item may not be what is on the pasteboard). The title is never logged. Settings › Appearance › Menu bar gains the toggle and an "Up to N characters" stepper.
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-066 · Popup size, maximum visible rows and truncation
+### - [x] T-066 · Popup size, maximum visible rows and truncation
 - **Module:** PopupUI + Settings (UI) · **Covers:** F-49, F-50 · **Depends on:** T-038 · **Size:** M
 - **Files:** `Kit/S/ClipPopupUI/{PopupController,PopupSizing}.swift`, `Kit/S/ClipPopupUI/Views/HistoryRowView.swift`, `Kit/S/ClipSettingsUI/AppearanceTab.swift`, `Kit/T/ClipPopupUITests/{PopupSizeTests,RowModelTests}.swift`, `Tests/ClipAnyUITests/PopupUITests.swift`
 - **Outline:**
@@ -1282,7 +1282,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - `maxVisibleRows` sets the height.
   - Rows use `.lineLimit(1)` with `.truncationMode(.tail)`, first line only.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `PopupSizeTests.testResizedFrameRestored` (F-49 AC1)
     - `PopupSizeTests.testMinimumHeightThreeRows` (F-49 AC2)
     - `RowModelTests.testLongLineTruncatesWithEllipsis` (F-50 AC1)
@@ -1290,7 +1290,9 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `PopupSizeTests.testMaxVisibleRowsFive` (F-50 AC3)
     - `PopupSizeTests.testMaxVisibleRowsZeroUsesSavedSize` (F-50 AC4)
     - `PopupUITests.testDownKeyScrollsToKeepSelectionVisible` (F-50 AC3)
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - Also: `PopupControllerTests.testResizeSavedAndMinimumEnforced` (the real panel: a live resize to 600 × 400 is saved when it ends and the popup reopens at that size, `minSize` is three rows, "Maximum visible rows" = 5 opens five rows tall at the saved width), `AppearanceSettingsModelTests.testMaxVisibleRowsStepsBetweenUnlimitedAndThree`; `SettingsUITests.testStorageIgnoreAndAdvancedTabsShowControls` checks the stepper.
+    - Saving at the end of a live resize, `minSize` and the N-row height already existed in `PopupController` (T-038); the rule is now the pure `PopupSizing` (`minimumSize`, `openingSize`: the saved size or 450 × 500 pt, never below three rows; N > 0 rows tall at the saved width; 0 = the saved size whatever the item count). `PopupLayout.chromeHeight` now counts the dividers and the list's padding too, so N rows fit exactly. `RowModel.title` is the first line of the (custom) title; the row view keeps `lineLimit(1)` with tail truncation (now named constants the tests check). The F-52 newline symbol in AC2 arrives with T-067. Settings › Appearance › List gains "Maximum visible rows" (unlimited, then 3–100; stepping down from 3 gives unlimited). The UI test sets the option through the argument domain (`-maxVisibleRows <integer>5</integer>`).
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-067 · Row rendering options: image height, special symbols, HEX swatch
 - **Module:** PopupUI + Settings (UI) · **Covers:** F-51, F-52, F-06 (AC1, AC2) · **Depends on:** T-038 · **Size:** M

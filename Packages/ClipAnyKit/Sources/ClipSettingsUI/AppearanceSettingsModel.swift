@@ -164,7 +164,38 @@ public final class AppearanceSettingsModel {
         return image
     }
 
-    // MARK: List rows (F-32)
+    // MARK: List rows (F-32, F-50)
+
+    /// "Maximum visible rows" (F-50): 0 = unlimited (the default, the saved popup
+    /// size applies), else 3…100. Stepping down from 3 gives 0; stepping up from 0
+    /// gives 3 (1 and 2 aren't allowed).
+    public var maxVisibleRows: Int {
+        get { settings.maxVisibleRows }
+        set {
+            let lowest = SettingsDefaults.maxVisibleRowsRange.lowerBound
+            if newValue > 0, newValue < lowest {
+                settings.maxVisibleRows = settings.maxVisibleRows == 0 ? lowest : 0
+            } else {
+                settings.maxVisibleRows = newValue
+            }
+        }
+    }
+
+    /// The stepper's range: 0 (unlimited) to 100.
+    public static let maxVisibleRowsRange = 0 ... SettingsDefaults.maxVisibleRowsRange.upperBound
+
+    /// The stepper's label.
+    public var maxVisibleRowsTitle: String {
+        maxVisibleRows == 0
+            ? String(
+                localized: "Maximum visible rows: unlimited",
+                comment: "Settings: the popup shows as many rows as fit its size (F-50)."
+            )
+            : String(
+                localized: "Maximum visible rows: \(maxVisibleRows)",
+                comment: "Settings: the popup is this many rows tall. The argument is a number, 3 to 100 (F-50)."
+            )
+    }
 
     /// "Show app icons": off by default (F-32 AC2).
     public var showAppIcons: Bool {

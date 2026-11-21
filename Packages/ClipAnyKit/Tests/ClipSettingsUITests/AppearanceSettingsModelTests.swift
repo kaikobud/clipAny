@@ -124,4 +124,23 @@ struct AppearanceSettingsModelTests {
         #expect(model.recentCopyLength == 5)
         #expect(AppearanceSettingsModel.recentCopyLengthRange == 5 ... 60)
     }
+
+    /// F-50: "Maximum visible rows" is unlimited (0) by default; the stepper goes
+    /// 0 → 3 → … → 100 and from 3 back to 0, never 1 or 2.
+    @Test func testMaxVisibleRowsStepsBetweenUnlimitedAndThree() {
+        let model = AppearanceSettingsModel(settings: settings.store)
+        #expect(model.maxVisibleRows == 0)
+        #expect(model.maxVisibleRowsTitle == "Maximum visible rows: unlimited")
+        model.maxVisibleRows = 1 // one step up from 0
+        #expect(model.maxVisibleRows == 3)
+        #expect(model.maxVisibleRowsTitle == "Maximum visible rows: 3")
+        model.maxVisibleRows = 4
+        #expect(settings.store.maxVisibleRows == 4)
+        model.maxVisibleRows = 3
+        model.maxVisibleRows = 2 // one step down from 3
+        #expect(model.maxVisibleRows == 0)
+        model.maxVisibleRows = 101
+        #expect(model.maxVisibleRows == 100)
+        #expect(AppearanceSettingsModel.maxVisibleRowsRange == 0 ... 100)
+    }
 }

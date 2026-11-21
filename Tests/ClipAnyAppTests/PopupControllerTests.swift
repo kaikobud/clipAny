@@ -33,4 +33,37 @@ struct PopupControllerTests {
         #expect(harness.popup.panel.frame.origin == moved)
         await harness.tearDown()
     }
+
+    /// F-49 with the real panel: a live resize to 600 × 400 is saved when it ends and
+    /// the popup reopens at that size; the panel can't be resized below three rows;
+    /// with "Maximum visible rows" = 5 it opens five rows tall at the saved width.
+    @Test func testResizeSavedAndMinimumEnforced() async {
+        let harness = EnvironmentHarness()
+        await harness.start()
+        await harness.copy("resize me")
+        let settings = harness.environment.settings
+        let panel = harness.popup.panel
+        await harness.openPopup()
+        let chrome = PopupSizing.Chrome(settings: settings)
+        #expect(panel.minSize == PopupSizing.minimumSize(chrome: chrome))
+        #expect(panel.frame.size == SettingsDefaults.popupSize)
+
+        var frame = panel.frame
+        frame.size = CGSize(width: 600, height: 400)
+        panel.setFrame(frame, display: false)
+        NotificationCenter.default.post(name: NSWindow.didEndLiveResizeNotification, object: panel)
+        #expect(settings.popupFrame?.size == CGSize(width: 600, height: 400))
+
+        harness.popup.close(reason: .escape)
+        await harness.openPopup()
+        #expect(panel.frame.size == CGSize(width: 600, height: 400))
+
+        harness.popup.close(reason: .escape)
+        settings.maxVisibleRows = 5
+        await harness.openPopup()
+        #expect(panel.frame.size == PopupSizing.openingSize(saved: CGSize(width: 600, height: 400), maxVisibleRows: 5, chrome: chrome))
+        #expect(panel.frame.height == PopupLayout.chromeHeight(showHeader: true, showSearchField: true, showFooter: true) + 5 * PopupLayout
+            .rowHeight)
+        await harness.tearDown()
+    }
 }

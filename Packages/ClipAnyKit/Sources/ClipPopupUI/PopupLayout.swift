@@ -7,6 +7,10 @@ public enum PopupLayout {
     public static let headerHeight: CGFloat = 30
     public static let searchFieldHeight: CGFloat = 38
     public static let footerHeight: CGFloat = 34
+    /// The list's padding above the first row and below the last.
+    public static let listVerticalPadding: CGFloat = 4
+    /// A divider line: below the search field, and above the footer when shown.
+    public static let dividerHeight: CGFloat = 1
     /// The default width of a popup the user never resized (F-49).
     public static let defaultWidth: CGFloat = 450
     public static let minimumWidth: CGFloat = 300
@@ -25,9 +29,11 @@ public enum PopupLayout {
         return entries
     }
 
-    /// Header, search field and footer together.
+    /// Everything but the rows: header, search field, the dividers, the list's
+    /// padding and the footer, so that N rows fit exactly (F-50 AC3).
     public static func chromeHeight(showHeader: Bool, showSearchField: Bool, showFooter: Bool) -> CGFloat {
-        (showHeader ? headerHeight : 0) + (showSearchField ? searchFieldHeight : 0) + (showFooter ? footerHeight : 0)
+        (showHeader ? headerHeight : 0) + (showSearchField ? searchFieldHeight : 0) + dividerHeight
+            + 2 * listVerticalPadding + (showFooter ? footerHeight + dividerHeight : 0)
     }
 
     /// The smallest popup height: room for three rows (F-49 AC2).

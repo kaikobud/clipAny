@@ -1,7 +1,9 @@
+import AppKit
 import ClipSettings
 import ClipShared
 import CoreGraphics
 import Foundation
+import SwiftUI
 import Testing
 @testable import ClipPopupUI
 
@@ -16,10 +18,13 @@ struct RowModelTests {
         pinOrder: Int? = nil,
         thumbnail: Data? = nil,
         pixelSize: PixelSize? = nil,
-        source: AppIdentity? = nil
+        source: AppIdentity? = nil,
+        title: String? = nil,
+        customTitle: String? = nil
     ) -> ClipSummary {
         ClipSummary(
-            id: ItemID(id), kind: kind, title: "item \(id)", isPinned: pinOrder != nil, pinKey: pinKey, pinOrder: pinOrder,
+            id: ItemID(id), kind: kind, title: title ?? "item \(id)", customTitle: customTitle, isPinned: pinOrder != nil, pinKey: pinKey,
+            pinOrder: pinOrder,
             firstCopiedAt: date, lastCopiedAt: date, source: source, thumbnailPNG: thumbnail, pixelSize: pixelSize, byteSize: 10
         )
     }
@@ -103,5 +108,48 @@ struct RowModelTests {
         #expect(!SettingsDefaults.showAppIcons, "off by default")
         #expect(rows.map { $0.appIconBundleID(showAppIcons: SettingsDefaults.showAppIcons) } == [nil, nil, nil])
         #expect(rows.map { $0.appIconBundleID(showAppIcons: true) } == ["com.apple.Safari", nil, nil])
+    }
+
+    /// The row view hosted at `width`, laid out; its fitting height.
+    @MainActor
+    private static func renderedHeight(_ row: RowModel, width: CGFloat) -> CGFloat {
+        let view = NSHostingView(rootView: HistoryRowView(
+            row: row, isSelected: false, imageHeight: 40, highlightStyle: .bold, thumbnail: nil
+        ).frame(width: width))
+        view.layoutSubtreeIfNeeded()
+        return view.fittingSize.height
+    }
+
+    /// F-50 AC1: a 300-character single-line item in a 450 pt popup shows one line,
+    /// cut at the end with "…": the row keeps the whole title (the preview shows all
+    /// of it), and the view limits it to one line with tail truncation, so it stays
+    /// one row tall although the text is far wider than the row.
+    @MainActor
+    @Test func testLongLineTruncatesWithEllipsis() throws {
+        let long = String(String(repeating: "Lorem ipsum dolor sit amet ", count: 12).prefix(300))
+        #expect(long.count == 300)
+        let summary = Self.summary(1, title: TitleSanitizer.title(from: long))
+        let row = try #require(RowModel.rows(from: [summary], hits: nil, placement: .top).first)
+        #expect(row.title == long)
+        #expect(HistoryRowView.titleLineLimit == 1)
+        #expect(HistoryRowView.titleTruncation == .tail)
+        let textWidth = (long as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: NSFont.systemFontSize)]).width
+        #expect(textWidth > 450 * 3, "far wider than the row: it must be cut")
+        #expect(Self.renderedHeight(row, width: 450) == PopupLayout.rowHeight, "one line")
+    }
+
+    /// F-50 AC2: a multi-line item's row shows only its first line (the newline
+    /// symbol of F-52 arrives with T-067), also for a custom title with a line break.
+    @MainActor
+    @Test func testMultilineShowsFirstLineOnly() {
+        let captured = TitleSanitizer.title(from: "first line\nsecond line\nthird line")
+        #expect(captured == "first line")
+        let rows = RowModel.rows(
+            from: [Self.summary(1, title: captured), Self.summary(2, title: "x", customTitle: "Home\naddress")],
+            hits: nil,
+            placement: .top
+        )
+        #expect(rows.map(\.title) == ["first line", "Home"])
+        #expect(Self.renderedHeight(rows[0], width: 450) == PopupLayout.rowHeight)
     }
 }

@@ -145,7 +145,7 @@ public final class PopupController {
         tracker.recordFrontmost()
         let frame = PopupPlacement.frame(position: position(for: source), size: popupSize(), context: placementContext(for: source))
         viewModel.willOpen()
-        panel.minSize = NSSize(width: PopupLayout.minimumWidth, height: minimumHeight)
+        panel.minSize = PopupSizing.minimumSize(chrome: PopupSizing.Chrome(settings: settings))
         panel.setFrame(frame, display: true)
         panel.orderFrontRegardless()
         panel.makeKey()
@@ -206,27 +206,14 @@ public final class PopupController {
 
     /// The saved size (F-49), or N rows tall with "Maximum visible rows" (F-50 AC3).
     func popupSize() -> CGSize {
-        let saved = settings.popupFrame?.size ?? SettingsDefaults.popupSize
-        guard settings.maxVisibleRows > 0 else {
-            return CGSize(width: saved.width, height: max(saved.height, minimumHeight))
-        }
-        let height = PopupLayout.height(
-            forVisibleRows: settings.maxVisibleRows,
-            showHeader: settings.showHeader,
-            showSearchField: settings.searchFieldVisibility == .always,
-            showFooter: settings.showFooter
-        )
-        return CGSize(width: saved.width, height: height)
-    }
-
-    private var minimumHeight: CGFloat {
-        PopupLayout.minimumHeight(
-            showHeader: settings.showHeader,
-            showSearchField: settings.searchFieldVisibility == .always,
-            showFooter: settings.showFooter
+        PopupSizing.openingSize(
+            saved: settings.popupFrame?.size,
+            maxVisibleRows: settings.maxVisibleRows,
+            chrome: PopupSizing.Chrome(settings: settings)
         )
     }
 
+    /// F-49 AC1: the size the user resized the popup to is the size it opens at.
     private func panelDidEndResize() {
         settings.popupFrame = panel.frame
         if preview.isShown {
