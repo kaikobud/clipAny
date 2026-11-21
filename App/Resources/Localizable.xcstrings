@@ -2257,6 +2257,18 @@
         }
       }
     },
+    "Show recent copy in menu bar" : {
+      "comment" : "Settings toggle: the current clipboard text is shown next to the menu bar icon (F-48).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show recent copy in menu bar"
+          }
+        }
+      }
+    },
     "Show search field" : {
       "comment" : "Settings: when the popup shows its search field (F-17).",
       "extractionState" : "manual",
@@ -2577,6 +2589,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unknown"
+          }
+        }
+      }
+    },
+    "Up to %lld characters" : {
+      "comment" : "Settings: how much of the recent copy the menu bar shows. The argument is a number (F-48).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up to %lld characters"
           }
         }
       }

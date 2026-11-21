@@ -13,6 +13,8 @@ import os
 ///   `SettingsStore.paused`, so the Advanced tab's toggle dims it too.
 /// - "Show menu bar icon" hides and shows the item (F-46); the global hotkey is
 ///   separate and keeps working. "Menu bar icon" swaps the glyph at once (F-47).
+/// - With "Show recent copy in menu bar" on, the current copy's text follows the
+///   icon, cut to the configured length plus "…" (F-48).
 @MainActor
 public final class StatusItemController: NSObject {
     /// Accessibility identifiers (UI tests).
@@ -29,6 +31,8 @@ public final class StatusItemController: NSObject {
     public private(set) var statusItem: NSStatusItem?
     /// The glyph shown now (F-47).
     public private(set) var shownIconStyle: MenuBarIconStyle?
+    /// The current copy's full text, as last set (F-48); shown per the settings.
+    private var recentCopy: String?
 
     private let settings: SettingsStore
     private weak var actions: (any StatusItemActions)?
@@ -47,6 +51,7 @@ public final class StatusItemController: NSObject {
         observePaused()
         observeVisibility()
         observeIconStyle()
+        observeRecentCopySettings()
     }
 
     /// Whether the item is in the menu bar (F-46).
@@ -68,6 +73,20 @@ public final class StatusItemController: NSObject {
         guard let statusItem, statusItem.isVisible, let button = statusItem.button, let window = button.window else { return nil }
         let frame = window.convertToScreen(button.convert(button.bounds, to: nil))
         return frame.isEmpty ? nil : frame
+    }
+
+    /// F-48: the text of the copy now on the pasteboard (`nil`: none, or not text).
+    /// Shown cut to `recentCopyLength` characters plus "…" while "Show recent copy
+    /// in menu bar" is on.
+    public func setRecentCopy(_ text: String?) {
+        recentCopy = text
+        applyRecentCopy()
+    }
+
+    /// The text shown next to the icon; `nil` when only the icon shows.
+    public var shownRecentCopy: String? {
+        guard let title = statusItem?.button?.title, !title.isEmpty else { return nil }
+        return title
     }
 
     /// Dims the icon while recording is paused (F-41 AC1).
@@ -230,6 +249,25 @@ public final class StatusItemController: NSObject {
         guard let button = statusItem?.button, shownIconStyle != style else { return }
         button.image = style.templateImage(accessibilityDescription: productName)
         shownIconStyle = style
+    }
+
+    /// The option or the length changed: the title follows at once.
+    private func observeRecentCopySettings() {
+        withObservationTracking {
+            _ = settings.showRecentCopy
+            _ = settings.recentCopyLength
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.observeRecentCopySettings() }
+        }
+        applyRecentCopy()
+    }
+
+    private func applyRecentCopy() {
+        guard let statusItem, let button = statusItem.button else { return }
+        let title = RecentCopyTitle.display(recentCopy, enabled: settings.showRecentCopy, length: settings.recentCopyLength)
+        button.title = title ?? ""
+        button.imagePosition = title == nil ? .imageOnly : .imageLeading
+        statusItem.length = title == nil ? NSStatusItem.squareLength : NSStatusItem.variableLength
     }
 
     private static let pausedDescription = String(

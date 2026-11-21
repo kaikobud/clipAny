@@ -186,4 +186,44 @@ struct CaptureCoordinatorTests {
         await cleared.tearDown()
         await harness.tearDown()
     }
+
+    /// F-48 through the composed app: with the option on the menu bar shows the
+    /// current copy (AC1: 20 characters plus "…") and follows every pasteboard change
+    /// that is recorded, merged or touched. A concealed copy is skipped and never
+    /// shown (the title stays as it was); an image shows the icon alone; deleting the
+    /// shown item removes its text.
+    @Test func testRecentCopyFollowsPasteboardNeverPrivateCopies() async throws {
+        let harness = EnvironmentHarness(recognizer: SpyRecognizer())
+        await harness.start()
+        harness.environment.settings.showRecentCopy = true
+        let status = try #require(harness.environment.statusItem)
+
+        await harness.copy("Lorem ipsum dolor sit amet, consectetur")
+        await harness.waitUntil { status.shownRecentCopy != nil }
+        #expect(status.shownRecentCopy == "Lorem ipsum dolor si…")
+
+        let handled = harness.environment.capture.handledEventCount
+        _ = harness.pasteboard.copyText("hunter2-secret", extraTypes: ["org.nspasteboard.ConcealedType"])
+        await harness.poll()
+        await harness.waitUntil { harness.environment.capture.handledEventCount > handled }
+        #expect(harness.environment.capture.handledEventCount > handled, "the private copy was seen and skipped")
+        #expect(status.shownRecentCopy == "Lorem ipsum dolor si…", "a skipped private copy doesn't update the title")
+        #expect(status.statusItem?.button?.title.contains("hunter2") == false)
+
+        await harness.copy("second copy")
+        await harness.waitUntil { status.shownRecentCopy == "second copy" }
+        #expect(status.shownRecentCopy == "second copy")
+        _ = try await harness.copyImage(Self.blankPNG(width: 40, height: 20))
+        await harness.waitUntil { status.shownRecentCopy == nil }
+        #expect(status.shownRecentCopy == nil, "an image shows no text")
+
+        await harness.copy("second copy")
+        await harness.waitUntil { status.shownRecentCopy == "second copy" }
+        #expect(status.shownRecentCopy == "second copy", "a merged re-copy shows again")
+        let id = try #require(harness.environment.viewModel.rows.first { $0.title == "second copy" }?.id)
+        try await harness.environment.history.delete([id])
+        await harness.waitUntil { status.shownRecentCopy == nil }
+        #expect(status.shownRecentCopy == nil, "a deleted item's text goes away")
+        await harness.tearDown()
+    }
 }

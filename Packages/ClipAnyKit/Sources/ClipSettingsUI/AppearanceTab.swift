@@ -73,6 +73,22 @@ struct AppearanceTab: View {
                     }
                 }
                 .accessibilityIdentifier("menuBarIconStylePicker")
+                Toggle(
+                    String(
+                        localized: "Show recent copy in menu bar",
+                        comment: "Settings toggle: the current clipboard text is shown next to the menu bar icon (F-48)."
+                    ),
+                    isOn: $model.showRecentCopy
+                )
+                .accessibilityIdentifier("showRecentCopyToggle")
+                Stepper(value: $model.recentCopyLength, in: AppearanceSettingsModel.recentCopyLengthRange) {
+                    Text(String(
+                        localized: "Up to \(model.recentCopyLength) characters",
+                        comment: "Settings: how much of the recent copy the menu bar shows. The argument is a number (F-48)."
+                    ))
+                }
+                .disabled(!model.showRecentCopy)
+                .accessibilityIdentifier("recentCopyLengthStepper")
                 Text(String(
                     localized: "With the icon hidden, the popup shortcut still works. Open the app again from Finder to show Settings.",
                     comment: "Settings: note under Show menu bar icon (F-46)."

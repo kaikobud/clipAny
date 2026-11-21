@@ -109,4 +109,19 @@ struct AppearanceSettingsModelTests {
             #expect(AppearanceSettingsModel.image(of: style)?.isTemplate == true)
         }
     }
+
+    /// F-48: "Show recent copy in menu bar" is off by default; its length is 20,
+    /// clamped to 5…60.
+    @Test func testRecentCopySettings() {
+        let model = AppearanceSettingsModel(settings: settings.store)
+        #expect(!model.showRecentCopy)
+        #expect(model.recentCopyLength == 20)
+        model.showRecentCopy = true
+        model.recentCopyLength = 30
+        #expect(settings.store.showRecentCopy)
+        #expect(settings.store.recentCopyLength == 30)
+        model.recentCopyLength = 2
+        #expect(model.recentCopyLength == 5)
+        #expect(AppearanceSettingsModel.recentCopyLengthRange == 5 ... 60)
+    }
 }

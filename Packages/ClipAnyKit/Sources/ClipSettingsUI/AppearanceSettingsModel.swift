@@ -131,6 +131,20 @@ public final class AppearanceSettingsModel {
         set { settings.menuBarIconStyle = newValue }
     }
 
+    /// "Show recent copy in menu bar": off by default (F-48).
+    public var showRecentCopy: Bool {
+        get { settings.showRecentCopy }
+        set { settings.showRecentCopy = newValue }
+    }
+
+    /// Its length in characters (default 20), clamped to 5…60.
+    public var recentCopyLength: Int {
+        get { settings.recentCopyLength }
+        set { settings.recentCopyLength = newValue }
+    }
+
+    public static let recentCopyLengthRange = SettingsDefaults.recentCopyLengthRange
+
     /// The "Menu bar icon" menu's title for each style.
     public static func title(of style: MenuBarIconStyle) -> String {
         switch style {

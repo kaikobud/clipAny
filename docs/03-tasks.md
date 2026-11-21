@@ -1256,7 +1256,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - The four glyphs are clipAny's own SVGs from T-034 (template rendering intent); `assetName` and `fallbackSymbolName` moved from `ClipMenuBar` into `ClipSettings`' `MenuBarIconStyle` (pure strings) so the Settings picker can show each glyph without depending on `ClipMenuBar`; `templateImage` stays in `ClipMenuBar`. `StatusItemController` observes "Show menu bar icon" (`statusItem.isVisible`; hidden, `anchorFrame` is `nil`) and "Menu bar icon" (`button.image` swapped on the next main-actor turn, `shownIconStyle`). `applicationShouldHandleReopen` already showed Settings (T-035); `AppDelegate.environment` is now settable so the test drives a delegate over the test environment, not the host app's windows. Settings › Appearance gains a "Menu bar" section: "Show menu bar icon", the "Menu bar icon" picker (glyph and name) and a note on how to get back to Settings. The "Menu bar icon" catalog comment now covers both its uses.
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-065 · Recent copy shown in the menu bar
+### - [x] T-065 · Recent copy shown in the menu bar
 - **Module:** MenuBar + App · **Covers:** F-48 · **Depends on:** T-064 · **Size:** S
 - **Files:** `Kit/S/ClipMenuBar/RecentCopyTitle.swift`, `App/Sources/CaptureCoordinator.swift`, `Kit/S/ClipSettingsUI/AppearanceTab.swift`, `Kit/T/ClipMenuBarTests/RecentCopyTitleTests.swift`
 - **Outline:**
@@ -1264,12 +1264,14 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - Images, files and colours show no text.
   - It updates on `.recorded`, `.merged` and `.touched`.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `RecentCopyTitleTests.testTruncatesTo20WithEllipsis` (F-48 AC1)
     - `RecentCopyTitleTests.testLengthSettingRespected`
     - `RecentCopyTitleTests.testOffShowsIconOnly`
     - `RecentCopyTitleTests.testNonTextItemShowsNoText`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - Also: `CaptureCoordinatorTests.testRecentCopyFollowsPasteboardNeverPrivateCopies` (the composed app: the title follows recorded, merged and touched copies; a concealed copy is skipped and never shown, the title stays as it was; an image shows the icon alone; deleting the shown item removes its text), `AppearanceSettingsModelTests.testRecentCopySettings`; `SettingsUITests.testStorageIgnoreAndAdvancedTabsShowControls` checks the toggle and the stepper.
+    - `RecentCopyTitle` (pure): only text and rich text contribute their sanitised title (never the custom title); the shown text is trimmed and cut to the configured length (characters, i.e. grapheme clusters) plus "…". `StatusItemController.setRecentCopy(_:)` keeps the full text and renders it per "Show recent copy in menu bar" and its length (5–60, default 20), re-rendering at once when either changes; the icon stays (`imageLeading`, variable length; icon only = square length). `CaptureCoordinator` sets it on `.recorded`, `.merged` and `.touched` from that item's summary, and clears it when the shown item is forgotten, evicted, deleted or cleared; `.skipped` and `.tooLarge` leave it unchanged (concealed and transient copies are never recorded, NFR-11). Nothing is shown at launch until the next pasteboard change (the newest history item may not be what is on the pasteboard). The title is never logged. Settings › Appearance › Menu bar gains the toggle and an "Up to N characters" stepper.
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-066 · Popup size, maximum visible rows and truncation
 - **Module:** PopupUI + Settings (UI) · **Covers:** F-49, F-50 · **Depends on:** T-038 · **Size:** M

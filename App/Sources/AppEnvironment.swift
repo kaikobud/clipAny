@@ -193,6 +193,9 @@ final class AppEnvironment {
             productName: productName
         )
         milestones.append(.statusItem)
+        // F-48: the menu bar shows the current copy's text.
+        let statusItem = statusItem
+        capture.recentCopyDidChange = { [weak statusItem] text in statusItem?.setRecentCopy(text) }
 
         if dependencies.startsHotkeys {
             hotkeys.start()

@@ -50,18 +50,22 @@ extension CaptureCoordinator {
         ocrTasks = [:]
     }
 
-    /// The UI deleted items or cleared the history: OCR of anything gone stops.
+    /// The UI deleted items or cleared the history: OCR of anything gone stops, and
+    /// the menu bar no longer shows a gone item's text (F-48).
     func historyDidRemove(_ removal: HistoryGateway.Removal) async {
         switch removal {
         case let .items(ids):
             cancelOCR(for: ids)
+            itemsRemoved(ids)
         case .cleared:
-            guard !ocrTasks.isEmpty else { return }
+            guard !ocrTasks.isEmpty || recentCopyID != nil else { return }
             do {
                 let remaining = try await Set(history.summaries(sort: .lastCopied).map(\.id))
-                cancelOCR(for: ocrTasks.keys.filter { !remaining.contains($0) })
+                let gone = (Array(ocrTasks.keys) + [recentCopyID].compactMap(\.self)).filter { !remaining.contains($0) }
+                cancelOCR(for: gone)
+                itemsRemoved(gone)
             } catch {
-                logger.error("checking OCR after a clear failed: \(String(describing: error), privacy: .public)")
+                logger.error("checking the history after a clear failed: \(String(describing: error), privacy: .public)")
                 cancelAllOCR()
             }
         }

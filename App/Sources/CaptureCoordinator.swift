@@ -1,3 +1,4 @@
+import ClipMenuBar
 import ClipMonitor
 import ClipSearch
 import ClipSettings
@@ -27,6 +28,10 @@ final class CaptureCoordinator {
     private var rulesTask: Task<Void, Never>?
     private var removalTask: Task<Void, Never>?
     let logger = Log.logger(.app)
+    /// F-48: receives the text of the copy now on the pasteboard (the status item).
+    var recentCopyDidChange: (@MainActor (String?) -> Void)?
+    /// The item whose text the menu bar shows (F-48).
+    private(set) var recentCopyID: ItemID?
     /// Events handled so far (tests wait on it).
     private(set) var handledEventCount = 0
 
@@ -86,21 +91,48 @@ final class CaptureCoordinator {
         switch event {
         case let .recorded(id, kind):
             await rebuildIndex()
+            await updateRecentCopy(id)
             if kind == .image {
                 scheduleOCR(for: id)
             }
-        case .merged:
+        case let .merged(id):
             await rebuildIndex()
+            await updateRecentCopy(id)
+        case let .touched(id):
+            await updateRecentCopy(id)
         case let .forgotten(id):
             cancelOCR(for: [id])
+            itemsRemoved([id])
             await index.remove([id])
         case let .evicted(ids):
             cancelOCR(for: ids)
+            itemsRemoved(ids)
             await index.remove(Set(ids))
-        case .touched, .skipped, .tooLarge:
+        case .skipped, .tooLarge:
+            // Nothing recorded (a private copy is never shown, NFR-11): the title stays.
             break
         }
         handledEventCount += 1
+    }
+
+    /// F-48: the menu bar shows item `id`'s text (none for images, files, colours).
+    private func updateRecentCopy(_ id: ItemID) async {
+        let summary: ClipSummary?
+        do {
+            summary = try await history.summaries(sort: .lastCopied).first { $0.id == id }
+        } catch {
+            logger.error("reading the recent copy failed: \(String(describing: error), privacy: .public)")
+            return
+        }
+        recentCopyID = id
+        recentCopyDidChange?(RecentCopyTitle.text(for: summary))
+    }
+
+    /// Items gone from the history: the menu bar stops showing a removed one's text.
+    func itemsRemoved(_ ids: [ItemID]) {
+        guard let current = recentCopyID, ids.contains(current) else { return }
+        recentCopyID = nil
+        recentCopyDidChange?(nil)
     }
 
     /// Rebuilds the search index from the store's search documents.
