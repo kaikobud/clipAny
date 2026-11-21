@@ -1,4 +1,5 @@
 import ClipShared
+import Foundation
 import os
 import UserNotifications
 
@@ -25,10 +26,31 @@ public protocol NotificationPermissionProviding: AnyObject {
     func requestAuthorization() async -> Bool
 }
 
-/// `UNUserNotificationCenter`-backed permission. The centre is created on first use,
-/// because `UNUserNotificationCenter.current()` requires an app bundle.
+/// One notification clipAny shows (F-59).
+public struct ClipNotification: Sendable, Equatable {
+    public let title: String
+    /// What the user copied or selected, shortened; never logged (architecture §6).
+    public let body: String
+
+    public init(title: String, body: String) {
+        self.title = title
+        self.body = body
+    }
+}
+
+/// Permission plus delivery (F-59). The app reaches the notification centre only
+/// through this protocol, so tests use a spy and never prompt or post for real.
 @MainActor
-public final class NotificationPermission: NotificationPermissionProviding {
+public protocol NotificationDelivering: NotificationPermissionProviding {
+    /// Shows `notification` now, with the system's default sound (whether it plays
+    /// follows System Settings › Notifications).
+    func deliver(_ notification: ClipNotification) async
+}
+
+/// `UNUserNotificationCenter`-backed permission and delivery. The centre is created
+/// on first use, because `UNUserNotificationCenter.current()` requires an app bundle.
+@MainActor
+public final class NotificationPermission: NotificationDelivering {
     private let logger = Log.logger(.permissions)
 
     public init() {}
@@ -44,11 +66,28 @@ public final class NotificationPermission: NotificationPermissionProviding {
     public func requestAuthorization() async -> Bool {
         let logger = logger
         return await withCheckedContinuation { continuation in
-            UNUserNotificationCenter.current().requestAuthorization(options: [.alert]) { granted, error in
+            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { granted, error in
                 if let error {
                     logger.error("notification authorization failed: \(error.localizedDescription, privacy: .public)")
                 }
                 continuation.resume(returning: granted)
+            }
+        }
+    }
+
+    public func deliver(_ notification: ClipNotification) async {
+        let content = UNMutableNotificationContent()
+        content.title = notification.title
+        content.body = notification.body
+        content.sound = .default
+        let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
+        let logger = logger
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            UNUserNotificationCenter.current().add(request) { error in
+                if let error {
+                    logger.error("posting a notification failed: \(error.localizedDescription, privacy: .public)")
+                }
+                continuation.resume()
             }
         }
     }

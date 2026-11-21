@@ -1,3 +1,4 @@
+import AppKit
 import ClipHotkeys
 import ClipSettings
 import ClipShared
@@ -23,8 +24,11 @@ public final class GeneralSettingsModel {
     @ObservationIgnored private let conflicts: any ShortcutConflictChecking
     @ObservationIgnored private let loginItem: any LoginItemControlling
     @ObservationIgnored private let currentShortcut: @MainActor (HotkeyName) -> KeyboardShortcuts.Shortcut?
+    @ObservationIgnored private let openNotificationSettingsAction: @MainActor () -> Void
 
-    /// - Parameter currentShortcut: the stored shortcut of a name (KeyboardShortcuts by default).
+    /// - Parameters:
+    ///   - currentShortcut: the stored shortcut of a name (KeyboardShortcuts by default).
+    ///   - openNotificationSettings: opens System Settings › Notifications (F-59).
     public init(
         settings: SettingsStore,
         accessibility: any AccessibilityPermissionProviding,
@@ -32,13 +36,15 @@ public final class GeneralSettingsModel {
         loginItem: any LoginItemControlling,
         currentShortcut: @escaping @MainActor (HotkeyName) -> KeyboardShortcuts.Shortcut? = { name in
             KeyboardShortcuts.getShortcut(for: name.keyboardShortcutsName)
-        }
+        },
+        openNotificationSettings: @escaping @MainActor () -> Void = GeneralSettingsModel.openSystemNotificationSettings
     ) {
         self.settings = settings
         self.accessibility = accessibility
         self.conflicts = conflicts
         self.loginItem = loginItem
         self.currentShortcut = currentShortcut
+        openNotificationSettingsAction = openNotificationSettings
         loginItemStatus = loginItem.status
     }
 
@@ -70,6 +76,26 @@ public final class GeneralSettingsModel {
 
     public func openLoginItems() {
         loginItem.openSystemSettings()
+    }
+
+    // MARK: Notifications (F-59)
+
+    /// "Notify on copy and select": off by default. Turning it on is the only time
+    /// the app asks for notification permission (the app's `NotificationService`
+    /// follows this setting).
+    public var notificationsEnabled: Bool {
+        get { settings.notificationsEnabled }
+        set { settings.notificationsEnabled = newValue }
+    }
+
+    public func openNotificationSettings() {
+        openNotificationSettingsAction()
+    }
+
+    /// System Settings › Notifications.
+    public static func openSystemNotificationSettings() {
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension") else { return }
+        NSWorkspace.shared.open(url)
     }
 
     // MARK: Paste

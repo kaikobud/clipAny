@@ -2,6 +2,7 @@ import AppKit
 import ClipHistory
 import ClipHotkeys
 import ClipMonitor
+import ClipPermissions
 import ClipPopupUI
 import ClipShared
 import Foundation
@@ -143,11 +144,13 @@ final class EnvironmentHarness {
     ///   - dataPaths: an on-disk history there (a temporary directory) instead of one
     ///     in memory.
     ///   - recognizer: OCR (F-18); the real on-device `OCRService` by default.
+    ///   - notifications: the notification centre (F-59); none by default, never the system's.
     init(
         trusted: Bool = false,
         openStore: (@Sendable () async throws -> HistoryStore)? = nil,
         dataPaths: AppPaths? = nil,
-        recognizer: (any TextRecognizing)? = nil
+        recognizer: (any TextRecognizing)? = nil,
+        notifications: (any NotificationDelivering)? = nil
     ) {
         accessibility = SpyAccessibilityPermission(trusted: trusted)
         let link = HarnessLink()
@@ -191,6 +194,9 @@ final class EnvironmentHarness {
         dependencies.cyclingClock = cyclingClock
         if let recognizer {
             dependencies.recognizer = recognizer
+        }
+        if let notifications {
+            dependencies.notifications = notifications
         }
         Self.recordErasesAndFailures(in: &dependencies, link: link, zeroFills: zeroFills)
         environment = AppEnvironment(productName: "clipAny", dependencies: dependencies)

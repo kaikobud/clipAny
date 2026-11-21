@@ -72,6 +72,9 @@ struct AppDependencies {
     /// Whether the popup closes when key focus moves to another app (ADR-0006).
     /// Only DEBUG UI-test mode turns it off.
     var closesPopupOnFocusLoss = true
+    /// Notifications on copy and select (F-59): none unless `production` sets the
+    /// system's, so tests and test modes never reach `UNUserNotificationCenter`.
+    var notifications: any NotificationDelivering = NoNotifications()
     /// DEBUG fake Accessibility: the spy's prompt count, shown to UI tests.
     var debugPromptCount: (@MainActor () -> Int)?
 
@@ -100,6 +103,7 @@ struct AppDependencies {
             terminate: { NSApp.terminate(nil) }
         )
         dependencies.relaunch = { await AppRelauncher.relaunch() }
+        dependencies.notifications = NotificationPermission()
         dependencies.pasteboardText = { NSPasteboard.general.string(forType: .string) }
         return dependencies
     }

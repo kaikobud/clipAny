@@ -20,6 +20,8 @@ final class PopupCoordinator: PopupActions, StatusItemActions {
     var onNeedsAccessibility: (() -> Void)?
     /// Runs after the history was cleared: resynchronises the search index (F-43).
     var onHistoryCleared: (@MainActor () async -> Void)?
+    /// An item was selected and copied or pasted (F-59 notifications).
+    var onItemSelected: (@MainActor (ItemID) -> Void)?
     /// The last paste result (diagnostics and tests).
     private(set) var lastOutcome: PasteOutcome?
 
@@ -96,6 +98,7 @@ final class PopupCoordinator: PopupActions, StatusItemActions {
         popup?.close(reason: .action)
         let outcome = await paster.perform(action, content: content)
         lastOutcome = outcome
+        onItemSelected?(id)
         if outcome == .copiedNeedsAccessibility {
             onNeedsAccessibility?()
         }

@@ -1339,7 +1339,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `HistoryEditing.insertManualText(_:at:policy:)` (new requirement; the two-argument form stays for seeding and tests) records the typed text through `HistoryStore.record(_:policy:)`: merged into an identical item (F-37), the history size limit applied in the same transaction sparing the new item (F-35), large text in a blob, search text capped and the colour code set (`HexColor.code(in:)`, now shared with `KindClassifier`). `PopupViewModel`: ↩ with no row waits for the pending search, then, if nothing matches and the query isn't blank, skips text over the maximum item size when oversized copies are skipped (F-66), inserts the item, indexes it (and drops evicted items from the index), and selects it with the same gesture, so the app copies or pastes it through the normal action. That write is clipAny's own (EC-25): the monitor only touches the item. `HistoryGateway` reports evicted items as removals. `PopupViewModelTests.testNoResultsState` (T-032) asserted that ↩ with no results selects nothing; F-58 changes that, so the test now asserts that ↩ selects no existing item and creates "zzz" instead (the other commands still do nothing).
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-070 · Notifications on copy and select
+### - [x] T-070 · Notifications on copy and select
 - **Module:** Permissions + App + Settings (UI) · **Covers:** F-59 · **Depends on:** T-038 · **Size:** S
 - **Files:** `Kit/S/ClipPermissions/NotificationPermission.swift`, `App/Sources/NotificationService.swift`, `Kit/S/ClipSettingsUI/GeneralTab.swift`, `Tests/ClipAnyAppTests/NotificationServiceTests.swift`
 - **Outline:**
@@ -1347,12 +1347,14 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - The body is the title truncated to 60 characters, or the kind name for images and files.
   - Sound follows the system default.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `NotificationServiceTests.testNotifiesOnCopyWhenEnabled` (F-59 AC1)
     - `NotificationServiceTests.testNoNotificationWhenOff` (F-59 AC1)
     - `NotificationServiceTests.testAuthorizationRequestedOnlyWhenEnabled`
     - `NotificationServiceTests.testNotifiesOnSelect`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - Also: `NotificationServiceTests.testSkippedConcealedCopyPostsNoNotification`, `GeneralSettingsModelTests.testNotificationsToggleWritesSetting`
+    - `ClipPermissions` gains `NotificationDelivering` (permission plus `deliver(_:)`) and `ClipNotification`; `NotificationPermission` implements it over `UNUserNotificationCenter` (created on first use; `.alert` and `.sound`, default sound). The app reaches the centre only through `AppDependencies.notifications`: `production` sets `NotificationPermission`, everything else (the default, the test host, UI-test mode, `EnvironmentHarness`) uses `NoNotifications`, so tests never prompt or post. `NotificationService` (app) asks for permission only when `notificationsEnabled` turns on (not at launch, not on a copy), and posts only for `CaptureCoordinator`'s `.recorded`/`.merged` items and `PopupCoordinator.perform` selections (↩, clicks, history cycling), with the setting on and permission `.authorized`. Skipped copies (privacy markers, ignored apps, paused) produce no such event. The body is never logged. Settings › General gains "Notify on copy and select" and a "Notification Settings…" button (System Settings › Notifications).
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-071 · Shortcuts.app actions (App Intents)
 - **Module:** App · **Covers:** F-60 · **Depends on:** T-038 · **Size:** M

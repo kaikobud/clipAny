@@ -625,6 +625,18 @@
         }
       }
     },
+    "Copied" : {
+      "comment" : "Notification title: a copy was added to the history (F-59).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied"
+          }
+        }
+      }
+    },
     "Copies" : {
       "comment" : "Preview metadata: how often the item was copied (F-31).",
       "extractionState" : "manual",
@@ -1609,6 +1621,42 @@
         }
       }
     },
+    "Notification Settings…" : {
+      "comment" : "Settings button: opens System Settings › Notifications (F-59).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notification Settings…"
+          }
+        }
+      }
+    },
+    "Notifications" : {
+      "comment" : "Settings › General section title (F-59).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications"
+          }
+        }
+      }
+    },
+    "Notify on copy and select" : {
+      "comment" : "Settings toggle: a notification when a copy is recorded or an item is selected (F-59).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notify on copy and select"
+          }
+        }
+      }
+    },
     "Number of copies" : {
       "comment" : "Settings › Storage: a sort order (F-36).",
       "extractionState" : "manual",
@@ -2281,6 +2329,18 @@
         }
       }
     },
+    "Selected from history" : {
+      "comment" : "Notification title: an item was copied from the popup (F-59).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selected from history"
+          }
+        }
+      }
+    },
     "Settings…" : {
       "comment" : "Popup footer button: opens Settings.",
       "extractionState" : "manual",
@@ -2661,6 +2721,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "To paste for you, the app sends ⌘V to the app you were using, which needs Accessibility access. Allow it in the dialog or in System Settings › Privacy & Security › Accessibility. Until then, items are copied and you press ⌘V yourself."
+          }
+        }
+      }
+    },
+    "Turning this on asks for permission. Sounds follow System Settings › Notifications." : {
+      "comment" : "Settings: explanation under Notify on copy and select (F-59).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turning this on asks for permission. Sounds follow System Settings › Notifications."
           }
         }
       }

@@ -30,6 +30,8 @@ final class CaptureCoordinator {
     let logger = Log.logger(.app)
     /// F-48: receives the text of the copy now on the pasteboard (the status item).
     var recentCopyDidChange: (@MainActor (String?) -> Void)?
+    /// F-59: an item was recorded or merged (never for a skipped copy).
+    var itemRecorded: (@MainActor (ClipSummary) -> Void)?
     /// The item whose text the menu bar shows (F-48).
     private(set) var recentCopyID: ItemID?
     /// Events handled so far (tests wait on it).
@@ -91,13 +93,17 @@ final class CaptureCoordinator {
         switch event {
         case let .recorded(id, kind):
             await rebuildIndex()
-            await updateRecentCopy(id)
+            if let summary = await updateRecentCopy(id) {
+                itemRecorded?(summary)
+            }
             if kind == .image {
                 scheduleOCR(for: id)
             }
         case let .merged(id):
             await rebuildIndex()
-            await updateRecentCopy(id)
+            if let summary = await updateRecentCopy(id) {
+                itemRecorded?(summary)
+            }
         case let .touched(id):
             await updateRecentCopy(id)
         case let .forgotten(id):
@@ -116,16 +122,19 @@ final class CaptureCoordinator {
     }
 
     /// F-48: the menu bar shows item `id`'s text (none for images, files, colours).
-    private func updateRecentCopy(_ id: ItemID) async {
+    /// Returns the item's summary, `nil` if it can't be read.
+    @discardableResult
+    private func updateRecentCopy(_ id: ItemID) async -> ClipSummary? {
         let summary: ClipSummary?
         do {
             summary = try await history.summaries(sort: .lastCopied).first { $0.id == id }
         } catch {
             logger.error("reading the recent copy failed: \(String(describing: error), privacy: .public)")
-            return
+            return nil
         }
         recentCopyID = id
         recentCopyDidChange?(RecentCopyTitle.text(for: summary))
+        return summary
     }
 
     /// Items gone from the history: the menu bar stops showing a removed one's text.

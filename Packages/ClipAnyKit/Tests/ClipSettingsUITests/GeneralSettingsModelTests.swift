@@ -19,6 +19,28 @@ struct GeneralSettingsModelTests {
         }
     }
 
+    /// F-59: "Notify on copy and select" (default off) writes the setting the app's
+    /// notification service follows, and the button opens System Settings ›
+    /// Notifications through the injected action (never for real in tests).
+    @Test func testNotificationsToggleWritesSetting() {
+        var opened = 0
+        let model = GeneralSettingsModel(
+            settings: settings.store,
+            accessibility: accessibility,
+            conflicts: conflicts,
+            loginItem: loginItem,
+            currentShortcut: { _ in nil },
+            openNotificationSettings: { opened += 1 }
+        )
+        #expect(!model.notificationsEnabled)
+        model.notificationsEnabled = true
+        #expect(settings.store.notificationsEnabled)
+        model.notificationsEnabled = false
+        #expect(!settings.store.notificationsEnabled)
+        model.openNotificationSettings()
+        #expect(opened == 1)
+    }
+
     /// F-15: the Search mode menu (default Exact) writes the setting.
     @Test func testSearchModeMenuWritesSetting() {
         let model = model()

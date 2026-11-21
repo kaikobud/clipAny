@@ -14,11 +14,13 @@
     ///
     /// - **UI tests** (`-ClipAnyUITestMode YES`): a wiped settings suite, the store in
     ///   `CLIPANY_DATA_DIR` (or a temporary directory), the named pasteboard from
-    ///   `CLIPANY_PASTEBOARD_NAME` (never the general one), no global hotkeys.
+    ///   `CLIPANY_PASTEBOARD_NAME` (never the general one), no global hotkeys, no
+    ///   notifications.
     /// - **Test host** (the app hosting `ClipAnyAppTests`): a wiped settings suite, an
-    ///   in-memory store, a private pasteboard, no global hotkeys and a never-trusted
-    ///   `SpyAccessibilityPermission`, so hosted tests never touch the user's history,
-    ///   preferences, clipboard or Accessibility (TCC) state.
+    ///   in-memory store, a private pasteboard, no global hotkeys, no notifications
+    ///   and a never-trusted `SpyAccessibilityPermission`, so hosted tests never touch
+    ///   the user's history, preferences, clipboard, notifications or Accessibility
+    ///   (TCC) state.
     /// - **Fake Accessibility** (`-ClipAnyFakeAccessibility untrusted|trusted`, alone or
     ///   with UI-test mode): `SpyAccessibilityPermission` with that trust instead of
     ///   AX, and a key poster that never posts, so neither a prompt nor a CGEvent can
@@ -93,6 +95,7 @@
             dependencies.pasteboard = { SystemPasteboard(NSPasteboard(name: NSPasteboard.Name(pasteboardName))) }
             dependencies.pasteboardText = { NSPasteboard(name: NSPasteboard.Name(pasteboardName)).string(forType: .string) }
             dependencies.startsHotkeys = false
+            dependencies.notifications = NoNotifications()
             dependencies.seed = options.seed
             dependencies.opensPopupWhenReady = options.opensPopup
             // A person using the Mac while UI tests run (a click or an app switch)
@@ -116,6 +119,7 @@
             dependencies.pasteboard = { SystemPasteboard(NSPasteboard(name: NSPasteboard.Name(pasteboardName))) }
             dependencies.pasteboardText = { NSPasteboard(name: NSPasteboard.Name(pasteboardName)).string(forType: .string) }
             dependencies.startsHotkeys = false
+            dependencies.notifications = NoNotifications()
             return dependencies
         }
     }

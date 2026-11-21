@@ -47,6 +47,8 @@ final class AppEnvironment {
     let viewModel: PopupViewModel
     let popup: PopupController
     let capture: CaptureCoordinator
+    /// Notifications on copy and select (F-59).
+    let notifications: NotificationService
     let lifecycle: LifecycleCoordinator
     let explainer: AccessibilityExplainerWindow
     /// Settings › Advanced › Erase all data (NFR-10).
@@ -97,6 +99,7 @@ final class AppEnvironment {
             clock: ContinuousClock()
         )
         capture = CaptureCoordinator(history: history, index: index, settings: settings, ocr: (dependencies.recognizer, history.removals))
+        notifications = NotificationService(settings: settings, center: dependencies.notifications, history: history)
         popup = PopupController(
             viewModel: viewModel,
             settings: settings,
@@ -127,6 +130,10 @@ final class AppEnvironment {
         #if DEBUG
             explainer.model.debugPromptCount = dependencies.debugPromptCount
         #endif
+        // F-59: only items really recorded or selected notify.
+        let notifications = notifications
+        capture.itemRecorded = { summary in notifications.itemRecorded(summary) }
+        popupCoordinator.onItemSelected = { id in notifications.itemSelected(id) }
         // After a clear, no cleared text may stay searchable (F-43).
         let capture = capture
         popupCoordinator.onHistoryCleared = { await capture.rebuildIndex() }
@@ -210,6 +217,7 @@ final class AppEnvironment {
 
         dependencies.frontmost.start()
         lifecycle.start()
+        notifications.start()
         viewModel.start()
         startupTask = Task { [weak self] in
             await self?.openHistory()
@@ -292,6 +300,7 @@ final class AppEnvironment {
         hotkeys.stop()
         hotkeyTask?.cancel()
         lifecycle.stop()
+        notifications.stop()
         dependencies.frontmost.stop()
         capture.stop()
         viewModel.stop()
@@ -355,6 +364,7 @@ extension AppEnvironment {
         hotkeyTask?.cancel()
         hotkeyTask = nil
         lifecycle.stop()
+        notifications.stop()
         dependencies.frontmost.stop()
         capture.stop()
         viewModel.stop()

@@ -85,6 +85,33 @@ struct GeneralTab: View {
                 )
                 .accessibilityIdentifier("alwaysPlainToggle")
             }
+            Section(String(localized: "Notifications", comment: "Settings › General section title (F-59).")) {
+                Toggle(
+                    String(
+                        localized: "Notify on copy and select",
+                        comment: "Settings toggle: a notification when a copy is recorded or an item is selected (F-59)."
+                    ),
+                    isOn: $model.notificationsEnabled
+                )
+                .accessibilityIdentifier("notificationsToggle")
+                HStack {
+                    Text(String(
+                        localized: "Turning this on asks for permission. Sounds follow System Settings › Notifications.",
+                        comment: "Settings: explanation under Notify on copy and select (F-59)."
+                    ))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    Spacer()
+                    Button(String(
+                        localized: "Notification Settings…",
+                        comment: "Settings button: opens System Settings › Notifications (F-59)."
+                    )) {
+                        model.openNotificationSettings()
+                    }
+                    .accessibilityIdentifier("openNotificationSettingsButton")
+                }
+            }
             Section(String(localized: "In the popup", comment: "Settings › General section title.")) {
                 recorder(String(localized: "Delete item", comment: "Settings: the in-popup delete shortcut."), .deleteItem)
                 recorder(String(localized: "Pin item", comment: "Settings: the in-popup pin shortcut."), .pinItem)
