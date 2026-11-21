@@ -84,7 +84,7 @@ final class SearchPerformanceTests: XCTestCase {
         defer { directory.remove() }
         let store = try await HistoryStore.openOnDisk(paths: directory.paths)
         let policy = RetentionPolicy(historyLimit: 1_000_000, sort: .lastCopied)
-        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let start = PerfFixtures.historyStart
         for spec in PerfFixtures.standard() {
             _ = try await store.record(spec.makeClip(capturedAt: start.addingTimeInterval(Double(spec.index))), policy: policy)
         }

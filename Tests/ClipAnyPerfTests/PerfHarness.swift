@@ -69,7 +69,7 @@ final class PerfHarness {
 
     /// Records `specs` into the store, oldest first, without eviction.
     func load(_ specs: [PerfFixtures.ItemSpec]) async throws {
-        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let start = PerfFixtures.historyStart
         let policy = RetentionPolicy(historyLimit: 1_000_000, sort: .lastCopied)
         for spec in specs {
             _ = try await store.record(spec.makeClip(capturedAt: start.addingTimeInterval(Double(spec.index))), policy: policy)
@@ -82,6 +82,17 @@ final class PerfHarness {
         environment.start()
         await environment.waitUntilReady()
         await waitUntil(timeout: 30) { self.environment.viewModel.rows.count == rows }
+    }
+
+    /// Another app copies `text` onto the private pasteboard. The write runs off the
+    /// main thread, so a hang test measures only clipAny's own main-thread work.
+    func copyOffMain(_ text: String) async {
+        let name = pasteboardName
+        await Task.detached {
+            let pasteboard = NSPasteboard(name: name)
+            pasteboard.clearContents()
+            pasteboard.setString(text, forType: .string)
+        }.value
     }
 
     var popup: PopupController {

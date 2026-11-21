@@ -1461,20 +1461,20 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `MemoryFootprintTests.testLargeImageFootprintReturnsAfterClose` (EC-02)
   - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-078 · Performance tests NFR-05 and NFR-06: no main-thread hangs, 10 MB copy
+### - [x] T-078 · Performance tests NFR-05 and NFR-06: no main-thread hangs, 10 MB copy
 - **Module:** ClipboardMonitor + App (perf) · **Covers:** NFR-05, NFR-06, EC-01 · **Depends on:** T-073 · **Size:** M
 - **Files:** `Tests/ClipAnyPerfTests/{MainThreadResponsivenessTests,LargeCopyTests}.swift`, `Kit/S/ClipTestSupport/MainThreadHeartbeat.swift`
 - **Outline:**
   - A main-actor heartbeat (a 10 ms `Task` loop) records the maximum gap while:
     - 100 rapid copies go to a private pasteboard through the monitor with a 100 ms interval;
     - a 10 MB text copy is recorded.
-  - Assert the maximum gap < 250 ms. The Main Thread Checker is enabled in the scheme.
+  - Assert the maximum gap < 250 ms. The Main Thread Checker is enabled in the scheme. (T-078: on in the Performance test plan, which the `clipAny-Perf` scheme runs; the fixture history is the standard 1,000 items.)
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `MainThreadResponsivenessTests.testHundredRapidCopiesNoHangOver250ms` (NFR-05)
     - `LargeCopyTests.test10MBTextRecordedWithoutHang` (NFR-06, EC-01)
     - `LargeCopyTests.testSearchIndexUsesFirst100kOf10MB` (NFR-06)
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-079 · Robustness test NFR-07: long fuzzy queries
 - **Module:** Search (perf) · **Covers:** NFR-07, EC-19 · **Depends on:** T-048, T-073 · **Size:** S

@@ -46,6 +46,9 @@ public struct SeededGenerator: RandomNumberGenerator, Sendable {
 /// all in memory. Content is synthetic: generated pseudo-words and drawn images.
 public enum PerfFixtures {
     public static let defaultSeed: UInt64 = 0xC11A_A5EE_D000_0001
+    /// When fixture item 0 was copied (item n one second later): November 2023, in
+    /// the past, so a copy made during a test is the newest item.
+    public static let historyStart = Date(timeIntervalSince1970: 1_700_000_000)
 
     /// The text size classes (architecture §10).
     public enum TextSize: Sendable, Equatable, CaseIterable {
