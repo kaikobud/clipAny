@@ -1476,7 +1476,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `LargeCopyTests.testSearchIndexUsesFirst100kOf10MB` (NFR-06)
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-079 · Robustness test NFR-07: long fuzzy queries
+### - [x] T-079 · Robustness test NFR-07: long fuzzy queries
 - **Module:** Search (perf) · **Covers:** NFR-07, EC-19 · **Depends on:** T-048, T-073 · **Size:** S
 - **Files:** `Kit/Tests/ClipPerfKitTests/FuzzyRobustnessTests.swift`
 - **Outline:**
@@ -1484,11 +1484,12 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - 10,000 seeded random queries (lengths 1–2,000, including astral-plane scalars).
   - Assert no crash, fallback to exact semantics, and each run under 50 ms × multiplier.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `FuzzyRobustnessTests.test1000CharQueryFuzzyNoCrash`
     - `FuzzyRobustnessTests.test1000CharQueryMixedNoCrash`
     - `FuzzyRobustnessTests.testRandomizedQueriesNeverCrash`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    (T-079: `make perf`, release, through a real `SearchIndex` over the standard fixture in an on-disk temp store, queries interleaved so none is narrowed. Every single search is asserted under 50 ms × multiplier, not a percentile. The first test runs three 1,000-scalar queries 20 times each: a fixture substring, a subsequence that is a substring of nothing, and seeded scalars from every plane. Fuzzy equals Exact's result for each. The subsequence's 64-scalar prefix matches fuzzily, but the full query does not. The random test uses 10,000 queries from the fixed seed `0x4E46_5230_3745_4319`, logged in the report and in every failure label. Lengths run 1–2,000 scalars, with 6,547 over 64 and 7,408 with astral-plane scalars. Each query runs in Fuzzy and Mixed. Long queries must equal `ExactSearchEngine`'s hits. **Product fix found by this task:** non-ASCII exact searches (and so every long non-ASCII fuzzy query) took 168 ms, and Mixed took 346 ms, in Foundation's per-scalar case folding. Exact, Fuzzy and Regex now skip documents that lack a case relative of a required non-ASCII scalar (`CaseRelations`, `ScalarAnchors`, `RegexLiterals`). Foundation and ICU still decide every remaining document, and agreement fuzz tests against Foundation and ICU guard this.)
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-080 · Performance test NFR-19: cold start with 9,999 items and 100 images
 - **Module:** App (perf) · **Covers:** NFR-19 · **Depends on:** T-073 · **Size:** M

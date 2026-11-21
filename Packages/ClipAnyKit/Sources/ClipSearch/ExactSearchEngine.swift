@@ -20,13 +20,13 @@ public struct ExactSearchEngine: SearchEngine {
         guard !query.isEmpty else {
             return documents.map { SearchHit(id: $0.id) }
         }
-        let ascii = ASCIIQuery(query)
+        let prepared = ExactQuery(query)
         var hits: [SearchHit] = []
         for (index, document) in documents.enumerated() {
             if index.isMultiple(of: SearchCancellation.stride) {
                 try Task.checkCancellation()
             }
-            if matches(query, ascii, document) {
+            if prepared.matches(document) {
                 hits.append(SearchHit(id: document.id, titleHighlights: HighlightRanges.exact(query, in: document.title)))
             }
         }
@@ -34,25 +34,50 @@ public struct ExactSearchEngine: SearchEngine {
     }
 
     static func matches(_ query: String, _ document: SearchDocument) -> Bool {
-        matches(query, ASCIIQuery(query), document)
+        ExactQuery(query).matches(document)
+    }
+}
+
+/// A query prepared for Foundation's case-insensitive literal search, with fast
+/// paths that decide most documents without it (NFR-02, NFR-07). Foundation stays
+/// the definition of a match (ADR-0005); a fast path only answers where its answer
+/// is certain:
+///
+/// - **ASCII query:** a byte scan decides every hit, and every miss in ASCII text.
+///   Only a miss in text with non-ASCII characters asks Foundation, whose case
+///   folding can match ASCII letters there ("ß" ~ "ss", "ﬁ" ~ "fi", Kelvin "K" ~ "k").
+/// - **Non-ASCII query:** a text that lacks every scalar case-related to one of the
+///   query's non-ASCII scalars can't match (`ScalarAnchors`); only the others ask
+///   Foundation. A query whose non-ASCII scalars are all related to ASCII letters
+///   (such as Kelvin "K", "ſ" or "ﬀ") always asks Foundation: its folding is not
+///   modelled here (Foundation finds "ﬀ" in "file").
+struct ExactQuery {
+    let query: String
+    private let ascii: ASCIIQuery?
+    private let anchors: ScalarAnchors?
+
+    init(_ query: String) {
+        self.query = query
+        ascii = ASCIIQuery(query)
+        anchors = ascii == nil ? ScalarAnchors(query) : nil
     }
 
-    private static func matches(_ query: String, _ ascii: ASCIIQuery?, _ document: SearchDocument) -> Bool {
-        contains(document.title, query, ascii)
-            || contains(document.text, query, ascii)
-            || document.ocrText.map { contains($0, query, ascii) } == true
+    func matches(_ document: SearchDocument) -> Bool {
+        contains(document.title) || contains(document.text) || document.ocrText.map(contains) == true
     }
 
-    /// Foundation's case-insensitive literal search, with an ASCII fast path (NFR-02):
-    /// for an ASCII query a byte scan decides every hit, and every miss in ASCII
-    /// text. Only a miss in text with non-ASCII characters asks Foundation, whose case
-    /// folding can match ASCII letters there ("ß" ~ "ss", "ﬁ" ~ "fi", Kelvin "K" ~ "k").
-    static func contains(_ text: String, _ query: String, _ ascii: ASCIIQuery?) -> Bool {
-        switch ascii?.find(in: text) ?? .undecided {
-        case .found: true
-        case .notFound: false
-        case .undecided: text.range(of: query, options: options) != nil
+    /// Whether `text` contains the query, case-insensitively.
+    func contains(_ text: String) -> Bool {
+        if let ascii {
+            switch ascii.find(in: text) {
+            case .found: return true
+            case .notFound: return false
+            case .undecided: break
+            }
+        } else if let anchors, !anchors.mayMatch(text) {
+            return false
         }
+        return text.range(of: query, options: ExactSearchEngine.options) != nil
     }
 }
 

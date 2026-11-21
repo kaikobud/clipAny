@@ -13,6 +13,10 @@ import os
 /// - One search may spend at most ``timeLimit`` matching. A pathological pattern is
 ///   stopped there (`BoundedRegex`), and the documents not yet searched are left out
 ///   (logged), so one keystroke can't hang the popup (NFR-02).
+/// - A document that lacks a literal scalar every match needs (up to case,
+///   ``RegexLiterals``, `ScalarAnchors`) is skipped without running ICU on it. A
+///   pattern such as `.𝐇` has no literal prefix for ICU to scan for, so ICU would
+///   try a match at every position of every text (NFR-02, NFR-07).
 public struct RegexSearchEngine: SearchEngine {
     /// The default budget for one search over all documents.
     public static let defaultTimeLimit: Duration = .milliseconds(250)
@@ -32,11 +36,15 @@ public struct RegexSearchEngine: SearchEngine {
             return documents.map { SearchHit(id: $0.id) }
         }
         guard let regex = try? BoundedRegex(pattern: query, caseInsensitive: true) else { return [] }
+        let anchors = RegexLiterals.anchors(for: query)
         let deadline = ContinuousClock.now + timeLimit
         var hits: [SearchHit] = []
         for (index, document) in documents.enumerated() {
             if index.isMultiple(of: SearchCancellation.stride) {
                 try Task.checkCancellation()
+            }
+            if let anchors, !anchors.mayMatch(document.text), document.ocrText.map(anchors.mayMatch) != true {
+                continue
             }
             switch Self.firstMatch(regex, in: document, deadline: deadline) {
             case .found:
@@ -62,5 +70,136 @@ public struct RegexSearchEngine: SearchEngine {
         let inText = regex.firstMatch(in: document.text, deadline: deadline)
         guard inText == .notFound, let ocrText = document.ocrText else { return inText }
         return regex.firstMatch(in: ocrText, deadline: deadline)
+    }
+}
+
+/// The literal scalars that every match of an ICU pattern contains (NFR-02, NFR-07).
+///
+/// Deliberately conservative, so it never names a scalar a match could do without:
+/// - the pattern is split at its top-level `|` (``branches(of:)``), and a text that
+///   matches contains every named scalar of at least one branch;
+/// - in a branch, the scan reads top-level literals left to right and stops at the
+///   first `\\`, `[`, `(` or `{`, whose syntax it doesn't follow;
+/// - a literal followed by `?` or `*` (zero or more) is optional and not named; `+`
+///   keeps it required. `.`, `^` and `$` are not literals.
+///
+/// Matching is case-insensitive, so a named scalar stands for its case relatives
+/// (`ScalarAnchors`, `CaseRelations`).
+enum RegexLiterals {
+    /// At most this many branches are checked.
+    static let maxBranches = 4
+
+    /// A text can match `pattern` only if some branch's anchors may match it; `nil`
+    /// when that can't be told (then every text is searched).
+    static func anchors(for pattern: String) -> RegexAnchors? {
+        guard let branches = branches(of: pattern), branches.count <= maxBranches else { return nil }
+        var anchors: [ScalarAnchors] = []
+        for branch in branches {
+            // A branch without a useful anchor may match any text.
+            guard let branchAnchors = ScalarAnchors(required: required(in: branch)) else { return nil }
+            anchors.append(branchAnchors)
+        }
+        return RegexAnchors(branches: anchors)
+    }
+
+    /// The pattern split at its top-level `|`. `nil` when the split can't be done
+    /// safely: a `|` with a class (`[`), an inline flag or comment (`(?`, which can
+    /// change how the rest is read), or unbalanced parentheses.
+    static func branches(of pattern: String) -> [[Unicode.Scalar]]? {
+        let scalars = Array(pattern.unicodeScalars)
+        guard scalars.contains("|") else { return [scalars] }
+        guard !scalars.contains("["), !zip(scalars, scalars.dropFirst()).contains(where: { $0 == "(" && $1 == "?" }) else {
+            return nil
+        }
+        var branches: [[Unicode.Scalar]] = []
+        var current: [Unicode.Scalar] = []
+        var depth = 0
+        var index = 0
+        while index < scalars.count {
+            let scalar = scalars[index]
+            switch scalar {
+            case "\\":
+                // An escape: `\Q` quotes up to `\E`; any other escapes one scalar.
+                let end = escapeEnd(scalars, from: index)
+                current += scalars[index ..< end]
+                index = end
+                continue
+            case "(":
+                depth += 1
+            case ")":
+                depth -= 1
+                guard depth >= 0 else { return nil }
+            case "|" where depth == 0:
+                branches.append(current)
+                current = []
+                index += 1
+                continue
+            default:
+                break
+            }
+            current.append(scalar)
+            index += 1
+        }
+        guard depth == 0 else { return nil }
+        return branches + [current]
+    }
+
+    /// The index after the escape that starts at `index` (a `\`).
+    private static func escapeEnd(_ scalars: [Unicode.Scalar], from index: Int) -> Int {
+        guard index + 1 < scalars.count else { return scalars.count }
+        guard scalars[index + 1] == "Q" else { return index + 2 }
+        var end = index + 2
+        while end < scalars.count {
+            if scalars[end] == "\\", end + 1 < scalars.count, scalars[end + 1] == "E" {
+                return end + 2
+            }
+            end += 1
+        }
+        return scalars.count
+    }
+
+    /// The literal scalars every match of `branch` (a pattern without a top-level
+    /// `|`) contains.
+    static func required(in branch: some Collection<Unicode.Scalar>) -> [Unicode.Scalar] {
+        var required: [Unicode.Scalar] = []
+        var pending: Unicode.Scalar?
+        for scalar in branch {
+            switch scalar {
+            case "?", "*":
+                // The pending literal may occur zero times.
+                pending = nil
+            case "+":
+                continue
+            case "\\", "[", "(", "{", ")", "|":
+                if scalar != "{", let literal = pending {
+                    required.append(literal)
+                }
+                return required
+            case ".", "^", "$":
+                if let literal = pending {
+                    required.append(literal)
+                }
+                pending = nil
+            default:
+                if let literal = pending {
+                    required.append(literal)
+                }
+                pending = scalar
+            }
+        }
+        if let literal = pending {
+            required.append(literal)
+        }
+        return required
+    }
+}
+
+/// The anchors of each top-level branch of a pattern: a text may match when it may
+/// match some branch.
+struct RegexAnchors {
+    let branches: [ScalarAnchors]
+
+    func mayMatch(_ text: String) -> Bool {
+        branches.contains { $0.mayMatch(text) }
     }
 }

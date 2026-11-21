@@ -1,4 +1,5 @@
 import ClipShared
+import ClipTestSupport
 import Foundation
 import Testing
 @testable import ClipSearch
@@ -97,18 +98,74 @@ struct ExactSearchEngineTests {
         ]
         for (text, query) in cases {
             let foundation = text.range(of: query, options: [.caseInsensitive, .literal]) != nil
-            #expect(ExactSearchEngine.contains(text, query, ASCIIQuery(query)) == foundation, "\(text) / \(query)")
+            #expect(ExactQuery(query).contains(text) == foundation, "\(text) / \(query)")
             #expect(ExactSearchEngine.matches(query, doc(1, "t", text: text)) == (foundation || "t".contains(query)))
         }
         #expect(ASCIIQuery("") == nil)
-        #expect(ASCIIQuery("café") == nil, "a non-ASCII query always uses Foundation")
+        #expect(ASCIIQuery("café") == nil, "a non-ASCII query never takes the ASCII byte scan of itself")
         #expect(ASCIIQuery("abc")?.find(in: "xxABCxx") == .found)
         #expect(ASCIIQuery("abc")?.find(in: "xxABxCx") == .notFound, "ASCII text: the miss is certain")
         #expect(ASCIIQuery("abc")?.find(in: "xx😀xx") == .undecided, "non-ASCII text: undecided")
-        #expect(ExactSearchEngine.contains("Straße", "café", ASCIIQuery("café")) == false)
-        #expect(ExactSearchEngine.contains("Café au lait", "CAFÉ", ASCIIQuery("CAFÉ")))
+        #expect(ExactQuery("café").contains("Straße") == false)
+        #expect(ExactQuery("CAFÉ").contains("Café au lait"))
         // Through the engine, with a long ASCII document and a deep match.
         let long = String(repeating: "lorem ipsum ", count: 10000) + "Needle"
         #expect(try await engine.search("NEEDLE", in: [doc(1, "x", text: long), doc(2, "y")]).map(\.id) == [ItemID(1)])
+    }
+
+    /// NFR-02 / NFR-07: the fast paths for non-ASCII queries (a case-folded ASCII scan,
+    /// and the case-related anchor scalars) give Foundation's answer for every pair:
+    /// tricky case pairs by hand, then seeded random texts and queries.
+    @Test func testNonASCIIFastPathsAgreeWithFoundation() async throws {
+        let tricky = [
+            "Straße", "STRASSE", "straẞe", "\u{212A}elvin", "Kelvin", "\u{FB01}le", "file", "\u{17F}un", "İstanbul", "istanbul",
+            "ΣΊΣΥΦΟΣ", "σίσυφος", "σίσυφος", "ǰ", "J\u{30C}", "ΐ", "Ꭰ", "ꭰ", "𐐀𐐨", "𐐨𐐀", "Café", "CAFÉ", "cafe\u{301}",
+            "日本語のテキスト", "😀 emoji", "ﬀ", "FF", "Ǆ", "ǅ", "ǆ", "Ω", "\u{2126}", "Å", "\u{212B}", "a\u{0}b", "",
+        ]
+        var pairs: [(text: String, query: String)] = []
+        for text in tricky {
+            for query in tricky where !query.isEmpty {
+                pairs.append((text, query))
+                pairs.append(("prefix " + text + " suffix", query))
+            }
+        }
+        var generator = SeededGenerator(seed: 0xE4AC_7F01)
+        let pool = Array("aAsSkKiI ßẞſﬁﬀİıΣσςΐǰÅåΩωéÉ日本😀𐐀𐐨ᎠꭰǅǄǆ\u{212A}\u{2126}\u{212B}\u{301}\u{307}".unicodeScalars)
+        for _ in 0 ..< 3000 {
+            let text = String(String.UnicodeScalarView((0 ..< generator.next(in: 0 ... 40)).map { _ in
+                pool[generator.next(in: 0 ... pool.count - 1)]
+            }))
+            let scalars = Array(text.unicodeScalars)
+            let query: String
+            if !scalars.isEmpty, generator.next(in: 0 ... 1) == 0 {
+                let start = generator.next(in: 0 ... scalars.count - 1)
+                let end = generator.next(in: start + 1 ... scalars.count)
+                let slice = String(String.UnicodeScalarView(scalars[start ..< end]))
+                query = generator.next(in: 0 ... 1) == 0 ? slice.uppercased() : slice.lowercased()
+            } else {
+                query = String(String.UnicodeScalarView((1 ... generator.next(in: 1 ... 4)).map { _ in
+                    pool[generator.next(in: 0 ... pool.count - 1)]
+                }))
+            }
+            guard !query.isEmpty else { continue }
+            pairs.append((text, query))
+        }
+        var disagreements: [String] = []
+        for (text, query) in pairs {
+            let foundation = text.range(of: query, options: [.caseInsensitive, .literal]) != nil
+            if ExactQuery(query).contains(text) != foundation {
+                disagreements.append("\(text.debugDescription) / \(query.debugDescription): Foundation \(foundation)")
+            }
+        }
+        #expect(disagreements.isEmpty, "\(disagreements.count) of \(pairs.count): \(disagreements.prefix(5))")
+        // An ASCII text never contains a CJK query, without asking Foundation.
+        let anchors = try #require(ScalarAnchors("日本"))
+        #expect(!anchors.mayMatch(String(repeating: "lorem ipsum ", count: 1000)))
+        #expect(anchors.mayMatch("x 日本 y"))
+        #expect(ScalarAnchors("\u{17F}") == nil, "ſ is related to ASCII s: no useful anchor")
+        // Through the engine: a long ASCII document, a deep non-ASCII match.
+        let long = String(repeating: "lorem ipsum ", count: 10000)
+        let hits = try await engine.search("CAFÉ 😀", in: [doc(1, "x", text: long), doc(2, "y", text: long + "café 😀")])
+        #expect(hits.map(\.id) == [ItemID(2)])
     }
 }

@@ -60,6 +60,9 @@ public actor SearchIndex: SearchServing {
     // MARK: Updates
 
     public func replaceAll(_ docs: [SearchDocument]) {
+        // Builds exact search's case table here, off the main actor, rather than in
+        // the first non-ASCII keystroke (NFR-02).
+        CaseRelations.warmUp()
         documents = docs.map(capped)
         didChange()
     }

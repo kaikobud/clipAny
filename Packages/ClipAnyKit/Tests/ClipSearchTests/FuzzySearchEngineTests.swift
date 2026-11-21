@@ -1,4 +1,5 @@
 import ClipShared
+import ClipTestSupport
 import Foundation
 import Testing
 @testable import ClipSearch
@@ -162,5 +163,41 @@ struct FuzzySearchEngineTests {
         #expect(!FuzzyPattern.isBoundary("O", "B"))
         #expect(!FuzzyPattern.isBoundary("a", "-"))
         #expect(FuzzyPattern.isBoundary("。", "日"))
+    }
+
+    /// NFR-02 / NFR-07: the pre-check on the values that match each non-ASCII query
+    /// scalar never changes a result. Seeded random queries over random documents
+    /// give the same hits, scores and highlights as matching every field directly.
+    @Test func testAnchorPrefilterKeepsEveryMatch() async throws {
+        var generator = SeededGenerator(seed: 0xF022_0779)
+        let pool = Array("aAsS kK ßẞſİıΣσςǅǄǆÅåΩωéÉ日本😀𐐀𐐨Ꭰꭰ\u{212A}\u{2126}\u{301}ι".unicodeScalars)
+        func random(_ lengths: ClosedRange<Int>) -> String {
+            String(String.UnicodeScalarView((0 ..< generator.next(in: lengths)).map { _ in
+                pool[generator.next(in: 0 ... pool.count - 1)]
+            }))
+        }
+        let docs = (0 ..< 80).map { doc(
+            Int64($0),
+            random(0 ... 12),
+            text: random(0 ... 40),
+            ocr: $0.isMultiple(of: 4) ? random(0 ... 12) : nil
+        ) }
+        var checked = 0
+        for _ in 0 ..< 1500 {
+            let query = random(1 ... 5)
+            let pattern = try #require(FuzzyPattern(query))
+            let expected = docs.compactMap { document -> SearchHit? in
+                let title = pattern.match(in: document.title, highlighting: true)
+                let scores = [title?.score, pattern.match(in: document.text, highlighting: false)?.score]
+                    + [document.ocrText.flatMap { pattern.match(in: $0, highlighting: false)?.score }]
+                guard let best = scores.compactMap(\.self).max() else { return nil }
+                return SearchHit(id: document.id, score: best, titleHighlights: title?.highlights ?? [])
+            }
+            #expect(try await engine.search(query, in: docs) == expected, "\(query.debugDescription)")
+            checked += expected.isEmpty ? 0 : 1
+        }
+        #expect(checked > 100, "enough queries have hits")
+        // A CJK query never scans an ASCII document scalar by scalar.
+        #expect(try await engine.search("日本", in: [doc(1, "x", text: String(repeating: "lorem ", count: 10000))]).isEmpty)
     }
 }

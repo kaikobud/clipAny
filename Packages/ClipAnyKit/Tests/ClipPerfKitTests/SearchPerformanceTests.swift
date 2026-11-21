@@ -41,7 +41,7 @@ final class SearchPerformanceTests: XCTestCase {
     private func assertP95(_ mode: SearchMode, file: StaticString = #filePath, line: UInt = #line) async throws {
         try XCTSkipUnless(PerfEnvironment.isEnabled(), "timing tests run in `make perf` (\(PerfEnvironment.enabledKey)=1)")
         let multiplier = try XCTUnwrap(PerfEnvironment.multiplier(), "\(PerfEnvironment.multiplierKey) must be a positive number")
-        let (index, rebuild) = try await Self.loadedIndex()
+        let (index, rebuild) = try await PerfSearchFixture.loadedIndex()
         let documents = await index.allDocuments
         XCTAssertEqual(documents.count, 1000, file: file, line: line)
         XCTAssertLessThanOrEqual(documents.map(\.text.count).max() ?? 0, NewClip.searchTextLimit, file: file, line: line)
@@ -63,37 +63,17 @@ final class SearchPerformanceTests: XCTestCase {
         let p95 = try XCTUnwrap(PerfStatistics.percentile(95, of: samples))
         let median = try XCTUnwrap(PerfStatistics.median(samples))
         let budget = Self.budgetMilliseconds * multiplier
-        Self.report("search.\(mode.rawValue)", [
+        PerfReport.write("search.\(mode.rawValue)", [
             ("keystrokes", "\(samples.count)"),
-            ("median_ms", Self.format(median)),
-            ("p95_ms", Self.format(p95)),
-            ("max_ms", Self.format(samples.max() ?? 0)),
+            ("median_ms", PerfReport.format(median)),
+            ("p95_ms", PerfReport.format(p95)),
+            ("max_ms", PerfReport.format(samples.max() ?? 0)),
             ("hits_full_query", "\(lastHits)"),
-            ("full_index_rebuild_ms", Self.format(rebuild)),
-            ("budget_ms", Self.format(budget)),
-            ("multiplier", Self.format(multiplier)),
+            ("full_index_rebuild_ms", PerfReport.format(rebuild)),
+            ("budget_ms", PerfReport.format(budget)),
+            ("multiplier", PerfReport.format(multiplier)),
         ])
         XCTAssertLessThan(p95, budget, "NFR-02 \(mode): p95 \(p95) ms over \(samples.count) keystrokes", file: file, line: line)
-    }
-
-    /// The standard fixture recorded into an on-disk store (removed afterwards) and
-    /// indexed from its search documents. Also returns how long that full rebuild
-    /// (`searchDocuments()` + `replaceAll`) took, in milliseconds.
-    private static func loadedIndex() async throws -> (SearchIndex, Double) {
-        let directory = try TempDataDirectory()
-        defer { directory.remove() }
-        let store = try await HistoryStore.openOnDisk(paths: directory.paths)
-        let policy = RetentionPolicy(historyLimit: 1_000_000, sort: .lastCopied)
-        let start = PerfFixtures.historyStart
-        for spec in PerfFixtures.standard() {
-            _ = try await store.record(spec.makeClip(capturedAt: start.addingTimeInterval(Double(spec.index))), policy: policy)
-        }
-        let index = SearchIndex()
-        let begin = ContinuousClock.now
-        try await index.replaceAll(store.searchDocuments())
-        let rebuild = PerfStatistics.milliseconds(ContinuousClock.now - begin)
-        try await store.close()
-        return (index, rebuild)
     }
 
     /// A 10-character query from the fixture: the first word-aligned run of letters
@@ -114,23 +94,5 @@ final class SearchPerformanceTests: XCTestCase {
             }
         }
         return nil
-    }
-
-    /// One line of measured values on stderr and, with `PERF_REPORT_FILE`, in that file.
-    private static func report(_ name: String, _ values: [(String, String)]) {
-        let line = "PERF \(name) " + values.map { "\($0.0)=\($0.1)" }.joined(separator: " ") + "\n"
-        FileHandle.standardError.write(Data(line.utf8))
-        guard let path = ProcessInfo.processInfo.environment["PERF_REPORT_FILE"], !path.isEmpty else { return }
-        if !FileManager.default.fileExists(atPath: path) {
-            FileManager.default.createFile(atPath: path, contents: nil)
-        }
-        guard let handle = FileHandle(forWritingAtPath: path) else { return }
-        defer { try? handle.close() }
-        _ = try? handle.seekToEnd()
-        try? handle.write(contentsOf: Data(line.utf8))
-    }
-
-    private static func format(_ value: Double) -> String {
-        String(format: "%.2f", value)
     }
 }

@@ -64,6 +64,10 @@ struct FuzzyPattern {
     private let lower: ContiguousArray<UInt32>
     private let upper: ContiguousArray<UInt32>
     private let title: ContiguousArray<UInt32>
+    /// A field can only match if it contains, for each non-ASCII query scalar, one of
+    /// exactly the values that match it. Checking that first skips most fields
+    /// without the scalar-by-scalar window scan (NFR-02, NFR-07).
+    private let anchors: ScalarAnchors?
 
     var count: Int {
         lower.count
@@ -87,6 +91,7 @@ struct FuzzyPattern {
         self.lower = lower
         self.upper = upper
         self.title = title
+        anchors = ScalarAnchors(alternatives: lower.indices.lazy.map { Set([lower[$0], upper[$0], title[$0]]) })
     }
 
     private static func single(_ mapping: String) -> Unicode.Scalar? {
@@ -105,6 +110,9 @@ struct FuzzyPattern {
 
     /// The hit for `document`, or `nil` when no field contains the query in order.
     func hit(for document: SearchDocument) -> SearchHit? {
+        if let anchors, !anchors.mayMatch(document) {
+            return nil
+        }
         let titleMatch = match(in: document.title, highlighting: true)
         var best = titleMatch?.score
         if let score = match(in: document.text, highlighting: false)?.score {
