@@ -198,8 +198,23 @@ final class AppEnvironment {
         lifecycle.start()
         notifications.start()
         viewModel.start()
+        if dependencies.opensPopupOnLaunch {
+            openPopupOnLaunch()
+        }
         startupTask = Task { [weak self] in
             await self?.openHistory()
+        }
+    }
+
+    /// NFR-19 measurement (DEBUG UI tests): the hotkey pressed as soon as the hotkeys
+    /// exist. The popup opens before the store is ready and fills in once it is
+    /// (T-038); the commit that first lists the history is marked too.
+    private func openPopupOnLaunch() {
+        popup.open(from: .hotkey)
+        let popup = popup
+        let mark = dependencies.launchMark
+        viewModel.onFirstSummaries = {
+            popup.afterNextCommit { mark?("historyShown") }
         }
     }
 

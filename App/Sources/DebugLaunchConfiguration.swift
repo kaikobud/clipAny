@@ -100,6 +100,10 @@
             dependencies.makeUpdater = { InertUpdateController() }
             dependencies.seed = options.seed
             dependencies.opensPopupWhenReady = options.opensPopup
+            dependencies.opensPopupOnLaunch = options.opensPopupOnLaunch
+            if let log = LaunchSignpostLog.current(environment: environment) {
+                dependencies.launchMark = { log.mark($0) }
+            }
             // A person using the Mac while UI tests run (a click or an app switch)
             // must not close the popup under a test. The product behaviour is
             // covered by PopupPanelTests and PopupCoordinatorTests.

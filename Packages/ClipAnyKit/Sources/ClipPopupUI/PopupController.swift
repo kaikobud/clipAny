@@ -167,6 +167,11 @@ public final class PopupController {
         }
     }
 
+    /// Runs `body` after the next Core Animation commit (NFR-19 measurements).
+    public func afterNextCommit(_ body: @escaping @MainActor () -> Void) {
+        CommitObserver.afterNextCommit(body)
+    }
+
     public func close(reason: PopupCloseReason) {
         guard isOpen else { return }
         settings.lastPopupOrigin = panel.frame.origin

@@ -135,8 +135,8 @@ jobs:
             ~/Library/Developer/Xcode/DerivedData/clipAny/perf-report.txt
           if-no-files-found: warn
 
-  # ADR-0012 §8: the idle-CPU test over the full 10 minutes (NFR-03). The 9,999-item
-  # cold start (NFR-19) joins it with T-080.
+  # ADR-0012 §8: the idle-CPU test over the full 10 minutes (NFR-03), and the
+  # 9,999-item cold start (NFR-19, T-080) with XCTest's launch metric.
   nightly:
     if: github.event_name == 'schedule'
     runs-on: macos-14
@@ -144,7 +144,10 @@ jobs:
     env:
       PERF_BUDGET_MULTIPLIER: "1.5"
       IDLE_CPU_SECONDS: "600"
-      PERF_ONLY: ClipAnyPerfTests/IdleCPUTests
+      PERF_ONLY: >-
+        ClipAnyPerfTests/IdleCPUTests
+        ClipAnyPerfTests/StartupPerformanceTests
+        ClipAnyUITests/LaunchPerformanceUITests
     steps:
       - uses: actions/checkout@v4
       - name: Cache pinned tools
@@ -158,7 +161,7 @@ jobs:
         run: scripts/ci-local.sh --step bootstrap
       - name: generate
         run: scripts/ci-local.sh --step generate
-      - name: Idle CPU over 10 minutes
+      - name: Idle CPU over 10 minutes and the 9,999-item cold start
         run: scripts/perf.sh
       - name: Upload performance results
         if: always()

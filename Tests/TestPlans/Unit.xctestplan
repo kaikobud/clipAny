@@ -28,6 +28,7 @@
         "name" : "ClipAnyUITests"
       },
       "skippedTests" : [
+        "LaunchPerformanceUITests",
         "ManualUITests"
       ]
     }

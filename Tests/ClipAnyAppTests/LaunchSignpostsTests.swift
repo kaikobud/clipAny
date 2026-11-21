@@ -1,5 +1,7 @@
 import AppKit
+import ClipHistory
 import ClipShared
+import Foundation
 import Testing
 @testable import ClipAnyApp
 
@@ -53,4 +55,95 @@ struct LaunchSignpostsTests {
         #expect(recorder.events(.launchToFirstPopup).count == 2, "later openings end nothing")
         await harness.tearDown()
     }
+
+    /// NFR-19 (T-080): `-ClipAnyOpenPopupOnLaunch` (DEBUG UI-test mode only) opens the
+    /// popup as soon as the hotkeys exist, before the store is ready (T-038), and marks
+    /// once the commit that first lists the history.
+    @Test func testOpenPopupOnLaunchOpensBeforeStoreAndMarksHistory() async throws {
+        let gate = LaunchGate()
+        let marks = MarkRecorder()
+        let harness = EnvironmentHarness(
+            openStore: {
+                await gate.wait()
+                let store = try HistoryStore.inMemory()
+                _ = try await store.insertManualText("launch item", at: Date())
+                return store
+            },
+            configure: { dependencies in
+                dependencies.opensPopupOnLaunch = true
+                dependencies.launchMark = { marks.names.append($0) }
+            }
+        )
+        harness.launch()
+        #expect(harness.popup.isOpen, "open before the store is ready")
+        #expect(harness.environment.viewModel.rows.isEmpty)
+        #expect(marks.names.isEmpty)
+
+        await gate.open()
+        await harness.environment.waitUntilReady()
+        await harness.waitUntil { marks.names == ["historyShown"] }
+        #expect(marks.names == ["historyShown"])
+        #expect(harness.titles == ["launch item"])
+        await harness.copy("later")
+        try? await Task.sleep(for: .milliseconds(100))
+        #expect(marks.names == ["historyShown"], "marked once")
+
+        let options = ["-ClipAnyUITestMode", "YES", "-ClipAnyOpenPopupOnLaunch", "YES"]
+        #expect(try #require(DebugLaunchConfiguration.current(arguments: options, environment: [:])).dependencies().opensPopupOnLaunch)
+        #expect(try #require(DebugLaunchConfiguration.current(arguments: ["-ClipAnyUITestMode", "YES"], environment: [:]))
+            .dependencies().opensPopupOnLaunch == false)
+        await harness.tearDown()
+    }
+
+    /// NFR-19 (T-080): the DEBUG launch log (UI-test mode with the variable only)
+    /// writes `exec`, the launch intervals and marks, in milliseconds since the
+    /// process started, in order.
+    @Test func testLaunchSignpostLogWritesTimesSinceExec() throws {
+        let directory = try TempDataDirectory()
+        defer { directory.remove() }
+        let url = directory.url.appendingPathComponent("launch.log")
+        let environment = [LaunchSignpostLog.environmentKey: url.path]
+        #expect(LaunchSignpostLog.current(arguments: [], environment: environment) == nil, "only in UI-test mode")
+        #expect(LaunchSignpostLog.current(arguments: ["-ClipAnyUITestMode", "YES"], environment: [:]) == nil)
+        let log = try #require(LaunchSignpostLog.current(arguments: ["-ClipAnyUITestMode", "YES"], environment: environment))
+
+        log.start()
+        let launch = LaunchSignposts(signposts: log.signposter())
+        launch.statusItemShown()
+        launch.popupCommitted()
+        log.mark("historyShown")
+
+        let lines = try String(contentsOf: url, encoding: .utf8).split(separator: "\n").map { $0.split(separator: " ") }
+        #expect(lines.map { $0.dropLast().joined(separator: " ") } == [
+            "exec", "launchToStatusItem begin", "launchToFirstPopup begin",
+            "launchToStatusItem end", "launchToFirstPopup end", "mark historyShown",
+        ])
+        let times = lines.compactMap { $0.last.flatMap { Double($0) } }
+        #expect(times.count == 6)
+        #expect(times == times.sorted())
+        #expect((times.first ?? 0) > 0, "the process started before the log")
+    }
+}
+
+/// Holds the store's opening until the test opens it.
+private actor LaunchGate {
+    private var isOpen = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    func wait() async {
+        guard !isOpen else { return }
+        await withCheckedContinuation { waiters.append($0) }
+    }
+
+    func open() {
+        isOpen = true
+        waiters.forEach { $0.resume() }
+        waiters = []
+    }
+}
+
+/// The launch milestones marked, in order.
+@MainActor
+private final class MarkRecorder {
+    var names: [String] = []
 }

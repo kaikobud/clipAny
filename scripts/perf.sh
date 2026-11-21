@@ -5,15 +5,17 @@
 #   1. Package timing tests (ClipPerfKitTests: search, NFR-02) with `swift test` in
 #      the release configuration, CLIPANY_PERF=1. Without CLIPANY_PERF they skip, so
 #      the coverage-instrumented `swift test` of `make ci` never times anything.
-#   2. The app-hosted Performance test plan (scheme clipAny-Perf, ClipAnyPerfTests:
-#      popup open, idle CPU, footprint, main-thread hangs, large copy).
+#   2. The Performance test plan (scheme clipAny-Perf): the app-hosted ClipAnyPerfTests
+#      (popup open, idle CPU, footprint, main-thread hangs, large copy, cold start)
+#      and ClipAnyUITests/LaunchPerformanceUITests (XCTApplicationLaunchMetric). XCTest
+#      metrics from the result bundle are printed after the report.
 #
 # Environment (each optional):
 #   PERF_BUDGET_MULTIPLIER  scales every budget; 1.0 (the real NFR budget) by default,
 #                           1.5 in CI. Never raise it to make a local run pass.
 #   IDLE_CPU_SECONDS        NFR-03 window: 60 by default, 600 nightly.
-#   PERF_ONLY               an xcodebuild -only-testing value for step 2 (e.g.
-#                           ClipAnyPerfTests/IdleCPUTests); also skips step 1.
+#   PERF_ONLY               xcodebuild -only-testing values for step 2, separated by
+#                           spaces (e.g. ClipAnyPerfTests/IdleCPUTests); also skips step 1.
 #   CLIPANY_DERIVED_DATA    DerivedData path (outside the checkout, see the Makefile).
 #
 # Every test isolates itself: a uniquely named private pasteboard, a temporary
@@ -48,9 +50,9 @@ fi
 
 echo "==> perf [2/2] app-hosted Performance test plan (scheme clipAny-Perf)"
 only=()
-if [[ -n "${PERF_ONLY:-}" ]]; then
-    only=(-only-testing:"$PERF_ONLY")
-fi
+for test in ${PERF_ONLY:-}; do
+    only+=(-only-testing:"$test")
+done
 # TEST_RUNNER_<name> reaches the test host's environment as <name>.
 TEST_RUNNER_PERF_BUDGET_MULTIPLIER="$MULTIPLIER" \
     TEST_RUNNER_IDLE_CPU_SECONDS="$IDLE_SECONDS" \
@@ -64,4 +66,17 @@ xcrun xcresulttool get test-results summary --path "$RESULT_BUNDLE" 2>/dev/null 
     true
 echo "==> perf report ($REPORT)"
 cat "$REPORT" 2>/dev/null || echo "(no measurements recorded)"
+# XCTest's own metrics (e.g. XCTApplicationLaunchMetric), one line per metric.
+xcrun xcresulttool get test-results metrics --path "$RESULT_BUNDLE" 2>/dev/null |
+    python3 -I -c '
+import json, sys
+for test in json.load(sys.stdin):
+    for run in test.get("testRuns", []):
+        for metric in run.get("metrics", []):
+            values = metric.get("measurements", [])
+            if values:
+                print("METRIC {} {}: average {:.3f} {} over {} ({})".format(
+                    test["testIdentifier"], metric["displayName"], sum(values) / len(values),
+                    metric.get("unitOfMeasurement", ""), len(values), ", ".join("{:.3f}".format(v) for v in values)))
+' || true
 exit "$status"

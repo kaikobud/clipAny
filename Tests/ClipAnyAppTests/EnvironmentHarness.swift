@@ -147,6 +147,7 @@ final class EnvironmentHarness {
     ///   - notifications: the notification centre (F-59); none by default, never the system's.
     ///   - updater: the updater (F-55); an inert one by default, never Sparkle's.
     ///   - signposts: the popup's, search's and capture's signposts (architecture §6).
+    ///   - configure: last changes to the dependencies (e.g. DEBUG launch options).
     init(
         trusted: Bool = false,
         openStore: (@Sendable () async throws -> HistoryStore)? = nil,
@@ -154,7 +155,8 @@ final class EnvironmentHarness {
         recognizer: (any TextRecognizing)? = nil,
         notifications: (any NotificationDelivering)? = nil,
         updater: (any UpdateControlling)? = nil,
-        signposts: PerfSignposter = PerfSignposter()
+        signposts: PerfSignposter = PerfSignposter(),
+        configure: (inout AppDependencies) -> Void = { _ in }
     ) {
         accessibility = SpyAccessibilityPermission(trusted: trusted)
         let link = HarnessLink()
@@ -199,6 +201,7 @@ final class EnvironmentHarness {
         dependencies.signposts = signposts
         Self.override(&dependencies, recognizer: recognizer, notifications: notifications, updater: updater)
         Self.recordErasesAndFailures(in: &dependencies, link: link, zeroFills: zeroFills)
+        configure(&dependencies)
         environment = AppEnvironment(productName: "clipAny", dependencies: dependencies)
         link.harness = self
     }

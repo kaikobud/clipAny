@@ -1491,7 +1491,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     (T-079: `make perf`, release, through a real `SearchIndex` over the standard fixture in an on-disk temp store, queries interleaved so none is narrowed. Every single search is asserted under 50 ms × multiplier, not a percentile. The first test runs three 1,000-scalar queries 20 times each: a fixture substring, a subsequence that is a substring of nothing, and seeded scalars from every plane. Fuzzy equals Exact's result for each. The subsequence's 64-scalar prefix matches fuzzily, but the full query does not. The random test uses 10,000 queries from the fixed seed `0x4E46_5230_3745_4319`, logged in the report and in every failure label. Lengths run 1–2,000 scalars, with 6,547 over 64 and 7,408 with astral-plane scalars. Each query runs in Fuzzy and Mixed. Long queries must equal `ExactSearchEngine`'s hits. **Product fix found by this task:** non-ASCII exact searches (and so every long non-ASCII fuzzy query) took 168 ms, and Mixed took 346 ms, in Foundation's per-scalar case folding. Exact, Fuzzy and Regex now skip documents that lack a case relative of a required non-ASCII scalar (`CaseRelations`, `ScalarAnchors`, `RegexLiterals`). Foundation and ICU still decide every remaining document, and agreement fuzz tests against Foundation and ICU guard this.)
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-080 · Performance test NFR-19: cold start with 9,999 items and 100 images
+### - [x] T-080 · Performance test NFR-19: cold start with 9,999 items and 100 images
 - **Module:** App (perf) · **Covers:** NFR-19 · **Depends on:** T-073 · **Size:** M
 - **Files:** `Tests/ClipAnyPerfTests/StartupPerformanceTests.swift`, `Tests/ClipAnyUITests/LaunchPerformanceUITests.swift`
 - **Outline:**
@@ -1499,11 +1499,18 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - Launch and read the signposts `launchToStatusItem` and `launchToFirstPopup` (the popup is opened through a DEBUG launch arg `-ClipAnyOpenPopupOnLaunch`).
   - Also run `XCTApplicationLaunchMetric`.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `StartupPerformanceTests.testStatusItemUnder1sWith9999Items`
     - `StartupPerformanceTests.testFirstPopupUnder300ms`
     - `LaunchPerformanceUITests.testLaunchMetric`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    (T-080, run by `make perf` and nightly:
+    - **Launches.** `StartupPerformanceTests` launches the built Debug app as a new process. The process has `-ClipAnyUITestMode YES`, `CLIPANY_DATA_DIR` set to a fresh APFS clone of the 9,999 + 100 fixture (so its pages are not yet in the file cache), a uniquely named private pasteboard, `-historySize 9999` and `-ClipAnyOpenPopupOnLaunch YES`. It runs with a minimal environment and a temporary working directory.
+    - **Signpost log.** The app logs its signposts to `CLIPANY_LAUNCH_SIGNPOST_LOG` (`LaunchSignpostLog`, DEBUG UI-test mode only). Times are measured from the kernel's process start, so the time before `main` counts. There is 1 warm-up launch, and the median of 5 is checked.
+    - **The flag.** `-ClipAnyOpenPopupOnLaunch` opens the popup as a hotkey pressed as soon as the hotkeys exist would: before the store is ready, filling in once it is (T-038, architecture §3.12).
+    - **Local results at 1.0.** Status item 175 ms (budget 1,000). First popup 234 ms (budget 300).
+    - **Reported, not budgeted.** The commit that first lists the history comes at 728 ms cold and 438 ms warm. `integrity_check` takes 27.6 ms warm and 330 ms cold; `quick_check` takes 14.6 ms warm and 320 ms cold. A quick_check-on-launch split would not shorten a cold start; see the batch report.
+    - **Launch metric.** `LaunchPerformanceUITests` builds the fixture in the runner. It runs `XCTApplicationLaunchMetric` for 5 iterations; every relaunch carries the same UI-test-mode argument, `CLIPANY_DATA_DIR` and pasteboard. Locally the average is 0.452 s. The Unit plan skips it, and the Performance plan selects it.)
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-081 · Reliability NFR-18: crash, kill -9 and sleep/wake
 - **Module:** HistoryStore + App · **Covers:** NFR-18, EC-13 · **Depends on:** T-021, T-015 · **Size:** M

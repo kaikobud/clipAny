@@ -78,6 +78,9 @@ public final class PopupViewModel {
     @ObservationIgnored let logger = Log.logger(.popup)
     /// The `searchKeystroke` interval (NFR-02, architecture §6).
     @ObservationIgnored let signposts: PerfSignposter
+    /// Called once, right after the first summaries from the store are in ``rows``
+    /// (NFR-19: the DEBUG open-on-launch measurement opens the popup then).
+    @ObservationIgnored public var onFirstSummaries: (@MainActor () -> Void)?
 
     public init(
         reader: any HistoryReading,
@@ -345,6 +348,10 @@ extension PopupViewModel {
         preview.summaryDidUpdate(selectedSummary)
         if !query.isEmpty {
             runSearch(selecting: .keep)
+        }
+        if let firstSummaries = onFirstSummaries {
+            onFirstSummaries = nil
+            firstSummaries()
         }
     }
 

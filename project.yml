@@ -139,8 +139,17 @@ targets:
     platform: macOS
     sources:
       - path: Tests/ClipAnyUITests
+      # LaunchPerformanceUITests (NFR-19) builds the cold-start history in the
+      # runner: the package's fixtures (ClipTestSupport is in no product, ADR-0002)
+      # and the store, through the ClipAnyKit product below.
+      - path: Packages/ClipAnyKit/Sources/ClipTestSupport
+        excludes:
+          - SpyAccessibilityPermission.swift
+      - path: Tests/ClipAnyPerfTests/ColdStartFixture.swift
     dependencies:
       - target: clipAny
+      - package: ClipAnyKit
+        product: ClipAnyKit
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).uitests

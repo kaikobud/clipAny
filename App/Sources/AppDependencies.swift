@@ -70,6 +70,12 @@ struct AppDependencies {
     var seed: [String] = []
     /// DEBUG UI tests: open the popup once the history is loaded.
     var opensPopupWhenReady = false
+    /// DEBUG UI tests (NFR-19): open the popup at launch, as a hotkey pressed as soon
+    /// as the hotkeys exist would (`-ClipAnyOpenPopupOnLaunch`).
+    var opensPopupOnLaunch = false
+    /// DEBUG UI tests (NFR-19): records a named launch milestone (`LaunchSignpostLog`).
+    /// `nil` everywhere else.
+    var launchMark: (@MainActor (String) -> Void)?
     /// Whether the popup closes when key focus moves to another app (ADR-0006).
     /// Only DEBUG UI-test mode turns it off.
     var closesPopupOnFocusLoss = true

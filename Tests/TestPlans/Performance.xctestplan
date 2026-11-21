@@ -21,6 +21,17 @@
         "identifier" : "7ED60D4F542CC94310983936",
         "name" : "ClipAnyPerfTests"
       }
+    },
+    {
+      "parallelizable" : false,
+      "selectedTests" : [
+        "LaunchPerformanceUITests"
+      ],
+      "target" : {
+        "containerPath" : "container:clipAny.xcodeproj",
+        "identifier" : "77E3DA02218CB4BA0C342173",
+        "name" : "ClipAnyUITests"
+      }
     }
   ],
   "version" : 1
