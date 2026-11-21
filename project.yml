@@ -119,6 +119,12 @@ targets:
     platform: macOS
     sources:
       - path: Tests/ClipAnyPerfTests
+      # The package's fixtures, fakes and statistics (ClipTestSupport is in no
+      # product, ADR-0002), and the app tests' composition-root fakes.
+      - path: Packages/ClipAnyKit/Sources/ClipTestSupport
+        excludes:
+          - SpyAccessibilityPermission.swift
+      - path: Tests/ClipAnyAppTests/EnvironmentHarness.swift
     dependencies:
       - target: clipAny
     settings:

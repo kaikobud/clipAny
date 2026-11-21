@@ -47,6 +47,9 @@ public final class PopupController {
     /// on in the product; DEBUG UI-test mode turns it off so a person using the Mac
     /// while UI tests run can't close the popup under a test.
     public var closesOnResignKey = true
+    /// Called once per opening, right after the first Core Animation commit that
+    /// shows the panel (the `popupOpen` signpost's end; NFR-01, NFR-19).
+    public var onOpenCommitted: (() -> Void)?
 
     private let settings: SettingsStore
     private let screens: any ScreenProviding
@@ -55,6 +58,8 @@ public final class PopupController {
     private let statusItemFrame: @MainActor () -> CGRect?
     private let keys: PopupKeyHandler
     private let thumbnails = ThumbnailCache()
+    /// The `popupOpen` interval (architecture §6, §8).
+    private let signposts: PerfSignposter
     /// Source-app icons for the rows and the preview (F-32 AC2).
     private let appIcons = AppIconCache()
     private let logger = Log.logger(.popup)
@@ -80,8 +85,10 @@ public final class PopupController {
         },
         pasteboardText: @escaping @MainActor () -> String? = { nil },
         panel: PopupPanel = PopupPanel(),
-        previewPanel: PreviewPanel = PreviewPanel()
+        previewPanel: PreviewPanel = PreviewPanel(),
+        signposts: PerfSignposter = PerfSignposter()
     ) {
+        self.signposts = signposts
         self.viewModel = viewModel
         self.settings = settings
         self.screens = screens
@@ -142,6 +149,7 @@ public final class PopupController {
     }
 
     public func open(from source: PopupOpenSource) {
+        let interval = signposts.begin(.popupOpen)
         tracker.recordFrontmost()
         let frame = PopupPlacement.frame(position: position(for: source), size: popupSize(), context: placementContext(for: source))
         viewModel.willOpen()
@@ -152,6 +160,11 @@ public final class PopupController {
         searchField.focus()
         logger.debug("popup opened")
         onVisibilityChange?(true)
+        // §8 step 6: the interval ends once the first frame is committed.
+        CommitObserver.afterNextCommit { [weak self, signposts] in
+            signposts.end(interval)
+            self?.onOpenCommitted?()
+        }
     }
 
     public func close(reason: PopupCloseReason) {

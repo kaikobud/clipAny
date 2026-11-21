@@ -64,6 +64,8 @@ final class AppEnvironment {
     private(set) var store: HistoryStore?
     private(set) var monitor: ClipboardMonitor?
     private(set) var milestones: [Milestone] = []
+    /// The NFR-19 launch intervals, ended by the status item and the first popup.
+    var launch: LaunchSignposts?
 
     private let dependencies: AppDependencies
     private var hotkeyTask: Task<Void, Never>?
@@ -102,22 +104,13 @@ final class AppEnvironment {
             search: index,
             settings: settings,
             actions: popupCoordinator,
-            clock: ContinuousClock()
+            clock: ContinuousClock(),
+            signposts: dependencies.signposts
         )
         capture = CaptureCoordinator(history: history, index: index, settings: settings, ocr: (dependencies.recognizer, history.removals))
         notifications = NotificationService(settings: settings, center: dependencies.notifications, history: history)
         intents = Self.makeIntents(link: link, history: history, index: index, settings: settings)
-        popup = PopupController(
-            viewModel: viewModel,
-            settings: settings,
-            screens: dependencies.screens,
-            windows: dependencies.frontWindows,
-            tracker: PreviousAppTracker(apps: dependencies.appActivation),
-            productName: productName,
-            statusItemFrame: { link.environment?.statusItem?.anchorFrame },
-            bindings: { LocalBindings.current(registry: registry, pinKeys: $0) },
-            pasteboardText: dependencies.pasteboardText
-        )
+        popup = Self.makePopup(viewModel: viewModel, settings: settings, link: link, productName, dependencies)
         explainer = AccessibilityExplainerWindow(dependencies, productName: productName)
         lifecycle = Self.makeLifecycle(link: link, replyToTerminate: dependencies.replyToTerminate)
 
@@ -131,6 +124,7 @@ final class AppEnvironment {
         maintenance.onEraseAllData = { try await eraser.eraseAllData() }
         popupCoordinator.popup = popup
         popup.closesOnResignKey = dependencies.closesPopupOnFocusLoss
+        popup.onOpenCommitted = { [weak self] in self?.launch?.popupCommitted() }
         // A paste refused for lack of trust shows the explanation (ADR-0014 §4, F-22 AC2, EC-29).
         let explainer = explainer
         popupCoordinator.onNeedsAccessibility = { explainer.show() }
@@ -184,6 +178,7 @@ final class AppEnvironment {
             productName: productName
         )
         milestones.append(.statusItem)
+        launch?.statusItemShown()
         // F-48: the menu bar shows the current copy's text.
         let statusItem = statusItem
         capture.recentCopyDidChange = { [weak statusItem] text in statusItem?.setRecentCopy(text) }
@@ -225,7 +220,8 @@ final class AppEnvironment {
             recorder: store,
             frontmost: dependencies.frontmost,
             clock: dependencies.monitorClock,
-            rules: settings.captureRules
+            rules: settings.captureRules,
+            signposts: dependencies.signposts
         )
         self.monitor = monitor
         capture.start(monitor: monitor, recorder: store)

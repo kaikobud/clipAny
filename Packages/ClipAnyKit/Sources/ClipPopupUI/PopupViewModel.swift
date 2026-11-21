@@ -76,6 +76,8 @@ public final class PopupViewModel {
     /// generation stops re-registering.
     @ObservationIgnored var settingsGeneration = 0
     @ObservationIgnored let logger = Log.logger(.popup)
+    /// The `searchKeystroke` interval (NFR-02, architecture §6).
+    @ObservationIgnored let signposts: PerfSignposter
 
     public init(
         reader: any HistoryReading,
@@ -83,8 +85,10 @@ public final class PopupViewModel {
         search: any SearchServing,
         settings: SettingsStore,
         actions: any PopupActions,
-        clock: any Clock<Duration>
+        clock: any Clock<Duration>,
+        signposts: PerfSignposter = PerfSignposter()
     ) {
+        self.signposts = signposts
         self.reader = reader
         self.editor = editor
         self.search = search
@@ -228,30 +232,6 @@ public final class PopupViewModel {
         case .togglePinSelected: await togglePinSelected()
         case let .clear(scope): await clear(scope)
         default: break
-        }
-    }
-
-    /// The footer's and menus' commands (F-33, F-53).
-    public func openSettings() {
-        actions?.openSettings()
-    }
-
-    public func showAbout() {
-        actions?.showAbout()
-    }
-
-    public func quit() {
-        actions?.quit()
-    }
-
-    /// A footer control (F-43, F-33, F-53): the same paths as the keyboard shortcuts.
-    public func perform(_ action: PopupFooterAction) async {
-        switch action {
-        case .clear: await handle(.clear(.unpinned))
-        case .clearAll: await handle(.clear(.all))
-        case .openSettings: openSettings()
-        case .showAbout: showAbout()
-        case .quit: quit()
         }
     }
 

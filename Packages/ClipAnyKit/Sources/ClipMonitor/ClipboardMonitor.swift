@@ -24,6 +24,8 @@ public actor ClipboardMonitor {
     private let filter = CaptureFilter()
     private let builder = ClipBuilder()
     let logger = Log.logger(.monitor)
+    /// The `record` interval: one external copy from snapshot to stored (architecture §6).
+    private let signposts: PerfSignposter
 
     private var rules: CaptureRules
     /// `rules.ignoredRegexes`, compiled once per rules update (F-40).
@@ -46,6 +48,7 @@ public actor ClipboardMonitor {
     /// - Parameters:
     ///   - now: the wall-clock time stamped on records and touches.
     ///   - sourceResolver: resolves `org.nspasteboard.source` (F-32 AC3).
+    ///   - signposts: emits the `record` interval.
     public init(
         pasteboard: any PasteboardAccessing,
         recorder: any ClipRecording,
@@ -53,8 +56,10 @@ public actor ClipboardMonitor {
         clock: any Clock<Duration>,
         rules: CaptureRules,
         now: @escaping @Sendable () -> Date = { Date() },
-        sourceResolver: SourceAppResolver = SourceAppResolver()
+        sourceResolver: SourceAppResolver = SourceAppResolver(),
+        signposts: PerfSignposter = PerfSignposter()
     ) {
+        self.signposts = signposts
         (events, continuation) = AsyncStream.makeStream(of: MonitorEvent.self)
         self.pasteboard = pasteboard
         self.recorder = recorder
@@ -189,6 +194,8 @@ public actor ClipboardMonitor {
             await handleSelfWrite(own)
             return
         }
+        let interval = signposts.begin(.record)
+        defer { signposts.end(interval) }
         let result = await pasteboard.snapshot(limits: snapshotLimits)
         guard result != .empty else {
             await forgetClearedItem()

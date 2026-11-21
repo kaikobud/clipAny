@@ -81,6 +81,9 @@ struct AppDependencies {
     var makeUpdater: @MainActor () -> any UpdateControlling = { InertUpdateController() }
     /// DEBUG fake Accessibility: the spy's prompt count, shown to UI tests.
     var debugPromptCount: (@MainActor () -> Int)?
+    /// The performance signposts (architecture §6) of the popup, search and capture.
+    /// Tests and the performance tests pass one with an observer.
+    var signposts = PerfSignposter()
 
     static func production(defaults: UserDefaults, defaultsDomain: String, config: AppConfig) -> AppDependencies {
         let dataPaths: @Sendable () throws -> AppPaths = { try AppPaths.production(config: config) }

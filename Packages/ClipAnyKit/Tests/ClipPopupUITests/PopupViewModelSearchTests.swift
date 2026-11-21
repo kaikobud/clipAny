@@ -67,6 +67,24 @@ struct PopupViewModelSearchTests {
         #expect(harness.viewModel.noResults)
     }
 
+    /// NFR-02 / architecture §6: every query change is one `searchKeystroke`
+    /// interval, ended after its rows are rebuilt; a replaced keystroke ends too.
+    @Test func testSearchKeystrokeSignpostEndsAfterResults() async {
+        let recorder = SignpostRecorder()
+        let harness = await Harness(items("hello world", "help"), signposts: recorder.signposter())
+        #expect(recorder.events.isEmpty, "opening with an empty query searches nothing")
+
+        harness.viewModel.query = "h"
+        harness.viewModel.query = "he"
+        await harness.viewModel.pendingSearch?.value
+        #expect(harness.titles == ["hello world", "help"])
+        let events = recorder.events(.searchKeystroke)
+        #expect(events.count == 4)
+        #expect(events.filter { $0.phase == .begin }.count == 2)
+        #expect(events.last?.phase == .end)
+        #expect(recorder.durations(.searchKeystroke).count == 2)
+    }
+
     @Test func testModeSettingSelectsEngine() async {
         let harness = await Harness(items("hello world", "help", "555-1234", "call 555-1234"))
         await harness.setMode(.fuzzy)

@@ -80,7 +80,12 @@ final class Harness {
     /// - Parameters:
     ///   - pinKey: the key the fake store gives every new pin (`nil` = None), unless
     ///   - randomPinKeys: the fake store picks a random unused key, as the real one does.
-    init(_ summaries: [ClipSummary], pinKey: PinKey? = nil, randomPinKeys: Bool = false) async {
+    init(
+        _ summaries: [ClipSummary],
+        pinKey: PinKey? = nil,
+        randomPinKeys: Bool = false,
+        signposts: PerfSignposter = PerfSignposter()
+    ) async {
         history = randomPinKeys ? FakeHistory(summaries) : FakeHistory(summaries) { _ in pinKey }
         spy = SpySearch(index)
         settings = SettingsStore(defaults: UserDefaults(suiteName: suiteName) ?? UserDefaults())
@@ -90,7 +95,8 @@ final class Harness {
             search: spy,
             settings: settings,
             actions: actions,
-            clock: clock
+            clock: clock,
+            signposts: signposts
         )
         await index.replaceAll(history.searchDocuments())
         viewModel.willOpen()

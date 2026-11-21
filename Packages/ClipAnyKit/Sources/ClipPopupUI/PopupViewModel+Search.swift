@@ -44,7 +44,11 @@ extension PopupViewModel {
         let query = query
         let mode = searchMode
         let search = search
+        let signposts = signposts
+        // NFR-02: from the query change until its rows are rebuilt (or it is replaced).
+        let interval = signposts.begin(.searchKeystroke)
         pendingSearch = Task { [weak self] in
+            defer { signposts.end(interval) }
             do {
                 // Replaced before it started: don't reach the index at all.
                 try Task.checkCancellation()

@@ -68,6 +68,27 @@ struct ClipboardMonitorTests {
         await harness.monitor.stop()
     }
 
+    /// Architecture §6: each external copy is one `record` interval, from the
+    /// snapshot to the store's answer; an idle tick (no change) emits none.
+    @Test func testRecordSignpostWrapsEachCopy() async throws {
+        let recorder = SignpostRecorder()
+        let harness = try MonitorHarness(signposts: recorder.signposter())
+        await harness.monitor.start()
+        await harness.advance(Self.interval)
+        #expect(recorder.events.isEmpty, "an idle tick emits no signpost")
+
+        harness.fake.copyText("signposted")
+        await harness.advance(Self.interval)
+        _ = await harness.nextEvent()
+        #expect(recorder.events(.record).map(\.phase) == [.begin, .end])
+        #expect(recorder.durations(.record).count == 1)
+        #expect(try await harness.titles() == ["signposted"])
+
+        await harness.advance(Self.interval)
+        #expect(recorder.events.count == 2)
+        await harness.monitor.stop()
+    }
+
     @Test func testSelfWriteTouchesInsteadOfRecording() async throws {
         let harness = try MonitorHarness()
         await harness.monitor.start()

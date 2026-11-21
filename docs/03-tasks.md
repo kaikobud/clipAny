@@ -1401,18 +1401,18 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 
 ## M3: Polish, performance, accessibility and localization
 
-### - [ ] T-073 · Performance fixtures and signposts
+### - [x] T-073 · Performance fixtures and signposts
 - **Module:** Shared + ClipTestSupport + App · **Covers:** NFR-01, NFR-02, NFR-04, NFR-19 (infrastructure) · **Depends on:** T-038, T-014 · **Size:** M
 - **Files:** `Kit/S/ClipTestSupport/PerfFixtures.swift`, `Kit/S/ClipShared/Signposts.swift`, `Kit/T/ClipSharedTests/{PerfFixturesTests,SignpostTests}.swift`, `Tests/ClipAnyPerfTests/PerfBudget.swift` (reads `PERF_BUDGET_MULTIPLIER`)
 - **Outline:**
   - Deterministic fixture generators (architecture §10).
   - `OSSignposter` intervals `popupOpen`, `searchKeystroke`, `record`, `launchToStatusItem` and `launchToFirstPopup`.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `PerfFixturesTests.testStandardFixtureComposition` (900 text + 100 images)
     - `PerfFixturesTests.testColdStartFixture9999`
     - `SignpostTests.testIntervalsEmitted`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-074 · Performance test NFR-01: popup opens in <100 ms with 1,000 items
 - **Module:** App (perf) · **Covers:** NFR-01, F-08 (AC1 timing) · **Depends on:** T-073 · **Size:** M

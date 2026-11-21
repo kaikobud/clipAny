@@ -31,7 +31,8 @@ final class MonitorHarness {
         rules: CaptureRules = CaptureRules(),
         store: HistoryStore? = nil,
         frontmost: AppIdentity? = nil,
-        appName: @escaping @Sendable (String) -> String? = { _ in nil }
+        appName: @escaping @Sendable (String) -> String? = { _ in nil },
+        signposts: PerfSignposter = PerfSignposter()
     ) throws {
         let fake = fake
         let clock = clock
@@ -44,7 +45,8 @@ final class MonitorHarness {
             clock: clock,
             rules: rules,
             now: { MonitorHarness.date(at: clock.now) },
-            sourceResolver: SourceAppResolver(appName: appName)
+            sourceResolver: SourceAppResolver(appName: appName),
+            signposts: signposts
         )
         iterator = monitor.events.makeAsyncIterator()
     }

@@ -7,11 +7,18 @@ import os
 final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Built at launch; tests hand one in to call the delegate methods.
     var environment: AppEnvironment?
+    /// The launch intervals begun at process start (NFR-19).
+    private let launch: LaunchSignposts?
     private let logger = Log.logger(.app)
     #if DEBUG
         /// UI-test mode: the test's requests to show the popup or Settings again.
         private var uiTestRequests: UITestRequests?
     #endif
+
+    init(launch: LaunchSignposts? = nil) {
+        self.launch = launch
+        super.init()
+    }
 
     func applicationDidFinishLaunching(_: Notification) {
         let productName = Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String
@@ -20,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.environment = environment
         // The App Intents' only way to the composition root (F-60).
         AppEnvironment.current = environment
+        environment.launch = launch
         environment.start()
         #if DEBUG
             let options = UITestLaunchOptions.current

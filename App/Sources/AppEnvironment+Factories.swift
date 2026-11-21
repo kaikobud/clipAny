@@ -1,6 +1,7 @@
 import ClipHotkeys
 import ClipMonitor
 import ClipPaster
+import ClipPopupUI
 import ClipSearch
 import ClipSettings
 import ClipSettingsUI
@@ -17,6 +18,30 @@ extension AppEnvironment {
             poster: dependencies.keyPoster,
             keyCodes: dependencies.keyCodes,
             clock: dependencies.pasteClock
+        )
+    }
+
+    /// The popup (ADR-0006) over the view model; the status item's frame comes
+    /// through `link` once the environment exists.
+    static func makePopup(
+        viewModel: PopupViewModel,
+        settings: SettingsStore,
+        link: EnvironmentLink,
+        _ productName: String,
+        _ dependencies: AppDependencies
+    ) -> PopupController {
+        let registry = dependencies.hotkeyRegistry
+        return PopupController(
+            viewModel: viewModel,
+            settings: settings,
+            screens: dependencies.screens,
+            windows: dependencies.frontWindows,
+            tracker: PreviousAppTracker(apps: dependencies.appActivation),
+            productName: productName,
+            statusItemFrame: { link.environment?.statusItem?.anchorFrame },
+            bindings: { LocalBindings.current(registry: registry, pinKeys: $0) },
+            pasteboardText: dependencies.pasteboardText,
+            signposts: dependencies.signposts
         )
     }
 
