@@ -1376,7 +1376,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - [ ] Manual: each action appears in Shortcuts.app and runs. **Deferred:** it needs the built app installed and registered with the system's App Intents runtime and Shortcuts.app on the user's Mac, which automated runs must not do. The T-089 release checklist lists it.
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-072 · Automatic updates (Sparkle)
+### - [x] T-072 · Automatic updates (Sparkle)
 - **Module:** Updates + Settings (UI) · **Covers:** F-55, NFR-08 · **Depends on:** T-035 · **Size:** M
 - **Files:** `Kit/S/ClipUpdates/SparkleUpdateController.swift`, `App/Info.plist` (SU* keys from build settings), `Kit/S/ClipSettingsUI/GeneralTab.swift` ("Check for updates automatically", "Check now"), `Kit/T/ClipSettingsUITests/UpdateSettingsModelTests.swift`, `Tests/ClipAnyAppTests/SparkleConfigTests.swift`
 - **Outline:**
@@ -1385,14 +1385,17 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - The toggle binds to `updater.automaticallyChecksForUpdates`.
   - When the toggle is off, the updater is never asked to check except by "Check now".
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `UpdateSettingsModelTests.testAutoCheckToggleBindsToUpdater` (F-55)
     - `UpdateSettingsModelTests.testCheckNowCallsUpdater` (F-55 AC1 path)
     - `SparkleConfigTests.testFeedURLIsHTTPS`
     - `SparkleConfigTests.testCheckIntervalIs24h`
     - `SparkleConfigTests.testAutoCheckOffMeansNoScheduledCheck` (F-55 AC2, NFR-08)
-  - [ ] Manual (release checklist): with a newer test appcast, "Check now" offers the update (F-55 AC1).
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - Also: `UpdateConfigurationTests.testPlaceholdersAreNotConfigured`, `UpdateConfigurationTests.testOnlyHTTPSFeedsWithAKeyAreConfigured`, `UpdateConfigurationTests.testInertUpdaterNeverChecks`
+    - `project.yml` defines `CLIPANY_APPCAST_URL` (`https://updates.example.invalid/appcast.xml`, a reserved RFC 2606 domain) and `CLIPANY_SPARKLE_PUBLIC_KEY` (`SPARKLE_PUBLIC_ED_KEY_PLACEHOLDER`) once, next to `APP_BUNDLE_ID`, marked as placeholders. `App/Info.plist` reads them as `SUFeedURL` / `SUPublicEDKey` and adds `SUEnableAutomaticChecks = YES`, `SUScheduledCheckInterval = 86400` and `SUAutomaticallyUpdate = NO` (`SUEnableSystemProfiling = NO` was there since T-042). `ClipUpdates`: `UpdateConfiguration` (pure, from the Info dictionary) says whether the release values are in place (HTTPS feed outside `.invalid`, a 32-byte base64 EdDSA key). `SparkleUpdateController` wraps `SPUStandardUpdaterController`, created stopped and started only when asked to and only when configured, so a placeholder build makes no network request. Its toggle is Sparkle's `automaticallyChecksForUpdates`, and it checks only on "Check now". `InertUpdateController` never starts or checks. The app creates the updater through `AppDependencies.makeUpdater`: Sparkle's only in `production`; the default, the test host, UI-test mode (`-ClipAnyUITestMode`) and `EnvironmentHarness` get the inert one, and no test creates Sparkle. Settings › General gains "Updates" ("Check for updates automatically", "Check Now", disabled while the updater can't check) through `UpdateSettingsModel`. The allowlist is unchanged (GRDB 7.12.0, KeyboardShortcuts 2.4.0, Sparkle 2.10.1). No entitlements were added; the Hardened Runtime stays on and `App/clipAny.entitlements` stays empty (ADR-0003). No private key exists in the repository.
+    - **F-55 default:** requirements §2/§5 specify "Auto-check on, every 24 h (ASSUMPTION)", and architecture §3.11 has `SUEnableAutomaticChecks = YES`. So the default is ON, as specified, not the privacy-first OFF the Coordinator asked for only if the requirements were silent. Committed builds still never check: the placeholders keep the updater stopped until the release pipeline provides a real feed and key.
+  - [ ] Manual (release checklist): with a newer test appcast, "Check now" offers the update (F-55 AC1). **Deferred:** it needs a signed release build with a real feed, a real EdDSA key and a hosted test appcast (T-088), and it reaches the network, which automated runs must not do. The T-089 release checklist lists it.
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ---
 

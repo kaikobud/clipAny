@@ -145,12 +145,14 @@ final class EnvironmentHarness {
     ///     in memory.
     ///   - recognizer: OCR (F-18); the real on-device `OCRService` by default.
     ///   - notifications: the notification centre (F-59); none by default, never the system's.
+    ///   - updater: the updater (F-55); an inert one by default, never Sparkle's.
     init(
         trusted: Bool = false,
         openStore: (@Sendable () async throws -> HistoryStore)? = nil,
         dataPaths: AppPaths? = nil,
         recognizer: (any TextRecognizing)? = nil,
-        notifications: (any NotificationDelivering)? = nil
+        notifications: (any NotificationDelivering)? = nil,
+        updater: (any UpdateControlling)? = nil
     ) {
         accessibility = SpyAccessibilityPermission(trusted: trusted)
         let link = HarnessLink()
@@ -192,15 +194,28 @@ final class EnvironmentHarness {
         dependencies.currentModifiers = { link.harness?.heldModifiers ?? [] }
         dependencies.replyToTerminate = { shouldTerminate in link.harness?.recordTerminationReply(shouldTerminate) }
         dependencies.cyclingClock = cyclingClock
+        Self.override(&dependencies, recognizer: recognizer, notifications: notifications, updater: updater)
+        Self.recordErasesAndFailures(in: &dependencies, link: link, zeroFills: zeroFills)
+        environment = AppEnvironment(productName: "clipAny", dependencies: dependencies)
+        link.harness = self
+    }
+
+    /// The optional replacements: OCR, the notification centre and the updater.
+    private static func override(
+        _ dependencies: inout AppDependencies,
+        recognizer: (any TextRecognizing)?,
+        notifications: (any NotificationDelivering)?,
+        updater: (any UpdateControlling)?
+    ) {
         if let recognizer {
             dependencies.recognizer = recognizer
         }
         if let notifications {
             dependencies.notifications = notifications
         }
-        Self.recordErasesAndFailures(in: &dependencies, link: link, zeroFills: zeroFills)
-        environment = AppEnvironment(productName: "clipAny", dependencies: dependencies)
-        link.harness = self
+        if let updater {
+            dependencies.makeUpdater = { updater }
+        }
     }
 
     /// Erase all data and the store-open-failure alert, recorded instead of performed

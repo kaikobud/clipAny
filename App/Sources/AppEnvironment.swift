@@ -37,6 +37,8 @@ final class AppEnvironment {
     let settings: SettingsStore
     let accessibility: any AccessibilityPermissionProviding
     let settingsWindow: SettingsWindowController
+    /// Sparkle (F-55), or an inert stand-in outside production.
+    let updater: any UpdateControlling
     let maintenance = SettingsMaintenance()
     let history = HistoryGateway()
     let index = SearchIndex()
@@ -78,7 +80,9 @@ final class AppEnvironment {
         paster = Self.makePaster(pasteboard: pasteboard, dependencies)
         let registry = dependencies.hotkeyRegistry
         hotkeys = HotkeyService(registry: registry)
-        settingsWindow = Self.makeSettingsWindow(settings: settings, maintenance: maintenance, history: history, productName, dependencies)
+        updater = dependencies.makeUpdater()
+        let services = SettingsWindowServices(maintenance: maintenance, history: history, updater: updater)
+        settingsWindow = Self.makeSettingsWindow(settings: settings, services: services, productName, dependencies)
         // Callbacks into this environment, bound once `self` exists.
         let link = EnvironmentLink()
         popupCoordinator = PopupCoordinator(
@@ -166,29 +170,6 @@ final class AppEnvironment {
             hotkey: { registry.shortcut(for: .togglePopup).map(LocalShortcut.init) },
             currentModifiers: dependencies.currentModifiers,
             clock: dependencies.cyclingClock
-        )
-    }
-
-    private static func makeSettingsWindow(
-        settings: SettingsStore,
-        maintenance: SettingsMaintenance,
-        history: HistoryGateway,
-        _ productName: String,
-        _ dependencies: AppDependencies
-    ) -> SettingsWindowController {
-        let registry = dependencies.hotkeyRegistry
-        return SettingsWindowController(
-            settings: settings,
-            accessibility: dependencies.accessibility,
-            conflicts: ShortcutConflictDetector(ownShortcuts: {
-                // clipAny's own registrations are not conflicts (Carbon reports them as taken).
-                Set(HotkeyName.global.compactMap { registry.shortcut(for: $0) })
-            }),
-            loginItem: dependencies.loginItem,
-            maintenance: maintenance,
-            history: history,
-            productName: productName,
-            activate: dependencies.activateApp
         )
     }
 

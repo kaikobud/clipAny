@@ -1,7 +1,10 @@
+import ClipHotkeys
 import ClipMonitor
 import ClipPaster
 import ClipSearch
 import ClipSettings
+import ClipSettingsUI
+import ClipShared
 
 // MARK: - Factories
 
@@ -27,6 +30,30 @@ extension AppEnvironment {
             didWake: { link.environment?.systemDidWake() },
             prepareToQuit: { await link.environment?.prepareToQuit() },
             replyToTerminate: replyToTerminate
+        )
+    }
+
+    /// Settings (ADR-0009) over the maintenance actions, the history gateway and the updater.
+    static func makeSettingsWindow(
+        settings: SettingsStore,
+        services: SettingsWindowServices,
+        _ productName: String,
+        _ dependencies: AppDependencies
+    ) -> SettingsWindowController {
+        let registry = dependencies.hotkeyRegistry
+        return SettingsWindowController(
+            settings: settings,
+            accessibility: dependencies.accessibility,
+            conflicts: ShortcutConflictDetector(ownShortcuts: {
+                // clipAny's own registrations are not conflicts (Carbon reports them as taken).
+                Set(HotkeyName.global.compactMap { registry.shortcut(for: $0) })
+            }),
+            loginItem: dependencies.loginItem,
+            maintenance: services.maintenance,
+            history: services.history,
+            productName: productName,
+            updater: services.updater,
+            activate: dependencies.activateApp
         )
     }
 
@@ -64,4 +91,13 @@ extension AppEnvironment {
         guard let current else { throw IntentsError.unavailable }
         return current.intents
     }
+}
+
+/// What the Settings window needs from the environment besides settings.
+@MainActor
+struct SettingsWindowServices {
+    let maintenance: SettingsMaintenance
+    let history: HistoryGateway
+    /// Sparkle (F-55), or the inert stand-in.
+    let updater: any UpdateControlling
 }

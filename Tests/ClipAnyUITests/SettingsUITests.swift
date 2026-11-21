@@ -9,7 +9,7 @@ final class SettingsUITests: XCTestCase {
 
     /// ⌘, in the popup opens Settings, focused (F-33 AC1); General shows the popup
     /// shortcut recorder, the three in-popup recorders, the paste toggles, the
-    /// Search mode menu and the notification controls (T-070).
+    /// Search mode menu, the notification controls (T-070) and the update controls (T-072).
     @MainActor
     func testGeneralTabShowsShortcutRecorders() {
         let harness = UITestApp(seed: ["settings test"])
@@ -27,7 +27,7 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(harness.ensureSettingsFront(), "Settings isn't shown")
         let identifiers = ["togglePopup", "deleteItem", "pinItem", "togglePreview"].map { "shortcutRecorder.\($0)" }
             + ["historyCyclingToggle", "autoPasteToggle", "alwaysPlainToggle", "searchModePicker", "notificationsToggle"]
-            + ["openNotificationSettingsButton"]
+            + ["openNotificationSettingsButton", "autoCheckUpdatesToggle", "checkForUpdatesButton"]
         for identifier in identifiers {
             XCTAssertNotNil(harness.settingsElement(identifier, in: "General"), "General: missing \(identifier)")
         }

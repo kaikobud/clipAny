@@ -39,6 +39,7 @@ final class SettingsNavigation {
 struct SettingsRootView: View {
     @Bindable var navigation: SettingsNavigation
     let general: GeneralSettingsModel
+    let updates: UpdateSettingsModel?
     let storage: StorageSettingsModel
     let appearance: AppearanceSettingsModel
     let pins: PinsSettingsModel
@@ -61,7 +62,7 @@ struct SettingsRootView: View {
     private func content(for tab: SettingsTab) -> some View {
         switch tab {
         case .general:
-            GeneralTab(model: general)
+            GeneralTab(model: general, updates: updates)
         case .storage:
             StorageTab(model: storage)
         case .appearance:

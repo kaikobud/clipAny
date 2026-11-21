@@ -7,6 +7,7 @@ import ClipPermissions
 import ClipPopupUI
 import ClipSettings
 import ClipShared
+import ClipUpdates
 import Foundation
 
 /// Everything the composition root needs from the outside world (architecture
@@ -75,6 +76,9 @@ struct AppDependencies {
     /// Notifications on copy and select (F-59): none unless `production` sets the
     /// system's, so tests and test modes never reach `UNUserNotificationCenter`.
     var notifications: any NotificationDelivering = NoNotifications()
+    /// Creates the updater (F-55). Inert (never starts or checks) unless
+    /// `production` sets Sparkle's, so tests and test modes never reach the network.
+    var makeUpdater: @MainActor () -> any UpdateControlling = { InertUpdateController() }
     /// DEBUG fake Accessibility: the spy's prompt count, shown to UI tests.
     var debugPromptCount: (@MainActor () -> Int)?
 
@@ -104,6 +108,8 @@ struct AppDependencies {
         )
         dependencies.relaunch = { await AppRelauncher.relaunch() }
         dependencies.notifications = NotificationPermission()
+        // Starts only with the release feed and key in place (UpdateConfiguration).
+        dependencies.makeUpdater = { SparkleUpdateController() }
         dependencies.pasteboardText = { NSPasteboard.general.string(forType: .string) }
         return dependencies
     }

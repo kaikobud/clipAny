@@ -361,6 +361,42 @@
         }
       }
     },
+    "Check Now" : {
+      "comment" : "Settings button: checks for a newer version now (F-55).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check Now"
+          }
+        }
+      }
+    },
+    "Check for updates automatically" : {
+      "comment" : "Settings toggle: Sparkle checks once a day (F-55).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check for updates automatically"
+          }
+        }
+      }
+    },
+    "Checks once a day for a signed update over HTTPS. Nothing else is sent. When this is off, the app checks only when you click Check Now." : {
+      "comment" : "Settings: explanation under Check for updates automatically (F-55, NFR-08).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checks once a day for a signed update over HTTPS. Nothing else is sent. When this is off, the app checks only when you click Check Now."
+          }
+        }
+      }
+    },
     "Choose the apps to add to the list." : {
       "comment" : "App picker message.",
       "extractionState" : "manual",
@@ -2997,6 +3033,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Up to %lld characters"
+          }
+        }
+      }
+    },
+    "Updates" : {
+      "comment" : "Settings › General section title (F-55).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updates"
           }
         }
       }

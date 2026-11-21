@@ -541,7 +541,7 @@ public enum MenuBarIconStyle: String, CaseIterable, Sendable { case clipAny, cli
 ```
 
 Info.plist keys:
-- `SUFeedURL = $(CLIPANY_APPCAST_URL)` (placeholder `https://OWNER.github.io/clipany/appcast.xml`)
+- `SUFeedURL = $(CLIPANY_APPCAST_URL)` (placeholder `https://updates.example.invalid/appcast.xml`, a reserved domain; T-072)
 - `SUPublicEDKey = $(CLIPANY_SPARKLE_PUBLIC_KEY)`
 - `SUEnableAutomaticChecks = YES` (F-55 default on)
 - `SUScheduledCheckInterval = 86400`

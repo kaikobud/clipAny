@@ -19,6 +19,15 @@ settings:
   base:
     APP_BUNDLE_ID: com.clipany.app
     APP_PRODUCT_NAME: clipAny
+    # Sparkle (F-55, architecture §3.11): the appcast URL and the EdDSA public key,
+    # defined only here and read through Info.plist (SUFeedURL, SUPublicEDKey).
+    # Both are PLACEHOLDERS: a reserved, unresolvable domain (RFC 2606 ".invalid")
+    # and a non-key string. The release pipeline (T-088/T-089) passes the real
+    # values on the xcodebuild command line. While either is a placeholder,
+    # ClipUpdates never starts the updater (UpdateConfiguration.isConfigured), so
+    # such a build makes no network request. Never commit a private key.
+    CLIPANY_APPCAST_URL: "https://updates.example.invalid/appcast.xml"
+    CLIPANY_SPARKLE_PUBLIC_KEY: SPARKLE_PUBLIC_ED_KEY_PLACEHOLDER
     MACOSX_DEPLOYMENT_TARGET: "14.0"
     ARCHS: arm64
     SWIFT_VERSION: "6.0"
@@ -40,9 +49,6 @@ settings:
     # Release is ad-hoc signed locally too, so `-configuration Release build` works
     # without credentials; the release pipeline overrides the identity (M4).
     CODE_SIGN_IDENTITY[config=Release]: "-"
-    # Sparkle placeholders, replaced by the release pipeline (M4, T-072/T-088).
-    CLIPANY_APPCAST_URL: "https://OWNER.github.io/clipany/appcast.xml"
-    CLIPANY_SPARKLE_PUBLIC_KEY: SPARKLE_PUBLIC_ED_KEY_PLACEHOLDER
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
     ENABLE_USER_SCRIPT_SANDBOXING: YES

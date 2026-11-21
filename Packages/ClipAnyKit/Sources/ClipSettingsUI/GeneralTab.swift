@@ -5,6 +5,8 @@ import SwiftUI
 /// Settings › General, P0 controls (requirements §5).
 struct GeneralTab: View {
     @Bindable var model: GeneralSettingsModel
+    /// "Updates" (F-55); hidden without an updater.
+    let updates: UpdateSettingsModel?
 
     var body: some View {
         Form {
@@ -12,6 +14,9 @@ struct GeneralTab: View {
                 Toggle(String(localized: "Launch at login", comment: "Settings toggle (F-54)."), isOn: $model.launchAtLogin)
                     .accessibilityIdentifier("launchAtLoginToggle")
                 loginItemNotes
+            }
+            if let updates {
+                UpdatesSection(model: updates)
             }
             Section(String(localized: "Popup", comment: "Settings › General section title.")) {
                 recorder(String(localized: "Open popup", comment: "Settings: the global popup shortcut."), .togglePopup)
@@ -163,5 +168,38 @@ struct GeneralTab: View {
             defaultHint: model.defaultHint(for: name),
             onChange: { model.shortcutDidChange(name, to: $0) }
         )
+    }
+}
+
+/// Settings › General › Updates (F-55).
+private struct UpdatesSection: View {
+    @Bindable var model: UpdateSettingsModel
+
+    var body: some View {
+        Section(String(localized: "Updates", comment: "Settings › General section title (F-55).")) {
+            HStack {
+                Toggle(
+                    String(localized: "Check for updates automatically", comment: "Settings toggle: Sparkle checks once a day (F-55)."),
+                    isOn: $model.automaticallyChecksForUpdates
+                )
+                .accessibilityIdentifier("autoCheckUpdatesToggle")
+                Spacer()
+                Button(String(localized: "Check Now", comment: "Settings button: checks for a newer version now (F-55).")) {
+                    model.checkNow()
+                }
+                .disabled(!model.canCheckForUpdates)
+                .accessibilityIdentifier("checkForUpdatesButton")
+            }
+            Text(String(
+                localized: """
+                Checks once a day for a signed update over HTTPS. Nothing else is sent. When this is off, the app checks \
+                only when you click Check Now.
+                """,
+                comment: "Settings: explanation under Check for updates automatically (F-55, NFR-08)."
+            ))
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }

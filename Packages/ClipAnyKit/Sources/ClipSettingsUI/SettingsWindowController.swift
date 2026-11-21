@@ -17,6 +17,8 @@ public final class SettingsWindowController {
     public let pins: PinsSettingsModel
     public let ignore: IgnoreSettingsModel
     public let advanced: AdvancedSettingsModel
+    /// Settings › General › Updates (F-55); `nil` without an updater.
+    public let updates: UpdateSettingsModel?
     let navigation = SettingsNavigation()
     private var keyObserver: (any NSObjectProtocol)?
     private var hasBeenShown = false
@@ -25,6 +27,7 @@ public final class SettingsWindowController {
 
     /// - Parameters:
     ///   - history: the pins' reads and edits for Settings › Pins (F-28, F-29).
+    ///   - updater: the app's updater (F-55); without one, General shows no Updates section.
     ///   - activate: activates clipAny (`NSApp.activate()`, the macOS 14 API). macOS
     ///     grants it when clipAny received the user's last input (a menu click, ⌘,).
     public init(
@@ -35,10 +38,12 @@ public final class SettingsWindowController {
         maintenance: any SettingsMaintenanceActions,
         history: any HistoryReading & HistoryEditing,
         productName: String,
+        updater: (any UpdateControlling)? = nil,
         activate: @escaping @MainActor () -> Void = { NSApp.activate() }
     ) {
         self.activate = activate
         general = GeneralSettingsModel(settings: settings, accessibility: accessibility, conflicts: conflicts, loginItem: loginItem)
+        updates = updater.map(UpdateSettingsModel.init(updater:))
         storage = StorageSettingsModel(settings: settings, maintenance: maintenance)
         appearance = AppearanceSettingsModel(settings: settings)
         pins = PinsSettingsModel(reader: history, editor: history)
@@ -47,6 +52,7 @@ public final class SettingsWindowController {
         let hosting = NSHostingController(rootView: SettingsRootView(
             navigation: navigation,
             general: general,
+            updates: updates,
             storage: storage,
             appearance: appearance,
             pins: pins,
@@ -100,6 +106,7 @@ public final class SettingsWindowController {
     /// item, the database size).
     private func windowDidBecomeKey() {
         general.refresh()
+        updates?.refresh()
         Task { await storage.refreshDatabaseSize() }
     }
 }
