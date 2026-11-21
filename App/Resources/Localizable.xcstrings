@@ -421,6 +421,18 @@
         }
       }
     },
+    "Clear clipAny history" : {
+      "comment" : "Shortcuts action name: clears the unpinned history (F-60).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear clipAny history"
+          }
+        }
+      }
+    },
     "Clear history on quit" : {
       "comment" : "Settings toggle: unpinned items are removed when the app quits (F-44).",
       "extractionState" : "manual",
@@ -477,6 +489,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Clear the whole history?"
+          }
+        }
+      }
+    },
+    "Clear unpinned history" : {
+      "comment" : "App Shortcut title (F-60).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear unpinned history"
           }
         }
       }
@@ -745,6 +769,30 @@
         }
       }
     },
+    "Delete an item" : {
+      "comment" : "App Shortcut title (F-60).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete an item"
+          }
+        }
+      }
+    },
+    "Delete clipAny item" : {
+      "comment" : "Shortcuts action name: deletes a history item by position (F-60).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete clipAny item"
+          }
+        }
+      }
+    },
     "Delete item" : {
       "comment" : "Settings: the in-popup delete shortcut.",
       "extractionState" : "manual",
@@ -753,6 +801,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete item"
+          }
+        }
+      }
+    },
+    "Deletes the history item at a position, 1 being the most recent copy, and erases it from disk." : {
+      "comment" : "Shortcuts action description (F-60).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deletes the history item at a position, 1 being the most recent copy, and erases it from disk."
           }
         }
       }
@@ -957,6 +1017,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "General"
+          }
+        }
+      }
+    },
+    "Get an item" : {
+      "comment" : "App Shortcut title (F-60).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get an item"
+          }
+        }
+      }
+    },
+    "Get clipAny item" : {
+      "comment" : "Shortcuts action name: returns the text of a history item by position (F-60).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get clipAny item"
+          }
+        }
+      }
+    },
+    "Get selected clipAny item" : {
+      "comment" : "Shortcuts action name: returns the text of the item selected in the popup (F-60).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get selected clipAny item"
+          }
+        }
+      }
+    },
+    "Get the selected item" : {
+      "comment" : "App Shortcut title (F-60).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get the selected item"
           }
         }
       }
@@ -1173,6 +1281,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Italic"
+          }
+        }
+      }
+    },
+    "Item position" : {
+      "comment" : "Shortcuts action parameter: a 1-based position in the history (F-60).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Item position"
           }
         }
       }
@@ -2077,6 +2197,18 @@
         }
       }
     },
+    "Removes every item that isn’t pinned, and erases them from disk. Pinned items stay." : {
+      "comment" : "Shortcuts action description (F-60).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removes every item that isn’t pinned, and erases them from disk. Pinned items stay."
+          }
+        }
+      }
+    },
     "Reset History" : {
       "comment" : "Alert button: securely erase the damaged history and start an empty one.",
       "extractionState" : "manual",
@@ -2085,6 +2217,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reset History"
+          }
+        }
+      }
+    },
+    "Returns the text of the history item at a position, 1 being the most recent copy." : {
+      "comment" : "Shortcuts action description (F-60).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Returns the text of the history item at a position, 1 being the most recent copy."
+          }
+        }
+      }
+    },
+    "Returns the text of the item selected in the open popup, or of the most recent item when the popup is closed." : {
+      "comment" : "Shortcuts action description (F-60).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Returns the text of the item selected in the open popup, or of the most recent item when the popup is closed."
           }
         }
       }
@@ -2605,6 +2761,18 @@
         }
       }
     },
+    "The app isn’t ready yet. Try again in a moment." : {
+      "comment" : "Shortcuts action error: the app is starting or quitting (F-60).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app isn’t ready yet. Try again in a moment."
+          }
+        }
+      }
+    },
     "The change couldn’t be saved." : {
       "comment" : "Preview: saving an edited pin failed (F-29).",
       "extractionState" : "manual",
@@ -2641,6 +2809,18 @@
         }
       }
     },
+    "The history is empty." : {
+      "comment" : "Shortcuts action error (F-60).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The history is empty."
+          }
+        }
+      }
+    },
     "The item is on the clipboard: press ⌘V to paste it yourself. To paste it for you, %@ needs Accessibility access, which lets it send ⌘V to the app you were using. It doesn't read your screen or your keystrokes." : {
       "comment" : "Explainer text. The argument is the app name.",
       "extractionState" : "manual",
@@ -2661,6 +2841,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The preview opens once an item stays selected this long. ⌃Space opens and closes it."
+          }
+        }
+      }
+    },
+    "There is no item at position %lld. Positions go from 1 to %lld." : {
+      "comment" : "Shortcuts action error. The arguments are the position asked for and the number of items (F-60).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is no item at position %lld. Positions go from 1 to %lld."
           }
         }
       }
@@ -2805,6 +2997,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Up to %lld characters"
+          }
+        }
+      }
+    },
+    "Use a smaller position, or copy more items first." : {
+      "comment" : "Shortcuts action error: what to do about a position outside the history (F-60).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use a smaller position, or copy more items first."
           }
         }
       }

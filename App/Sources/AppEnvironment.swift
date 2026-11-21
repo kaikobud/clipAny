@@ -49,6 +49,8 @@ final class AppEnvironment {
     let capture: CaptureCoordinator
     /// Notifications on copy and select (F-59).
     let notifications: NotificationService
+    /// The Shortcuts actions (F-60), reached through ``current``.
+    let intents: IntentsService
     let lifecycle: LifecycleCoordinator
     let explainer: AccessibilityExplainerWindow
     /// Settings › Advanced › Erase all data (NFR-10).
@@ -100,6 +102,7 @@ final class AppEnvironment {
         )
         capture = CaptureCoordinator(history: history, index: index, settings: settings, ocr: (dependencies.recognizer, history.removals))
         notifications = NotificationService(settings: settings, center: dependencies.notifications, history: history)
+        intents = Self.makeIntents(link: link, history: history, index: index, settings: settings)
         popup = PopupController(
             viewModel: viewModel,
             settings: settings,

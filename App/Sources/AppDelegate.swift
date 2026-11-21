@@ -18,6 +18,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             ?? ProcessInfo.processInfo.processName
         let environment = AppEnvironment(productName: productName, dependencies: makeDependencies())
         self.environment = environment
+        // The App Intents' only way to the composition root (F-60).
+        AppEnvironment.current = environment
         environment.start()
         #if DEBUG
             let options = UITestLaunchOptions.current

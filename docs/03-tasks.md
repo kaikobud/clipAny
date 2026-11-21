@@ -1356,7 +1356,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `ClipPermissions` gains `NotificationDelivering` (permission plus `deliver(_:)`) and `ClipNotification`; `NotificationPermission` implements it over `UNUserNotificationCenter` (created on first use; `.alert` and `.sound`, default sound). The app reaches the centre only through `AppDependencies.notifications`: `production` sets `NotificationPermission`, everything else (the default, the test host, UI-test mode, `EnvironmentHarness`) uses `NoNotifications`, so tests never prompt or post. `NotificationService` (app) asks for permission only when `notificationsEnabled` turns on (not at launch, not on a copy), and posts only for `CaptureCoordinator`'s `.recorded`/`.merged` items and `PopupCoordinator.perform` selections (↩, clicks, history cycling), with the setting on and permission `.authorized`. Skipped copies (privacy markers, ignored apps, paused) produce no such event. The body is never logged. Settings › General gains "Notify on copy and select" and a "Notification Settings…" button (System Settings › Notifications).
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-071 · Shortcuts.app actions (App Intents)
+### - [x] T-071 · Shortcuts.app actions (App Intents)
 - **Module:** App · **Covers:** F-60 · **Depends on:** T-038 · **Size:** M
 - **Files:** `App/Sources/Intents/{GetItemIntent,GetSelectedItemIntent,DeleteItemIntent,ClearHistoryIntent,ClipAnyShortcuts}.swift`, `App/Sources/IntentsService.swift`, `Tests/ClipAnyAppTests/IntentsServiceTests.swift`
 - **Outline:**
@@ -1365,14 +1365,16 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - "Selected" means the popup selection if the popup is open, else item 1 (I-13).
   - Delete scrubs.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `IntentsServiceTests.testGetItemAtPosition2ReturnsB` (F-60 AC1)
     - `IntentsServiceTests.testClearKeepsPins` (F-60 AC2)
     - `IntentsServiceTests.testGetSelectedWhenOpenAndClosed` (F-60 AC3)
     - `IntentsServiceTests.testDeleteAtPosition2RemovesFromDisk` (F-60 AC4)
     - `IntentsServiceTests.testOutOfRangePositionThrowsLocalizedError`
-  - [ ] Manual: each action appears in Shortcuts.app and runs.
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - Also: `IntentsServiceTests.testIntentsReachOnlyTheAppsEnvironment`
+    - `IntentsService` (`@MainActor`, app) is built by `AppEnvironment` with injected dependencies: the history gateway (reads, scrubbing delete), the search index, settings, the popup's selection while it is open, and `PopupCoordinator.performClear` (the one clear path: F-45 honoured, index resynchronised; no confirmation alert, because a shortcut runs unattended). Positions are 1-based in the I-13 order (`HistoryReading.summary(at:sort:)`: unpinned items in the current sort, then pins), so item 1 is the newest copy whatever the pin placement. "Selected" is the popup's selection while open, else item 1. The actions return the item's plain text (its title for images and files). Positions outside the history throw `IntentsError` (`LocalizedError`, strings from the catalog). The intents (`GetItemIntent`, `GetSelectedItemIntent`, `DeleteItemIntent`, `ClearHistoryIntent`, plus `ClipAnyShortcuts` as App Shortcuts) are one-line wrappers that call `AppEnvironment.intentsService()`. `AppEnvironment.current` (weak, main-actor) is their only way to the composition root. `AppDelegate` sets it once at launch, and test environments never set it (documented on the property). Tests drive `IntentsService` through the real composition root (`EnvironmentHarness`), never the App Intents runtime. The App Shortcut phrases are English only for now: their localisation goes through an `AppShortcuts.xcstrings` catalog (T-083).
+  - [ ] Manual: each action appears in Shortcuts.app and runs. **Deferred:** it needs the built app installed and registered with the system's App Intents runtime and Shortcuts.app on the user's Mac, which automated runs must not do. The T-089 release checklist lists it.
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-072 · Automatic updates (Sparkle)
 - **Module:** Updates + Settings (UI) · **Covers:** F-55, NFR-08 · **Depends on:** T-035 · **Size:** M
