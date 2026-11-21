@@ -46,8 +46,12 @@ public protocol HistoryEditing: Sendable {
     func movePin(_ id: ItemID, to index: Int) async throws
     /// F-29 AC2.
     func replaceText(_ text: String, for id: ItemID) async throws
-    /// F-58.
+    /// A text item typed by the user, as item 1, without eviction (seeding, tests).
     func insertManualText(_ text: String, at date: Date) async throws -> ItemID
+    /// F-58: the text typed in the popup's search field as a new text item, through
+    /// the same path as a copy (`ClipRecording.record`): an identical item is merged
+    /// (F-37) and the history size limit evicts per `policy` (F-35), never the new item.
+    func insertManualText(_ text: String, at date: Date, policy: RetentionPolicy) async throws -> RecordOutcome
     /// Evicts down to a (lowered) limit; returns the evicted ids (F-35 AC2).
     func applyRetention(_ policy: RetentionPolicy) async throws -> [ItemID]
 }

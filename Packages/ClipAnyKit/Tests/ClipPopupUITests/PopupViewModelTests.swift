@@ -256,6 +256,9 @@ struct PopupViewModelTests {
         #expect(sorts == [.lastCopied, .firstCopied, .copyCount, .firstCopied])
     }
 
+    /// With no results nothing is selected, so the list commands do nothing. ↩ never
+    /// selects an existing item either: since F-58 (T-069) it adds the query as a new
+    /// item and selects that one (`testReturnWithNoResultsCreatesItem`).
     @Test func testNoResultsState() async {
         let harness = await Harness(items("alpha", "beta"))
         #expect(!harness.viewModel.noResults)
@@ -265,8 +268,16 @@ struct PopupViewModelTests {
         #expect(harness.viewModel.rows.isEmpty)
         #expect(harness.viewModel.noResults)
         #expect(harness.viewModel.selection == nil)
-        await harness.send(.select(.primary), .moveDown, .deleteSelected, .togglePinSelected)
+        await harness.send(.moveDown, .deleteSelected, .togglePinSelected)
         #expect(harness.actions.selections.isEmpty)
+        #expect(await harness.history.deleted.isEmpty)
+        #expect(await harness.history.pinCalls.isEmpty)
+
+        await harness.send(.select(.primary))
+        let existing: Set<ItemID> = [ItemID(1), ItemID(2)]
+        #expect(harness.actions.selections.count == 1)
+        #expect(harness.actions.selections.allSatisfy { !existing.contains($0.id) }, "no existing item is selected")
+        #expect(await harness.history.summaries(sort: .lastCopied).first?.title == "zzz")
         #expect(await harness.history.deleted.isEmpty)
     }
 

@@ -53,10 +53,10 @@ struct HexSwatchTests {
         #expect(withSwatch.width > without.width + 10)
         #expect(withSwatch.height == PopupLayout.rowHeight)
 
-        // Text that is not a colour code never gets one.
+        // An item without a colour code never gets one.
         let plain = RowModel(
             summary: ClipSummary(
-                id: ItemID(9), kind: .text, title: "FF8800", firstCopiedAt: .now, lastCopiedAt: .now, byteSize: 6
+                id: ItemID(9), kind: .text, title: "colour FF8800", firstCopiedAt: .now, lastCopiedAt: .now, byteSize: 13
             ),
             position: 1
         )

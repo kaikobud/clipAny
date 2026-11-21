@@ -184,6 +184,29 @@ public actor FakeHistory: HistoryReading, HistoryEditing {
         return id
     }
 
+    /// Like the store's record path: merged into the item with the same title (moved
+    /// to the top, copy count + 1), else inserted as item 1; then the unpinned surplus
+    /// over the limit goes from the end, never that item.
+    public func insertManualText(_ text: String, at date: Date, policy: RetentionPolicy) -> RecordOutcome {
+        let id: ItemID
+        let merged: Bool
+        if let index = items.firstIndex(where: { $0.title == text }) {
+            let item = items.remove(at: index)
+            items.insert(item.withCopyCount(item.copyCount + 1), at: 0)
+            id = item.id
+            merged = true
+        } else {
+            id = insertManualText(text, at: date)
+            merged = false
+        }
+        let unpinned = items.filter { !$0.isPinned && $0.id != id }
+        let surplus = max(0, unpinned.count + 1 - max(policy.historyLimit, 0))
+        let evicted = unpinned.suffix(surplus).map(\.id)
+        items.removeAll { evicted.contains($0.id) }
+        publish()
+        return merged ? .merged(id, evicted: evicted) : .inserted(id, evicted: evicted)
+    }
+
     public func applyRetention(_ policy: RetentionPolicy) -> [ItemID] {
         let unpinned = items.filter { !$0.isPinned }
         guard unpinned.count > policy.historyLimit else { return [] }
@@ -255,10 +278,21 @@ private extension ClipSummary {
         copy(title: title, customTitle: customTitle, isPinned: isPinned, pinKey: pinKey, pinOrder: pinOrder)
     }
 
-    private func copy(title: String, customTitle: String?, isPinned: Bool, pinKey: PinKey?, pinOrder: Int?) -> ClipSummary {
+    func withCopyCount(_ copyCount: Int) -> ClipSummary {
+        copy(title: title, customTitle: customTitle, isPinned: isPinned, pinKey: pinKey, pinOrder: pinOrder, copyCount: copyCount)
+    }
+
+    private func copy(
+        title: String,
+        customTitle: String?,
+        isPinned: Bool,
+        pinKey: PinKey?,
+        pinOrder: Int?,
+        copyCount: Int? = nil
+    ) -> ClipSummary {
         ClipSummary(
             id: id, kind: kind, title: title, customTitle: customTitle, isPinned: isPinned, pinKey: pinKey, pinOrder: pinOrder,
-            copyCount: copyCount, firstCopiedAt: firstCopiedAt, lastCopiedAt: lastCopiedAt, source: source,
+            copyCount: copyCount ?? self.copyCount, firstCopiedAt: firstCopiedAt, lastCopiedAt: lastCopiedAt, source: source,
             thumbnailPNG: thumbnailPNG, pixelSize: pixelSize, byteSize: byteSize, colorHex: colorHex, fileCount: fileCount,
             isProtected: isProtected, collection: collection, expiresAt: expiresAt
         )

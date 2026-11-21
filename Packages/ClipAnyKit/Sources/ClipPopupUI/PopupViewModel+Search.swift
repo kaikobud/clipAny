@@ -1,6 +1,7 @@
 import ClipSearch
 import ClipSettings
 import ClipShared
+import Foundation
 import Observation
 
 /// Searching (F-14, F-15; architecture §9).
@@ -83,6 +84,42 @@ extension PopupViewModel {
         if !query.isEmpty {
             runSearch(selecting: .keep)
         }
+    }
+
+    /// F-58: ↩ when a non-blank query matches nothing adds the query as a new text
+    /// item, item 1, through the store's record path (`insertManualText(_:at:policy:)`:
+    /// merged into an identical item, the history size limit applied), indexes it,
+    /// and selects it with the same gesture, so the app copies (or pastes) it like
+    /// any item. That write is clipAny's own (EC-25): the monitor only touches the
+    /// item, it isn't recorded twice. A whitespace-only query does nothing, nor does
+    /// one over the maximum item size when oversized copies are skipped (F-66).
+    func createItemFromQuery(_ gesture: SelectGesture) async {
+        // The search for the latest keystroke decides whether anything matches.
+        await pendingSearch?.value
+        let text = query
+        guard rows.isEmpty, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        let rules = settings.captureRules
+        if rules.oversizeBehaviour == .skip, let limit = rules.maxItemBytes, Int64(text.utf8.count) > limit {
+            logger.notice("typed item over the maximum item size: not stored")
+            return
+        }
+        let outcome: RecordOutcome
+        do {
+            outcome = try await editor.insertManualText(text, at: Date(), policy: rules.retention)
+        } catch {
+            logger.error("creating an item from the search text failed: \(String(describing: error), privacy: .public)")
+            return
+        }
+        await search.upsert(SearchDocument(
+            id: outcome.id,
+            title: TitleSanitizer.title(from: text),
+            text: String(text.prefix(NewClip.searchTextLimit)),
+            ocrText: nil
+        ))
+        if !outcome.evicted.isEmpty {
+            await search.remove(Set(outcome.evicted))
+        }
+        await actions?.select(outcome.id, gesture: gesture)
     }
 
     /// ⌃W (F-17 AC1): trailing whitespace, then the word before it.

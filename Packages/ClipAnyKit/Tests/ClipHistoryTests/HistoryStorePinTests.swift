@@ -193,4 +193,44 @@ struct HistoryStorePinTests {
         #expect(try await store.insertManualText("new note", at: Fixtures.time(11)) == note)
         #expect(try await store.summaries(sort: .lastCopied).first?.copyCount == 2)
     }
+
+    /// F-58: the popup's typed item takes the record path: inserted as item 1 with
+    /// its colour code, merged into an identical item, the size limit evicting the
+    /// oldest unpinned item but never the new one, and text over the inline limit
+    /// stored in a blob.
+    @Test func testManualTextWithPolicyUsesRecordPath() async throws {
+        let store = try HistoryStore.inMemory()
+        try await Fixtures.recordTexts(store, count: 3)
+        let limit = RetentionPolicy(historyLimit: 3, sort: .lastCopied)
+
+        let outcome = try await store.insertManualText("#ff8800", at: Fixtures.time(100), policy: limit)
+        guard case let .inserted(id, evicted) = outcome else {
+            Issue.record("expected an insert, got \(outcome)")
+            return
+        }
+        #expect(evicted.count == 1)
+        let summaries = try await store.summaries(sort: .lastCopied)
+        #expect(summaries.count == 3)
+        #expect(summaries.first?.id == id)
+        #expect(summaries.first?.colorHex == "#FF8800")
+        #expect(!summaries.map(\.id).contains(evicted[0]))
+
+        let again = try await store.insertManualText("#ff8800", at: Fixtures.time(101), policy: limit)
+        #expect(again == .merged(id, evicted: []))
+        #expect(try await store.summaries(sort: .lastCopied).first?.copyCount == 2)
+
+        // A limit of 1 never evicts the item just added.
+        let only = try await store.insertManualText(
+            "solo",
+            at: Fixtures.time(102),
+            policy: RetentionPolicy(historyLimit: 1, sort: .copyCount)
+        )
+        #expect(try await store.summaries(sort: .lastCopied).map(\.id) == [only.id])
+
+        let long = String(repeating: "long text ", count: 10000)
+        let blobbed = try await store.insertManualText(long, at: Fixtures.time(103), policy: Fixtures.policy200)
+        #expect(try await store.content(for: blobbed.id).plainText == long)
+        let documents = try await store.searchDocuments()
+        #expect(documents.first { $0.id == blobbed.id }?.text.count == min(long.count, NewClip.searchTextLimit))
+    }
 }

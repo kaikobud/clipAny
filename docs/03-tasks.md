@@ -1326,16 +1326,18 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `PopupChrome` (pure) says which parts `PopupRootView` draws; the header and footer were already conditional, and hiding them removes only those views. Key routing (`PopupKeyHandler` → `LocalShortcutMatcher`) and the search field's focus never read these settings. The tests host the real `PopupRootView` in an off-screen window (never shown) with the popup's key routing: the fitting height drops by exactly the hidden part, the shortcuts reach their actions, and the revealed `NSSearchField`'s field editor is the first responder. Settings › Appearance gains a "Header and footer" section with "Show title (header)" and "Show footer".
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-069 · Create an item from search text
+### - [x] T-069 · Create an item from search text
 - **Module:** PopupUI + HistoryStore · **Covers:** F-58 · **Depends on:** T-038 · **Size:** S
 - **Files:** `Kit/S/ClipPopupUI/PopupViewModel.swift`, `Kit/S/ClipHistory/HistoryStore+Edit.swift` (`insertManualText`), `Kit/T/ClipPopupUITests/PopupViewModelTests.swift`
 - **Outline:** ↩ with zero results and a non-blank query → `insertManualText` → select → copy (through the normal action).
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `PopupViewModelTests.testReturnWithNoResultsCreatesItem` (F-58 AC1)
     - `PopupViewModelTests.testCreatedItemIsCopiedToPasteboard` (F-58 AC1)
     - `PopupViewModelTests.testWhitespaceQueryDoesNothing`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - Also: `PopupViewModelTests.testCreatedItemGoesThroughStorePath`, `HistoryStorePinTests.testManualTextWithPolicyUsesRecordPath`, `PopupCoordinatorTests.testReturnWithNoResultsCreatesAndCopiesOwnItem` (app-hosted, end to end), `HexColorTests.testCodeInText`
+    - `HistoryEditing.insertManualText(_:at:policy:)` (new requirement; the two-argument form stays for seeding and tests) records the typed text through `HistoryStore.record(_:policy:)`: merged into an identical item (F-37), the history size limit applied in the same transaction sparing the new item (F-35), large text in a blob, search text capped and the colour code set (`HexColor.code(in:)`, now shared with `KindClassifier`). `PopupViewModel`: ↩ with no row waits for the pending search, then, if nothing matches and the query isn't blank, skips text over the maximum item size when oversized copies are skipped (F-66), inserts the item, indexes it (and drops evicted items from the index), and selects it with the same gesture, so the app copies or pastes it through the normal action. That write is clipAny's own (EC-25): the monitor only touches the item. `HistoryGateway` reports evicted items as removals. `PopupViewModelTests.testNoResultsState` (T-032) asserted that ↩ with no results selects nothing; F-58 changes that, so the test now asserts that ↩ selects no existing item and creates "zzz" instead (the other commands still do nothing).
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-070 · Notifications on copy and select
 - **Module:** Permissions + App + Settings (UI) · **Covers:** F-59 · **Depends on:** T-038 · **Size:** S

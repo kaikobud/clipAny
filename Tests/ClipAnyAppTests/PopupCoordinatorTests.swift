@@ -189,6 +189,35 @@ struct PopupCoordinatorTests {
         await harness.tearDown()
     }
 
+    /// F-58 AC1 end to end: typing "new note" (no match) and ↩ stores it as item 1,
+    /// copies it through the real coordinator and paster, and closes the popup. The
+    /// monitor sees clipAny's own write (EC-25): the item is only touched, never
+    /// recorded a second time.
+    @Test func testReturnWithNoResultsCreatesAndCopiesOwnItem() async throws {
+        let harness = EnvironmentHarness()
+        await harness.start()
+        await harness.copy("alpha")
+        await harness.openPopup()
+        let viewModel = harness.environment.viewModel
+        viewModel.query = "new note"
+        await harness.waitUntil { viewModel.noResults }
+        #expect(viewModel.noResults)
+
+        await viewModel.handle(.select(.primary))
+
+        #expect(!harness.popup.isOpen)
+        #expect(harness.environment.popupCoordinator.lastOutcome == .copied)
+        let written = try #require(harness.pasteboard.writes.last)
+        #expect(written.flatMap(\.self).contains { $0.data == Data("new note".utf8) })
+        let handled = harness.environment.capture.handledEventCount
+        await harness.poll()
+        await harness.waitUntil { harness.environment.capture.handledEventCount > handled }
+        let summaries = try await harness.environment.history.summaries(sort: .lastCopied)
+        #expect(summaries.map(\.title) == ["new note", "alpha"])
+        #expect(summaries.first?.copyCount == 1, "not recorded twice")
+        await harness.tearDown()
+    }
+
     /// F-22 AC1: ⌥↩ pastes (⌘V posted) when trusted.
     @Test func testOptionReturnPastesWhenTrusted() async {
         let harness = EnvironmentHarness(trusted: true)

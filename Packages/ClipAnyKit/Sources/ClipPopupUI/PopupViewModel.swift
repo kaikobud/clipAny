@@ -61,10 +61,10 @@ public final class PopupViewModel {
     }
 
     @ObservationIgnored private let reader: any HistoryReading
-    @ObservationIgnored private let editor: any HistoryEditing
+    @ObservationIgnored let editor: any HistoryEditing
     @ObservationIgnored let search: any SearchServing
     @ObservationIgnored let settings: SettingsStore
-    @ObservationIgnored private weak var actions: (any PopupActions)?
+    @ObservationIgnored weak var actions: (any PopupActions)?
     /// Paces the preview's auto-open timer (F-31 AC3).
     @ObservationIgnored let clock: any Clock<Duration>
     @ObservationIgnored private var summaries: [ClipSummary] = []
@@ -75,7 +75,7 @@ public final class PopupViewModel {
     /// Bumped by `start()` and `stop()`; a settings observation from an older
     /// generation stops re-registering.
     @ObservationIgnored var settingsGeneration = 0
-    @ObservationIgnored private let logger = Log.logger(.popup)
+    @ObservationIgnored let logger = Log.logger(.popup)
 
     public init(
         reader: any HistoryReading,
@@ -267,8 +267,12 @@ public final class PopupViewModel {
         }
     }
 
+    /// ↩ (F-21–F-23); with no row, a non-blank query becomes a new item (F-58).
     private func selectCurrent(_ gesture: SelectGesture) async {
-        guard let selection else { return }
+        guard let selection else {
+            await createItemFromQuery(gesture)
+            return
+        }
         await actions?.select(selection, gesture: gesture)
     }
 

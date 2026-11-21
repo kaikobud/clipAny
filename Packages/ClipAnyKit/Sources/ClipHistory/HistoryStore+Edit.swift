@@ -46,18 +46,11 @@ public extension HistoryStore {
         await didRemoveContent(blobNames: replaced, removedItems: true)
     }
 
-    /// F-58: a text item typed by the user, as item 1. An identical existing item is
-    /// merged instead (and returned). No eviction runs here; the next capture applies
-    /// the size limit.
+    /// A text item as item 1, without eviction (seeding and tests; the popup's F-58
+    /// path is ``insertManualText(_:at:policy:)``). An identical existing item is
+    /// merged instead (and returned).
     func insertManualText(_ text: String, at date: Date) async throws -> ItemID {
-        let clip = NewClip(
-            kind: .text,
-            title: TitleSanitizer.title(from: text),
-            searchText: text,
-            contentHash: .text(text),
-            representations: [Representation(pasteboardItemIndex: 0, type: PasteboardType.plainText, data: Data(text.utf8))],
-            capturedAt: date
-        )
+        let clip = Self.manualClip(text, at: date)
         let blobNames = try await writeBlobs(for: clip)
         do {
             let upsert = try await writer.write { database in
@@ -72,5 +65,26 @@ public extension HistoryStore {
             await scrubBlobs(Array(blobNames.values))
             throw error
         }
+    }
+
+    /// F-58: the search field's text as a new item, recorded like a copy
+    /// (``record(_:policy:)``): merged into an identical item (F-37), large text in
+    /// a blob, and the size limit applied in the same transaction (F-35), sparing
+    /// the new item.
+    func insertManualText(_ text: String, at date: Date, policy: RetentionPolicy) async throws -> RecordOutcome {
+        try await record(Self.manualClip(text, at: date), policy: policy)
+    }
+
+    /// A plain-text clip of `text`, as a copy of it would be built (search text capped).
+    static func manualClip(_ text: String, at date: Date) -> NewClip {
+        NewClip(
+            kind: .text,
+            title: TitleSanitizer.title(from: text),
+            searchText: String(text.prefix(NewClip.searchTextLimit)),
+            contentHash: .text(text),
+            representations: [Representation(pasteboardItemIndex: 0, type: PasteboardType.plainText, data: Data(text.utf8))],
+            colorHex: HexColor.code(in: text),
+            capturedAt: date
+        )
     }
 }

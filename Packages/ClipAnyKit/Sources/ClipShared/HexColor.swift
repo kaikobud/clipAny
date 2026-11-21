@@ -37,6 +37,18 @@ public struct HexColor: Hashable, Sendable {
         alpha = components.count == 4 ? components[3] : nil
     }
 
+    /// The uppercase `#RRGGBB(AA)` when the whole text (ignoring surrounding
+    /// whitespace) matches `^#?[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$` (F-06): a copy's or
+    /// a typed item's `colorHex`.
+    public static func code(in text: String) -> String? {
+        // Longer text can't match; never trim a large copy (NFR-06).
+        guard text.utf8.count <= 64 else { return nil }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let digits = trimmed.hasPrefix("#") ? String(trimmed.dropFirst()) : trimmed
+        guard digits.utf8.count == 6 || digits.utf8.count == 8 else { return nil }
+        return HexColor("#" + digits)?.hexString
+    }
+
     /// The canonical uppercase form, `#RRGGBB` or `#RRGGBBAA`.
     public var hexString: String {
         let parts = [red, green, blue] + (alpha.map { [$0] } ?? [])

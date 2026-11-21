@@ -143,6 +143,15 @@ final class HistoryGateway: HistoryReading, HistoryEditing, Sendable {
         try await store().insertManualText(text, at: date)
     }
 
+    /// F-58. Items the size limit evicted go to `removals`, like a delete.
+    func insertManualText(_ text: String, at date: Date, policy: RetentionPolicy) async throws -> RecordOutcome {
+        let outcome = try await store().insertManualText(text, at: date, policy: policy)
+        if !outcome.evicted.isEmpty {
+            removalContinuation.yield(.items(outcome.evicted))
+        }
+        return outcome
+    }
+
     func applyRetention(_ policy: RetentionPolicy) async throws -> [ItemID] {
         try await store().applyRetention(policy)
     }

@@ -35,11 +35,6 @@ enum KindClassifier {
     /// The uppercase `#RRGGBB(AA)` when the whole text (ignoring surrounding
     /// whitespace) matches `^#?[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$` (F-06).
     static func colorHex(in text: String) -> String? {
-        // Longer text can't match; never trim a large copy (NFR-06).
-        guard text.utf8.count <= 64 else { return nil }
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let digits = trimmed.hasPrefix("#") ? String(trimmed.dropFirst()) : trimmed
-        guard digits.utf8.count == 6 || digits.utf8.count == 8 else { return nil }
-        return HexColor("#" + digits)?.hexString
+        HexColor.code(in: text)
     }
 }
