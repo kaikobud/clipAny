@@ -175,9 +175,13 @@ schemes:
       targets:
         clipAny: all
     test:
-      # Debug for now: a locally ad-hoc signed Release app keeps the Hardened
-      # Runtime, whose library validation refuses Sparkle.framework (different
-      # Team ID), so it cannot host tests. T-074 revisits the perf configuration.
+      # Debug on purpose (T-074): only a DEBUG app has the test-host mode
+      # (DebugLaunchConfiguration) that keeps hosted tests off the user's history,
+      # preferences and clipboard; a Release host would run on production data.
+      # A locally ad-hoc signed Release app also can't host tests (Hardened Runtime
+      # library validation refuses Sparkle.framework). Debug is the slower build, so
+      # budgets met here hold for Release. The package's search timings run in
+      # release (scripts/perf.sh).
       config: Debug
       testPlans:
         - path: Tests/TestPlans/Performance.xctestplan

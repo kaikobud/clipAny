@@ -9,10 +9,13 @@
     }
   ],
   "defaultOptions" : {
-
+    "mainThreadCheckerEnabled" : true,
+    "systemAttachmentLifetime" : "keepNever",
+    "uiTestingScreenshotsLifetime" : "keepNever"
   },
   "testTargets" : [
     {
+      "parallelizable" : false,
       "target" : {
         "containerPath" : "container:clipAny.xcodeproj",
         "identifier" : "7ED60D4F542CC94310983936",

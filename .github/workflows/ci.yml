@@ -85,3 +85,47 @@ jobs:
             coverage.lcov
             coverage-summary.txt
           if-no-files-found: warn
+
+  # NFR-01…NFR-07 budgets × 1.5 (ADR-0012 §8): GitHub's macOS VMs are noisier than a
+  # bare M1. Gating on `main` and on PRs labelled `perf`. Locally: `make perf` at 1.0.
+  perf:
+    needs: build-test
+    if: github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'perf')
+    runs-on: macos-14
+    timeout-minutes: 60
+    env:
+      PERF_BUDGET_MULTIPLIER: "1.5"
+      IDLE_CPU_SECONDS: "60"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache pinned tools
+        uses: actions/cache@v4
+        with:
+          path: .tools
+          key: tools-${{ runner.os }}-${{ hashFiles('scripts/tool-versions.env') }}
+      - name: Cache SwiftPM and build output
+        uses: actions/cache@v4
+        with:
+          path: |
+            Packages/ClipAnyKit/.build
+            ~/Library/Caches/org.swift.swiftpm
+            ~/Library/Developer/Xcode/DerivedData/clipAny/SourcePackages
+          key: spm-${{ runner.os }}-${{ hashFiles('Packages/ClipAnyKit/Package.resolved') }}
+          restore-keys: spm-${{ runner.os }}-
+      - name: select-xcode
+        run: scripts/ci-local.sh --step select-xcode
+      - name: bootstrap
+        run: scripts/ci-local.sh --step bootstrap
+      - name: generate
+        run: scripts/ci-local.sh --step generate
+      - name: Performance tests
+        run: scripts/perf.sh
+      - name: Upload performance results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf-results
+          path: |
+            ~/Library/Developer/Xcode/DerivedData/clipAny/PerfResults.xcresult
+            ~/Library/Developer/Xcode/DerivedData/clipAny/perf-report.txt
+          if-no-files-found: warn

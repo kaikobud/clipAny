@@ -51,9 +51,8 @@ coverage: ## Package tests with coverage, coverage.lcov, coverage-summary.txt an
 	$(WITH_XCODE) swift test --package-path $(PACKAGE) --enable-code-coverage && \
 		scripts/coverage-gate.sh
 
-perf: generate ## The Performance test plan (scheme clipAny-Perf)
-	$(WITH_XCODE) xcodebuild -scheme clipAny-Perf -destination '$(DESTINATION)' \
-		-derivedDataPath '$(DERIVED_DATA)' -testPlan Performance test -quiet
+perf: generate ## The performance tests (scripts/perf.sh): package search timings, then the Performance plan
+	scripts/perf.sh
 
 ci: ## The exact CI step sequence (scripts/ci-local.sh, same steps as .github/workflows/ci.yml)
 	scripts/ci-local.sh

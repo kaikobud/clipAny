@@ -1414,7 +1414,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `SignpostTests.testIntervalsEmitted`
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-074 · Performance test NFR-01: popup opens in <100 ms with 1,000 items
+### - [x] T-074 · Performance test NFR-01: popup opens in <100 ms with 1,000 items
 - **Module:** App (perf) · **Covers:** NFR-01, F-08 (AC1 timing) · **Depends on:** T-073 · **Size:** M
 - **Files:** `Tests/ClipAnyPerfTests/PopupOpenPerformanceTests.swift`
 - **Outline:**
@@ -1423,8 +1423,8 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - Assert median < 100 ms × multiplier.
   - Also report through `measure(metrics: [XCTClockMetric()])`.
 - **Definition of Done:**
-  - [ ] Test `PopupOpenPerformanceTests.testPopupOpensUnder100msMedianWith1000Items` passes at multiplier 1.0 on an M1 and at 1.5 on CI.
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] Test `PopupOpenPerformanceTests.testPopupOpensUnder100msMedianWith1000Items` passes at multiplier 1.0 on an M1 and at 1.5 on CI. (T-074: passes at 1.0 on this Apple Silicon host through `make perf`; the CI `perf` job runs it at 1.5 once a GitHub remote exists, a T-089 checklist item.)
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-075 · Performance test NFR-02: search p95 <50 ms per keystroke
 - **Module:** Search (perf) · **Covers:** NFR-02 · **Depends on:** T-073, T-050 · **Size:** M
