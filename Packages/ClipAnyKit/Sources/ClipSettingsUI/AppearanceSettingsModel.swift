@@ -258,6 +258,21 @@ public final class AppearanceSettingsModel {
         set { settings.searchFieldVisibility = newValue }
     }
 
+    // MARK: Header and footer (F-53)
+
+    /// "Show title (header)": on by default. Hidden, the search field still shows
+    /// and has focus (F-53 AC2).
+    public var showHeader: Bool {
+        get { settings.showHeader }
+        set { settings.showHeader = newValue }
+    }
+
+    /// "Show footer": on by default. Hidden, its shortcuts still work (F-53 AC1).
+    public var showFooter: Bool {
+        get { settings.showFooter }
+        set { settings.showFooter = newValue }
+    }
+
     /// The "Show search field" menu's title for each choice.
     public static func title(of visibility: SearchFieldVisibility) -> String {
         switch visibility {

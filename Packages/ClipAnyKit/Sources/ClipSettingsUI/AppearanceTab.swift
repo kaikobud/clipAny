@@ -4,8 +4,8 @@ import SwiftUI
 
 /// Settings › Appearance (requirements §5): "Popup at" (F-11), "Screen" (F-12),
 /// "Pinned items" (F-27), the menu bar (F-46–F-48), the list rows (F-06, F-32,
-/// F-50–F-52), the preview (F-31), "Highlight matches" (F-16) and "Show search
-/// field" (F-17).
+/// F-50–F-52), the preview (F-31), "Highlight matches" (F-16), "Show search
+/// field" (F-17) and the header and footer (F-53).
 struct AppearanceTab: View {
     @Bindable var model: AppearanceSettingsModel
 
@@ -212,6 +212,31 @@ struct AppearanceTab: View {
                 ))
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            }
+            Section(String(
+                localized: "Header and footer",
+                comment: "Settings › Appearance section title: the popup's title and its row of buttons (F-53)."
+            )) {
+                Toggle(
+                    String(localized: "Show title (header)", comment: "Settings toggle: the popup shows the app name at the top (F-53)."),
+                    isOn: $model.showHeader
+                )
+                .accessibilityIdentifier("showHeaderToggle")
+                Toggle(
+                    String(
+                        localized: "Show footer",
+                        comment: "Settings toggle: the popup shows Clear, Settings, About and Quit at the bottom (F-53)."
+                    ),
+                    isOn: $model.showFooter
+                )
+                .accessibilityIdentifier("showFooterToggle")
+                Text(String(
+                    localized: "Hidden or not, the footer’s shortcuts work: ⌥⌘⌫ clears and ⌘, opens Settings.",
+                    comment: "Settings: explanation under Show footer (F-53 AC1)."
+                ))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
         .formStyle(.grouped)

@@ -1,3 +1,4 @@
+import ClipSettings
 import CoreGraphics
 
 /// The popup list's structure and sizes, independent of SwiftUI (F-27, F-49, F-50).
@@ -72,4 +73,34 @@ public struct PopupListEntry: Identifiable, Equatable, Sendable {
     public let kind: Kind
     public let row: RowModel?
     public let id: String
+}
+
+/// Which parts of the popup show around the list (F-17, F-53). Hiding the header or
+/// the footer only removes those views: the key handling (`PopupKeyHandler`,
+/// `LocalShortcutMatcher`) and the search field's focus don't depend on them, so
+/// ⌥⌘⌫, ⌘, and typing keep working (F-53 AC1, AC2).
+public struct PopupChrome: Equatable, Sendable {
+    /// "Show title (header)" (F-53).
+    public let showsHeader: Bool
+    /// The search field is revealed (F-17 AC3); it stays in the view, focused, either way.
+    public let showsSearchField: Bool
+    /// "Show footer" (F-53): Clear, Settings, About and Quit.
+    public let showsFooter: Bool
+
+    public init(showsHeader: Bool, showsSearchField: Bool, showsFooter: Bool) {
+        self.showsHeader = showsHeader
+        self.showsSearchField = showsSearchField
+        self.showsFooter = showsFooter
+    }
+
+    /// The current settings; reading them registers for observation.
+    @MainActor
+    public init(settings: SettingsStore, showsSearchField: Bool) {
+        self.init(showsHeader: settings.showHeader, showsSearchField: showsSearchField, showsFooter: settings.showFooter)
+    }
+
+    /// The smallest popup height with these parts: room for three rows (F-49 AC2).
+    public var minimumHeight: CGFloat {
+        PopupLayout.minimumHeight(showHeader: showsHeader, showSearchField: showsSearchField, showFooter: showsFooter)
+    }
 }

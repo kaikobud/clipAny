@@ -961,6 +961,30 @@
         }
       }
     },
+    "Header and footer" : {
+      "comment" : "Settings › Appearance section title: the popup's title and its row of buttons (F-53).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Header and footer"
+          }
+        }
+      }
+    },
+    "Hidden or not, the footer’s shortcuts work: ⌥⌘⌫ clears and ⌘, opens Settings." : {
+      "comment" : "Settings: explanation under Show footer (F-53 AC1).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hidden or not, the footer’s shortcuts work: ⌥⌘⌫ clears and ⌘, opens Settings."
+          }
+        }
+      }
+    },
     "Highlight matches" : {
       "comment" : "Settings: how matched characters are shown in search results (F-16).",
       "extractionState" : "manual",
@@ -2305,6 +2329,18 @@
         }
       }
     },
+    "Show footer" : {
+      "comment" : "Settings toggle: the popup shows Clear, Settings, About and Quit at the bottom (F-53).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show footer"
+          }
+        }
+      }
+    },
     "Show menu bar icon" : {
       "comment" : "Settings toggle: show the status item (F-46).",
       "extractionState" : "manual",
@@ -2349,6 +2385,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show special symbols"
+          }
+        }
+      }
+    },
+    "Show title (header)" : {
+      "comment" : "Settings toggle: the popup shows the app name at the top (F-53).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show title (header)"
           }
         }
       }

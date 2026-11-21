@@ -1,6 +1,11 @@
+import AppKit
+import Carbon.HIToolbox
+import ClipHotkeys
+import ClipSettings
 import ClipShared
 import ClipTestSupport
 import Foundation
+import SwiftUI
 import Testing
 @testable import ClipPopupUI
 
@@ -75,9 +80,120 @@ struct PopupLayoutTests {
         #expect(PopupLayout.chromeHeight(showHeader: false, showSearchField: true, showFooter: false) < chrome)
     }
 
+    /// F-53 AC1: with the footer hidden, the popup draws no footer (its height drops
+    /// by the footer and its divider), and ⌥⌘⌫, ⇧⌥⌘⌫ and ⌘, still reach their
+    /// actions through the popup's key routing.
+    @Test @MainActor func testFooterHiddenShortcutsStillWork() async {
+        let shown = await HostedPopup(items("one", "two"))
+        let hidden = await HostedPopup(items("one", "two")) { $0.showFooter = false }
+        #expect(shown.chrome.showsFooter)
+        #expect(!hidden.chrome.showsFooter)
+        #expect(hidden.chrome.showsHeader && hidden.chrome.showsSearchField)
+        #expect(shown.fittingHeight - hidden.fittingHeight == PopupLayout.footerHeight + PopupLayout.dividerHeight)
+
+        #expect(await hidden.press(kVK_Delete, "\u{7F}", [.command, .option]))
+        #expect(hidden.harness.actions.clearRequests == [.unpinned])
+        #expect(await hidden.press(kVK_Delete, "\u{7F}", [.command, .option, .shift]))
+        #expect(hidden.harness.actions.clearRequests == [.unpinned, .all])
+        #expect(await hidden.press(kVK_ANSI_Comma, ",", .command))
+        #expect(hidden.harness.actions.settingsCount == 1)
+        // The list keys still work too.
+        #expect(await hidden.press(kVK_DownArrow, "\u{F701}"))
+        #expect(hidden.harness.selectedTitle == "two")
+    }
+
+    /// F-53 AC2: with "Show title (header)" off and "Show search field" = Always, the
+    /// popup draws no title, the search field is there (with its height) and holds
+    /// key focus, and typing "a" filters the list.
+    @Test @MainActor func testHeaderHiddenSearchFieldStillFocused() async throws {
+        let shown = await HostedPopup(items("apple", "berry", "cherry"))
+        let popup = await HostedPopup(items("apple", "berry", "cherry")) { settings in
+            settings.showHeader = false
+            settings.searchFieldVisibility = .always
+        }
+        #expect(!popup.chrome.showsHeader)
+        #expect(popup.chrome.showsSearchField && popup.chrome.showsFooter)
+        #expect(shown.fittingHeight - popup.fittingHeight == PopupLayout.headerHeight)
+
+        let field = try #require(popup.searchFields.first)
+        #expect(popup.searchFields.count == 1)
+        #expect(field.frame.height > 0, "revealed, not collapsed")
+        popup.searchField.focus()
+        let editor = try #require(popup.searchField.editor)
+        #expect(popup.window.firstResponder === editor)
+        #expect(editor.delegate === field, "the search field's own field editor")
+
+        editor.insertText("a", replacementRange: editor.selectedRange())
+        await popup.harness.viewModel.pendingSearch?.value
+        #expect(popup.harness.viewModel.query == "a")
+        #expect(popup.harness.titles == ["apple"])
+    }
+
     @Test func testContentHeightForMaxVisibleRows() {
         let chrome = PopupLayout.chromeHeight(showHeader: true, showSearchField: true, showFooter: true)
         let height = PopupLayout.height(forVisibleRows: 5, showHeader: true, showSearchField: true, showFooter: true)
         #expect(height == chrome + 5 * PopupLayout.rowHeight)
+    }
+}
+
+/// `PopupRootView` over a `Harness`, hosted in an off-screen window (never shown),
+/// with the popup's key routing, as `PopupController` wires them.
+@MainActor
+private final class HostedPopup {
+    let harness: Harness
+    let searchField = SearchFieldController()
+    let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 450, height: 500), styleMask: [.titled], backing: .buffered, defer: true)
+    let host: NSHostingView<PopupRootView>
+    let keys: PopupKeyHandler
+
+    init(_ summaries: [ClipSummary], configure: (SettingsStore) -> Void = { _ in }) async {
+        harness = await Harness(summaries)
+        configure(harness.settings)
+        host = NSHostingView(rootView: PopupRootView(
+            viewModel: harness.viewModel,
+            settings: harness.settings,
+            searchField: searchField,
+            thumbnails: ThumbnailCache(),
+            appIcons: AppIconCache { _ in nil },
+            productName: "clipAny"
+        ))
+        keys = PopupKeyHandler(
+            viewModel: harness.viewModel,
+            searchField: searchField,
+            bindings: { pinKeys in
+                var bindings = LocalBindings.defaults
+                bindings.pinKeys = pinKeys
+                return bindings
+            },
+            pasteboardText: { nil }
+        )
+        window.contentView = host
+        host.layoutSubtreeIfNeeded()
+    }
+
+    /// What the root view shows around the list, from the same settings.
+    var chrome: PopupChrome {
+        PopupChrome(settings: harness.settings, showsSearchField: harness.viewModel.showsSearchField)
+    }
+
+    /// The content's smallest height: the header, field, footer and three rows.
+    var fittingHeight: CGFloat {
+        host.fittingSize.height
+    }
+
+    var searchFields: [NSSearchField] {
+        func fields(in view: NSView) -> [NSSearchField] {
+            (view as? NSSearchField).map { [$0] } ?? view.subviews.flatMap(fields(in:))
+        }
+        return fields(in: host)
+    }
+
+    /// A key-down through the popup's routing; `true` when it was a popup command.
+    func press(_ keyCode: Int, _ characters: String, _ modifiers: KeyModifiers = []) async -> Bool {
+        let handled = keys.handle(KeyPress(keyCode: UInt16(keyCode), charactersIgnoringModifiers: characters, modifiers: modifiers))
+        for _ in 0 ..< 20 {
+            await Task.yield()
+        }
+        return handled
     }
 }

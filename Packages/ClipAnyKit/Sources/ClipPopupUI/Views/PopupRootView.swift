@@ -2,7 +2,7 @@ import ClipSettings
 import SwiftUI
 
 /// The popup's content (ADR-0006): header, search field, list (or an empty state) and
-/// footer, each shown per the Appearance settings (F-17, F-53).
+/// footer, each shown per the Appearance settings (``PopupChrome``, F-17, F-53).
 public struct PopupRootView: View {
     @Bindable var viewModel: PopupViewModel
     let settings: SettingsStore
@@ -28,8 +28,9 @@ public struct PopupRootView: View {
     }
 
     public var body: some View {
+        let chrome = PopupChrome(settings: settings, showsSearchField: showsSearchField)
         VStack(spacing: 0) {
-            if settings.showHeader {
+            if chrome.showsHeader {
                 HeaderView(title: productName)
             }
             // Always in the view, so it keeps key focus; collapsed while hidden (F-17 AC3).
@@ -49,7 +50,7 @@ public struct PopupRootView: View {
                     appIcons: appIcons
                 )
             }
-            if settings.showFooter {
+            if chrome.showsFooter {
                 Divider()
                 FooterView(productName: productName) { action in
                     Task { await viewModel.perform(action) }
@@ -59,11 +60,7 @@ public struct PopupRootView: View {
         .frame(
             minWidth: PopupLayout.minimumWidth,
             maxWidth: .infinity,
-            minHeight: PopupLayout.minimumHeight(
-                showHeader: settings.showHeader,
-                showSearchField: showsSearchField,
-                showFooter: settings.showFooter
-            ),
+            minHeight: chrome.minimumHeight,
             maxHeight: .infinity
         )
         .background(.regularMaterial)

@@ -93,6 +93,18 @@ struct AppearanceSettingsModelTests {
         #expect(!settings.store.showAppIcons)
     }
 
+    /// F-53: "Show title (header)" and "Show footer" (both on by default) write the
+    /// settings the popup reads.
+    @Test func testHeaderAndFooterToggles() {
+        let model = AppearanceSettingsModel(settings: settings.store)
+        #expect(model.showHeader)
+        #expect(model.showFooter)
+        model.showHeader = false
+        model.showFooter = false
+        #expect(!settings.store.showHeader)
+        #expect(!settings.store.showFooter)
+    }
+
     /// F-51, F-52, F-06: "Image height" (default 40, clamped to 16–200), "Show special
     /// symbols" (default off) and "Show HEX colour swatch" (default on) write the
     /// settings the popup's rows read.
