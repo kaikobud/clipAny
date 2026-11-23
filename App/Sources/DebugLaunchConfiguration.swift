@@ -95,7 +95,7 @@
             let pasteboardName = options.pasteboardName ?? "\(config.bundleIdentifier).uitests.\(UUID().uuidString)"
             dependencies.pasteboard = { SystemPasteboard(NSPasteboard(name: NSPasteboard.Name(pasteboardName))) }
             dependencies.pasteboardText = { NSPasteboard(name: NSPasteboard.Name(pasteboardName)).string(forType: .string) }
-            dependencies.startsHotkeys = false
+            Self.keepHotkeysUnregistered(&dependencies)
             dependencies.notifications = NoNotifications()
             dependencies.makeUpdater = { InertUpdateController() }
             dependencies.seed = options.seed
@@ -128,7 +128,7 @@
             let pasteboardName = "\(config.bundleIdentifier).testhost.\(UUID().uuidString)"
             dependencies.pasteboard = { SystemPasteboard(NSPasteboard(name: NSPasteboard.Name(pasteboardName))) }
             dependencies.pasteboardText = { NSPasteboard(name: NSPasteboard.Name(pasteboardName)).string(forType: .string) }
-            dependencies.startsHotkeys = false
+            Self.keepHotkeysUnregistered(&dependencies)
             dependencies.notifications = NoNotifications()
             dependencies.makeUpdater = { InertUpdateController() }
             return dependencies
@@ -137,6 +137,14 @@
 
     @MainActor
     extension DebugLaunchConfiguration {
+        /// No handlers, and no Carbon registration either: KeyboardShortcuts registers a
+        /// name's default (⇧⌘C) when it first stores it, which would take the key from
+        /// every app while the tests run.
+        private static func keepHotkeysUnregistered(_ dependencies: inout AppDependencies) {
+            dependencies.startsHotkeys = false
+            dependencies.hotkeyRegistry.unregister(HotkeyName.allCases)
+        }
+
         /// Test modes never start another instance: it would run outside the test
         /// mode, on the user's real data, preferences and clipboard.
         static func skipRelaunch() async {

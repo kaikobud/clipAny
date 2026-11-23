@@ -15,7 +15,8 @@ The architecture has twelve logical modules (App, ClipboardMonitor, HistoryStore
    - `ClipAnyPerfTests`: XCTest `measure` and timing tests hosted in the app.
    - `ClipAnyUITests`: XCUITest.
    - Schemes `clipAny` (test plan `Unit`) and `clipAny-Perf` (test plan `Performance`).
-   - The **single source of the bundle id and product name**: top-level `settings.base.APP_BUNDLE_ID: com.clipany.app` and `APP_PRODUCT_NAME: clipAny`. Targets use `$(APP_BUNDLE_ID)` / `$(APP_PRODUCT_NAME)`. Test bundles use `$(APP_BUNDLE_ID).tests` and `$(APP_BUNDLE_ID).uitests`.
+   - The **single source of the bundle id and product name**: top-level `settings.base.APP_BUNDLE_ID: com.clipany.app` and `APP_PRODUCT_NAME: clipAny`. Targets use `$(APP_BUNDLE_ID)$(APP_BUNDLE_ID_SUFFIX)` / `$(APP_PRODUCT_NAME)`. Test bundles add `.tests`, `.perftests` and `.uitests`.
+   - **Debug builds have their own id** (added 2026-11-24): `APP_BUNDLE_ID_SUFFIX` is empty in Release and `.debug` in Debug. AppKit (a hidden status item, window state) and KeyboardShortcuts write to `UserDefaults.standard`, which can't be injected, so before this the tests rewrote the released app's preferences file. Consequence: macOS treats a Debug build as a separate app for permissions and preferences; the data directory, which comes from the product name, is the same.
 2. **Local package `Packages/ClipAnyKit`** (`swift-tools-version: 6.0`, `platforms: [.macOS(.v14)]`, `swiftLanguageModes: [.v6]`). It has one library target per module. Targets carry a `Clip` prefix so that module names never clash with type names (`HistoryStore` the type vs the module) or with SwiftUI (`Settings` scene):
 
 | Logical module | SPM target | Allowed dependencies |

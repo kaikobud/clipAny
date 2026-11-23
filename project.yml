@@ -19,6 +19,11 @@ settings:
   base:
     APP_BUNDLE_ID: com.clipany.app
     APP_PRODUCT_NAME: clipAny
+    # Debug builds (and so every test) have their own bundle id and preferences domain:
+    # AppKit and KeyboardShortcuts write to UserDefaults.standard, and tests must never
+    # change the released app's preferences.
+    APP_BUNDLE_ID_SUFFIX: ""
+    APP_BUNDLE_ID_SUFFIX[config=Debug]: .debug
     # Sparkle (F-55, architecture §3.11): the appcast URL and the EdDSA public key,
     # defined only here and read through Info.plist (SUFeedURL, SUPublicEDKey).
     # Both are PLACEHOLDERS: a reserved, unresolvable domain (RFC 2606 ".invalid")
@@ -80,7 +85,7 @@ targets:
         # A fixed Swift module name, so tests can `@testable import ClipAnyApp`
         # without repeating the product name.
         PRODUCT_MODULE_NAME: ClipAnyApp
-        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)$(APP_BUNDLE_ID_SUFFIX)
         INFOPLIST_FILE: App/Info.plist
         CODE_SIGN_ENTITLEMENTS: App/clipAny.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: ""
@@ -109,7 +114,7 @@ targets:
       - target: clipAny
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).tests
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)$(APP_BUNDLE_ID_SUFFIX).tests
         GENERATE_INFOPLIST_FILE: YES
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/$(APP_PRODUCT_NAME).app/Contents/MacOS/$(APP_PRODUCT_NAME)
         BUNDLE_LOADER: $(TEST_HOST)
@@ -129,7 +134,7 @@ targets:
       - target: clipAny
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).perftests
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)$(APP_BUNDLE_ID_SUFFIX).perftests
         GENERATE_INFOPLIST_FILE: YES
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/$(APP_PRODUCT_NAME).app/Contents/MacOS/$(APP_PRODUCT_NAME)
         BUNDLE_LOADER: $(TEST_HOST)
@@ -152,7 +157,7 @@ targets:
         product: ClipAnyKit
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).uitests
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)$(APP_BUNDLE_ID_SUFFIX).uitests
         GENERATE_INFOPLIST_FILE: YES
         # The XCUITest runner is ad-hoc signed; with the Hardened Runtime its library
         # validation refuses to load the (also ad-hoc signed) test bundle. Hardened

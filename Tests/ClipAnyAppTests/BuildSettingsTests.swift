@@ -1,3 +1,4 @@
+import ClipShared
 import Foundation
 import Testing
 
@@ -21,14 +22,26 @@ struct BuildSettingsTests {
         #expect(!bundleID.isEmpty)
         #expect(!productName.isEmpty)
 
-        #expect(Bundle.main.bundleIdentifier == bundleID)
+        // Hosted tests run on the Debug build, which has a suffix (see below).
+        let debugSuffix = try RepositoryFiles.projectBaseSetting("APP_BUNDLE_ID_SUFFIX[config=Debug]")
+        #expect(Bundle.main.bundleIdentifier == bundleID + debugSuffix)
         #expect(Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String == productName)
         #expect(Bundle.main.bundleURL.lastPathComponent == "\(productName).app")
 
         // project.yml mentions each literal exactly once: on its APP_* line.
         let projectYML = try RepositoryFiles.projectYML()
         #expect(projectYML.components(separatedBy: bundleID).count == 2)
-        #expect(projectYML.contains("PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)\n"))
+        #expect(projectYML.contains("PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)$(APP_BUNDLE_ID_SUFFIX)\n"))
         #expect(projectYML.contains("PRODUCT_NAME: $(APP_PRODUCT_NAME)\n"))
+    }
+
+    /// Debug builds have their own bundle id, so their own preferences domain: what AppKit
+    /// and KeyboardShortcuts save in the standard defaults during tests (a hidden status
+    /// item, the default shortcut) never reaches the released app's preferences. Release
+    /// keeps the plain id.
+    @Test func testDebugBuildsNeverUseTheReleasePreferencesDomain() throws {
+        #expect(try RepositoryFiles.projectBaseSetting("APP_BUNDLE_ID_SUFFIX").isEmpty)
+        #expect(try RepositoryFiles.projectBaseSetting("APP_BUNDLE_ID_SUFFIX[config=Debug]") == ".debug")
+        #expect(AppConfig.current.bundleIdentifier != AppConfig.fallback.bundleIdentifier)
     }
 }

@@ -2,6 +2,7 @@ import AppKit
 import ClipHotkeys
 import ClipSettings
 import ClipShared
+import KeyboardShortcuts
 import os
 import SwiftUI
 
@@ -27,6 +28,7 @@ public final class SettingsWindowController {
 
     /// - Parameters:
     ///   - history: the pins' reads and edits for Settings › Pins (F-28, F-29).
+    ///   - currentShortcut: a name's stored shortcut (KeyboardShortcuts by default).
     ///   - updater: the app's updater (F-55); without one, General shows no Updates section.
     ///   - activate: activates clipAny (`NSApp.activate()`, the macOS 14 API). macOS
     ///     grants it when clipAny received the user's last input (a menu click, ⌘,).
@@ -38,11 +40,20 @@ public final class SettingsWindowController {
         maintenance: any SettingsMaintenanceActions,
         history: any HistoryReading & HistoryEditing,
         productName: String,
+        currentShortcut: @escaping @MainActor (HotkeyName) -> KeyboardShortcuts.Shortcut? = { name in
+            KeyboardShortcuts.getShortcut(for: name.keyboardShortcutsName)
+        },
         updater: (any UpdateControlling)? = nil,
         activate: @escaping @MainActor () -> Void = { NSApp.activate() }
     ) {
         self.activate = activate
-        general = GeneralSettingsModel(settings: settings, accessibility: accessibility, conflicts: conflicts, loginItem: loginItem)
+        general = GeneralSettingsModel(
+            settings: settings,
+            accessibility: accessibility,
+            conflicts: conflicts,
+            loginItem: loginItem,
+            currentShortcut: currentShortcut
+        )
         updates = updater.map(UpdateSettingsModel.init(updater:))
         storage = StorageSettingsModel(settings: settings, maintenance: maintenance)
         appearance = AppearanceSettingsModel(settings: settings)

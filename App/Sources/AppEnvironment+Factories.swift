@@ -81,6 +81,7 @@ extension AppEnvironment {
             maintenance: services.maintenance,
             history: services.history,
             productName: productName,
+            currentShortcut: { registry.shortcut(for: $0) },
             updater: services.updater,
             activate: dependencies.activateApp
         )

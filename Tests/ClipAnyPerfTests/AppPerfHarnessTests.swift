@@ -1,3 +1,4 @@
+import ClipShared
 import XCTest
 
 /// Proves the app-hosted XCTest performance harness runs (Performance test plan).
@@ -11,5 +12,6 @@ final class AppPerfHarnessTests: XCTestCase {
             hostBundleID = Bundle.main.bundleIdentifier
         }
         XCTAssertNotNil(hostBundleID)
+        XCTAssertNotEqual(hostBundleID, AppConfig.fallback.bundleIdentifier, "the host never uses the release preferences")
     }
 }

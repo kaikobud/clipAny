@@ -44,7 +44,7 @@ final class ManualUITests: XCTestCase {
     }
 
     /// NFR-12, F-22 AC2, F-24 AC4 (T-039) with the real TCC state, guided. Before:
-    /// `tccutil reset Accessibility com.clipany.app`. The Debug build runs in UI-test
+    /// `tccutil reset Accessibility com.clipany.app.debug`. The Debug build runs in UI-test
     /// mode with the **real** Accessibility check (no fake): launch, copy, ↩ and ⌥↩
     /// must show no system prompt (the tester watches); ⌥↩ shows clipAny's sheet.
     /// Clicking "Grant access…" must then show the system prompt (the tester confirms
@@ -52,7 +52,7 @@ final class ManualUITests: XCTestCase {
     @MainActor
     func testFreshInstallNoTCCPromptUntilGrantAccess() throws {
         try requireManualRun(
-            "tccutil reset Accessibility com.clipany.app; watch for the system prompt: none on launch, copy, ↩, ⌥↩; "
+            "tccutil reset Accessibility com.clipany.app.debug; watch for the system prompt: none on launch, copy, ↩, ⌥↩; "
                 + "⌥↩ shows clipAny's sheet; clicking Grant access… shows the system prompt."
         )
         let harness = UITestApp(seed: ["manual tcc item"])

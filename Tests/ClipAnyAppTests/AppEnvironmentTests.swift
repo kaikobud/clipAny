@@ -1,7 +1,9 @@
 import AppKit
 import ClipHistory
+import ClipHotkeys
 import ClipSearch
 import ClipShared
+import KeyboardShortcuts
 import Testing
 @testable import ClipAnyApp
 
@@ -98,8 +100,24 @@ struct AppEnvironmentTests {
         let environment = try #require(delegate.environment)
         #expect(environment.accessibility is SpyAccessibilityPermission)
         #expect(!environment.hotkeys.isRunning)
+        // Not just without handlers: KeyboardShortcuts registers a default when it stores it.
+        #expect(!KeyboardShortcuts.isEnabled(for: .togglePopup))
         // NFR-09, architecture §11 (T-043): the real data directory is never resolved.
         #expect(AppPaths.productionResolutionCount == 0)
+    }
+
+    /// Settings reads the shortcuts through the injected registry, like the hotkeys and
+    /// the popup, and never from KeyboardShortcuts' own storage.
+    @Test func testSettingsReadsShortcutsThroughTheInjectedRegistry() async {
+        let harness = EnvironmentHarness()
+        await harness.start()
+        let general = harness.environment.settingsWindow.general
+        #expect(general.defaultHint(for: .pinItem) != nil, "nothing recorded: the default is in use")
+
+        harness.registry.setShortcut(KeyboardShortcuts.Shortcut(.k, modifiers: [.option]), for: .pinItem)
+
+        #expect(general.defaultHint(for: .pinItem) == nil)
+        await harness.tearDown()
     }
 
     /// F-46 AC1 through the composed app: with "Show menu bar icon" off the status

@@ -25,15 +25,7 @@ The work runs as a pipeline with quality gates, with the main session as Coordin
 
 Counts (102 tasks): **81 Done and verified · 1 Done but not verified (T-082) · 1 In progress (T-083) · 19 Not started · 0 Blocked.**
 
-**Exact next step:** on an idle Mac, on branch `wip/handoff`, run:
-
-```bash
-cd ~/Documents/ClipAny
-export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
-CLIPANY_ALLOW_ANY_XCODE=1 make ci
-```
-
-If it is green, tick T-083 (see section 4), commit it, and continue with T-084. If `SettingsUITests.testGeneralTabShowsShortcutRecorders` fails again **with nobody using the Mac**, treat it as a real defect and fix it first. Note that a full `make ci` currently also rewrites the real `com.clipany.app` shortcut preference (watch item 1 in section 4).
+**Exact next step (updated 2026-11-24 after the green `make ci` at 02:21):** with the user's OK for each run and an idle Mac, run `make perf`, then the UI suite twice, the diff scan and the light/dark window-only screenshots (T-082 gate). If they pass, mark T-082 verified, tick T-083 (section 4) and commit. Then T-084, watch items 2-5, T-101, T-102, T-085 to T-100. Commit to `wip/handoff` only; never `main`, never push (user, 2026-11-24). Ask for the user's OK before every `make ci` or UI test run. Never mark a manual check as passed; 18 tasks have open ones (†). Stop after every 5 tasks for a fresh session.
 
 ## 3. Task table
 
@@ -187,7 +179,7 @@ Still to do before it counts as verified:
    - *action* on ten named pop-up/menu buttons. That the audit wants AXShowMenu is **inferred**.
    - *parent/child* for an element outside the app's tree while a text field has focus. That it is AppKit's text-cursor window is **inferred**.
    - *contrast*: a finding is dropped when the element's own pixels measure ≥ 4.5:1, on any element, or while the text is scrolled out of view.
-   - The code comments and the T-082 note in `docs/03-tasks.md` state both inferences as facts. Correct the wording or get proof.
+   - Done 2026-11-24: the code comments and the T-082 note now say what is inferred. The user accepted the contrast and parent/child filters.
 4. Not covered by the audits: the loading state, the explainer window and the alerts. Not run: VoiceOver, the real Increase Contrast setting, macOS 14, Xcode 16.
 
 Beyond the outline it also added: ⌘W closes Settings; Tab reaches the footer (not the Clear menu); footer Clear is a button plus a menu; darker Settings notes; DEBUG option `-ClipAnyUITestAppearance`.
@@ -209,6 +201,7 @@ Finished (no half-done edits):
 
 Last results:
 
+- **2026-11-24 02:21, idle Mac, tree = b346ecd plus the watch item 1 fix: `make ci` exit 0, 9/9, 0 warnings, Unit plan 123/0/2, coverage gate ok (ClipHistory 95.60, ClipMonitor 95.17, ClipPaster 94.29, ClipSearch 99.57).** The results below are older.
 - Executor-reported: the two pseudo-localization tests and the German audit passed in separate runs.
 - **Last complete `make ci` FAILED at step test-unit: 120 passed / 1 failed / 2 skipped** (counts executor-reported; I checked the log for the failing step). Failure: `SettingsUITests.testGeneralTabShowsShortcutRecorders`, "General: missing autoCheckUpdatesToggle". The log shows clipAny losing focus repeatedly while the desktop was in use (a permission prompt for another app appeared around then). Probably environmental, **not proven**.
 - The repeat run was killed by the stop, so it has no result.
@@ -233,9 +226,9 @@ Two drafts, **never compiled**, are saved in `docs/handoff/T-084-drafts/` (as `.
 - EC-30: `testLiveUpdateKeepsSelectionOnSameItem` exists, but the DoD-named `PopupViewModelTests.testCopiesArrivingWhileOpenKeepSelection` does not.
 - The missing badge and the notice need German text and must pass the T-082 audits.
 
-### Watch items of batch 3 (none fixed)
+### Watch items of batch 3 (1 fixed, 4 open)
 
-1. **Tests rewrite the real `com.clipany.app` defaults** (`KeyboardShortcuts_togglePopup`). Trigger not found. One route by reading: `KeyboardShortcuts.Name.togglePopup` has a default, so creating it writes to `UserDefaults.standard` when the key is absent, and the UI-test and test-host modes in `App/Sources/DebugLaunchConfiguration.swift` keep the production registry. That doesn't explain rewrites of an existing key. Plist mtimes 01:06 and 01:24 match the start of full `make ci` runs; unchanged by UI-only runs and by the hosted SettingsWindowController, UITestLaunchOptions and MenuControl tests. Next: bisect the other ClipAnyAppTests suites. A fix must keep argument overrides (`KeyboardOnlyUITests` uses `-KeyboardShortcuts_togglePreview`). Earlier suspects: `ShortcutRecorderRow.swift:16`, `GeneralSettingsModel.swift:38`.
+1. **Fixed 2026-11-24: tests rewrote the real `com.clipany.app` preferences file.** Cause (confirmed with a throwaway app): hiding a status item makes AppKit save `NSStatusItem VisibleCC Item-0` in `UserDefaults.standard`, and removing the item deletes it, so the file was rewritten with the same contents. `AppDelegateTests.testReopenOpensSettings` and `AppEnvironmentTests.testHiddenMenuBarIconHotkeyStillOpensPopup` do that. The shortcut value itself was most likely never rewritten. Fix: Debug builds have their own bundle id (`APP_BUNDLE_ID_SUFFIX`, `com.clipany.app.debug`; Release is unchanged; ADR-0002), Settings reads shortcuts through the injected registry, and test modes leave ⇧⌘C unregistered. After a full `make ci` the real file was byte-identical (same inode and date). Backup: `~/ClipAny-prefs-backup-20261124/`.
 2. **Popup stuck on "Loading history…"** if the summary observation fails. Root cause by reading: `PopupViewModel.subscribe()` only logs the error, so `hasLoadedHistory` stays false. Not reproduced.
 3. **"Invalid view geometry: width is negative"** in `AppEnvironmentTests.testBuildsGraphWithFakes()`. Not started.
 4. **A torn-down AppEnvironment keeps about 33 MB.** Not started.
@@ -319,8 +312,8 @@ Swift 6 strict concurrency with code limited to Swift 6.0 features (CI target is
 
 Known problems:
 
-- `SettingsUITests.testGeneralTabShowsShortcutRecorders` failed in the last full run (section 4).
-- The five watch items (section 4). The first matters most: tests modify the user's real shortcut preference.
+- `SettingsUITests.testGeneralTabShowsShortcutRecorders` failed once (2026-11-24 01:24 run, section 4) and passed in the idle run at 02:21. The cause of the failure is not proven.
+- Four open watch items (section 4). `make perf` runs have also left 91 `com.clipany.app.perftests.*.plist` files in `~/Library/Preferences` (not removed).
 - Storage gaps: copies over 50 MB are skipped silently (T-093); no disk-full message (T-102); multi-image de-dup loses data (T-101); no total disk limit (accepted).
 - 2 `LaunchUITests` status-item tests skip on macOS 26+ by design.
 - ⌃Space (default preview shortcut, F-31) never reached the app in the UI tests on this host. Early audit runs synthesized ⌃Space, which may have switched the user's keyboard layout. Tests now use ⌥Y.
@@ -384,9 +377,9 @@ To see the app safely, launch the Debug build from a directory outside the repo 
 
 ## 10. Questions waiting for the user
 
-1. **After T-083 passes, may commits go to `main` again** (as before the handoff)? Recommendation: yes. (Where to commit the handoff is already answered: `wip/handoff`.)
-2. **T-083: accept one app-wide string catalog** instead of one per module? Recommendation: yes; architecture §2.1 says so.
-3. **T-082: accept the contrast filter** (drop a finding when the pixels measure ≥ 4.5:1) **and the parent/child filter?** Recommendation: keep both, but correct the wording of what is inferred.
+1. ~~Commits to `main`~~ **Answered 2026-11-24: no; stay on `wip/handoff`, do not push.**
+2. ~~T-083: one app-wide string catalog~~ **Answered 2026-11-24 ("go" to the recommendation): accepted.**
+3. ~~T-082: the contrast and parent/child filters~~ **Answered 2026-11-24 ("go" to the recommendation): keep both, wording corrected.** Also accepted: Debug builds get the bundle id `com.clipany.app.debug`.
 4. **F-31: keep ⌃Space as the default preview shortcut?** macOS uses it to switch input sources when there are several. No recommendation yet; it needs a check on a Mac with one layout.
 5. **Who reviews the German text?** Not blocking; on the T-089 checklist.
 6. **Which licence** for the LICENSE file? Needed before Stage 4.
