@@ -1574,7 +1574,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - [x] Manual: the VoiceOver script for F-57 AC1 is in the release checklist. (It is in the T-089 outline, "VoiceOver script from T-082"; VoiceOver itself was not run.)
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-083 · Localization: String Catalogs, German, fallback, pseudo-localisation
+### - [x] T-083 · Localization: String Catalogs, German, fallback, pseudo-localisation
 - **Module:** all UI modules + App · **Covers:** F-56, NFR-15 · **Depends on:** T-082 · **Size:** M
 - **Files:** `Kit/S/<UI targets>/Resources/Localizable.xcstrings`, `App/Resources/Localizable.xcstrings`, `Package.swift` (`defaultLocalization: "en"`, resources), `.swiftlint.yml` (`no_hardcoded_ui_strings`: `Text("…")` / `Button("…")` literals without `LocalizedStringKey` comments), `Kit/T/ClipSharedTests/LocalizationCatalogTests.swift`, `Tests/ClipAnyUITests/PseudoLocalizationUITests.swift`
 - **Outline:**
@@ -1583,7 +1583,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - The test scans the catalogs for `stale` or `new` states and for missing English values.
   - The UI test runs with `-AppleLanguages (de)` and with `-NSDoubleLocalizedStrings YES`.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `LocalizationCatalogTests.testNoStaleOrMissingEntries` (NFR-15)
     - `LocalizationCatalogTests.testGermanCatalogCoversSettings` (F-56 AC1)
     - `LocalizationCatalogTests.testMissingTranslationFallsBackToEnglish` (F-56 AC2)
@@ -1596,7 +1596,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - **Lint:** `no_hardcoded_ui_strings` (SwiftUI, AppKit and accessibility calls) has 0 violations and no `swiftlint:disable`; `scripts/test-lint-rules.sh` proves it fires.
     - **UI tests:** `-AppleLanguages (de)` and `-NSDoubleLocalizedStrings YES` are launch arguments only. Every text and label of every tab is read; the German run shares none with the English run (apart from data and the words above), and every doubled text is doubled. `AccessibilityAuditUITests.testGermanPassesAudit` runs the T-082 audits in German.
     - **Footer at 300 pt:** the gate screenshots showed its labels wrapping, in English too; the line limit around the buttons had no effect. It is now on each label (`PopupLayoutTests.testFooterLabelsNeverWrapAtMinimumWidth` failed before the fix), so long labels are cut.)
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-084 · Edge-case polish: missing files, live updates
 - **Module:** PopupUI + Paster · **Covers:** EC-03, EC-30, F-05 (robustness) · **Depends on:** T-059, T-032 · **Size:** S

@@ -23,9 +23,9 @@ The work runs as a pipeline with quality gates, with the main session as Coordin
 
 ## 2. Where things stand, and the exact next step
 
-Counts (102 tasks): **82 Done and verified · 1 Done but not verified (T-083) · 0 In progress · 19 Not started · 0 Blocked.**
+Counts (102 tasks): **83 Done and verified · 0 Done but not verified · 0 In progress · 19 Not started · 0 Blocked.**
 
-**Exact next step (updated 2026-11-24 after the T-082 gate):** with the user's OK and an idle Mac, run `make ci` and `make perf` on the T-083 footer fix. If both pass, tick T-083 (section 4) and commit. Then T-084, watch items 2-5, T-101, T-102, T-085 to T-100. Commit to `wip/handoff` only; never `main`, never push (user, 2026-11-24). Ask for the user's OK before every `make ci` or UI test run. Never mark a manual check as passed; 18 tasks have open ones (†). Stop after every 5 tasks for a fresh session (the first five: T-082, T-083, T-084, T-101, T-102).
+**Exact next step (updated 2026-11-24 after the T-083 gate):** T-084, then watch items 2-5, T-101, T-102, T-085 to T-100. Commit to `wip/handoff` only; never `main`, never push (user, 2026-11-24). Ask for the user's OK and an idle Mac before every `make ci` or UI test run (and `make perf`). Never mark a manual check as passed; 18 tasks have open ones (†). Stop after every 5 tasks for a fresh session (the first five: T-082, T-083, T-084, T-101, T-102).
 
 ## 3. Task table
 
@@ -132,7 +132,7 @@ Counts (102 tasks): **82 Done and verified · 1 Done but not verified (T-083) ·
 | T-080 † | Performance test NFR-19: cold start with 9,999 items and 100 images | Done and verified | 5757a9e, 758bb70, a1eb92d | `Tests/ClipAnyPerfTests/StartupPerformanceTests.swift`, `Tests/ClipAnyUITests/LaunchPerformanceUITests.swift` | T-073 |
 | T-081 † | Reliability NFR-18: crash, kill -9 and sleep/wake | Done and verified | 13d64ab | `Kit/Package.swift` | T-021, T-015 |
 | T-082 † | Accessibility: VoiceOver labels, keyboard-only use, Reduce Motion, Increase Contrast, audits | Done and verified | 20d3deb, b7b78b6 | `Tests/ClipAnyUITests/AccessibilityAuditUITests.swift`, `Kit/S/ClipPopupUI/Views/` | T-059, T-066, T-067, T-068, T-072, T-058 |
-| T-083 † | Localization: String Catalogs, German, fallback, pseudo-localisation | Done but not verified | b346ecd and the footer commit | `App/Resources/Localizable.xcstrings`, `.swiftlint.yml`, `Kit/T/ClipSharedTests/LocalizationCatalogTests.swift`, `Tests/ClipAnyUITests/PseudoLocalizationUITests.swift` | T-082 |
+| T-083 † | Localization: String Catalogs, German, fallback, pseudo-localisation | Done and verified | b346ecd, 8ed8f4a | `App/Resources/Localizable.xcstrings`, `.swiftlint.yml`, `Kit/T/ClipSharedTests/LocalizationCatalogTests.swift`, `Tests/ClipAnyUITests/PseudoLocalizationUITests.swift` | T-082 |
 | T-084 | Edge-case polish: missing files, live updates | Not started | — | `Kit/S/ClipPopupUI/RowModel.swift`, `Kit/S/ClipPaster/Paster.swift` | T-059, T-032 |
 | T-101 | Multi-image copies de-duplicate on every image | Not started | — | `Kit/S/ClipShared/ContentHash.swift`, `Kit/S/ClipMonitor/{ContentHasher,ClipBuilder}.swift` | T-013, T-020 |
 | T-102 | Tell the user when a copy is not saved because the disk is full | Not started | — | `Kit/S/ClipHistory/{HistoryStoreError,BlobStore,HistoryStore+Record}.swift`, `Kit/S/ClipMonitor/{MonitorEvent,ClipboardMonitor}.swift` | T-021, T-070, T-084 |
@@ -184,7 +184,7 @@ Still to do before it counts as verified:
 
 Beyond the outline it also added: ⌘W closes Settings; Tab reaches the footer (not the Clear menu); footer Clear is a button plus a menu; darker Settings notes; DEBUG option `-ClipAnyUITestAppearance`.
 
-### T-083: localization (written, not passed, was uncommitted before the WIP commit)
+### T-083: localization (gate PASSED 2026-11-24 on 8ed8f4a, see docs/STATUS.md; the list below is history)
 
 Finished (no half-done edits):
 
@@ -196,7 +196,7 @@ Finished (no half-done edits):
 | `Packages/ClipAnyKit/Tests/ClipSharedTests/LocalizationCatalogTests.swift` | New: 3 tests |
 | `Tests/ClipAnyUITests/PseudoLocalizationUITests.swift` | New: 2 tests and `SettingsLanguage` |
 | `Tests/ClipAnyUITests/AccessibilityAuditUITests.swift` | `testGermanPassesAudit` (popup; Settings in light only) |
-| `Packages/ClipAnyKit/Sources/ClipPopupUI/Views/FooterView.swift` | The 300 pt screenshot showed wrapped labels; fixed with a test (2026-11-24). Not looked at again since |
+| `Packages/ClipAnyKit/Sources/ClipPopupUI/Views/FooterView.swift` | The 300 pt screenshot showed wrapped labels; fixed with a test (2026-11-24). Looked at again: labels are cut, not wrapped |
 | `docs/02-architecture.md`, `docs/03-tasks.md`, `docs/traceability.md` | Notes and test names |
 
 Last results:
