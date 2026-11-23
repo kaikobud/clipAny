@@ -19,13 +19,10 @@ struct ShortcutRecorderRow: View {
                 if let defaultHint {
                     Text(defaultHint)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .settingsNoteStyle()
                 }
                 ForEach(warnings, id: \.self) { warning in
-                    Label(warning, systemImage: "exclamationmark.triangle.fill")
-                        .font(.caption)
-                        .foregroundStyle(.orange)
-                        .fixedSize(horizontal: false, vertical: true)
+                    SettingsWarning(message: warning, color: .orange)
                         .accessibilityIdentifier("shortcutWarning.\(name.rawValue)")
                 }
             }

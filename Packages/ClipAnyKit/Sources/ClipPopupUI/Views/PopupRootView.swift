@@ -10,6 +10,7 @@ public struct PopupRootView: View {
     let thumbnails: ThumbnailCache
     let appIcons: AppIconCache
     let productName: String
+    let contrast: DisplayContrast
 
     public init(
         viewModel: PopupViewModel,
@@ -17,7 +18,8 @@ public struct PopupRootView: View {
         searchField: SearchFieldController,
         thumbnails: ThumbnailCache,
         appIcons: AppIconCache,
-        productName: String
+        productName: String,
+        contrast: DisplayContrast
     ) {
         self.viewModel = viewModel
         self.settings = settings
@@ -25,6 +27,7 @@ public struct PopupRootView: View {
         self.thumbnails = thumbnails
         self.appIcons = appIcons
         self.productName = productName
+        self.contrast = contrast
     }
 
     public var body: some View {
@@ -46,7 +49,7 @@ public struct PopupRootView: View {
             } else {
                 HistoryListView(
                     viewModel: viewModel,
-                    options: RowDisplayOptions(settings: settings),
+                    options: RowDisplayOptions(settings: settings, increaseContrast: contrast.isIncreased),
                     thumbnails: thumbnails,
                     appIcons: appIcons
                 )
@@ -77,7 +80,8 @@ public struct PopupRootView: View {
 
 /// The list area's message: loading, an empty history, or no results. Text only (no
 /// spinner), so it costs nothing to draw, respects Reduce Motion, and never takes
-/// key focus from the search field. `.secondary` follows light and dark appearance.
+/// key focus from the search field. The primary label colour: on the popup's material
+/// `.secondary` is below the 4.5:1 contrast the accessibility audit asks for (NFR-14).
 struct ListMessageView: View {
     let message: String
     let identifier: String
@@ -86,7 +90,6 @@ struct ListMessageView: View {
         VStack {
             Spacer()
             Text(message)
-                .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .padding()
                 .accessibilityLabel(message)

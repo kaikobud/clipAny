@@ -100,6 +100,7 @@ public final class PopupController {
         panel: PopupPanel = PopupPanel(),
         previewPanel: PreviewPanel = PreviewPanel(),
         thumbnails: ThumbnailCache = ThumbnailCache(),
+        contrast: DisplayContrast = DisplayContrast(),
         signposts: PerfSignposter = PerfSignposter()
     ) {
         self.thumbnails = thumbnails
@@ -113,14 +114,18 @@ public final class PopupController {
         keys = PopupKeyHandler(viewModel: viewModel, searchField: searchField, bindings: bindings, pasteboardText: pasteboardText)
         self.panel = panel
         preview = PreviewPanelController(model: viewModel.preview, panel: previewPanel, appIcons: appIcons)
-        panel.contentView = NSHostingView(rootView: PopupRootView(
+        let content = NSHostingView(rootView: PopupRootView(
             viewModel: viewModel,
             settings: settings,
             searchField: searchField,
             thumbnails: thumbnails,
             appIcons: appIcons,
-            productName: productName
+            productName: productName,
+            contrast: contrast
         ))
+        // The window's content is a group in the accessibility tree: named like the window (NFR-14).
+        content.setAccessibilityLabel(panel.title)
+        panel.contentView = content
         connectPreview()
         panel.keyDownHandler = { [weak self] event in
             self?.handleKeyDown(event) ?? false
@@ -178,6 +183,7 @@ public final class PopupController {
             panel.contentView?.layoutSubtreeIfNeeded()
         }
         searchField.focus()
+        searchField.announceFocus()
         logger.debug("popup opened")
         onVisibilityChange?(true)
         // §8 step 6: the interval ends once the first frame is committed.

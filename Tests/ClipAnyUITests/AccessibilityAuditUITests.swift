@@ -1,0 +1,290 @@
+import XCTest
+
+/// Xcode's accessibility audit (`performAccessibilityAudit`, every audit type) over the
+/// popup and every Settings tab, in light, dark and high-contrast appearances (NFR-14).
+///
+/// Nothing is ignored as a whole. Two known system findings are filtered by audit type
+/// and element, and a contrast finding is checked against the element's own pixels
+/// (``AuditFilter``); anything else fails.
+@MainActor
+final class AccessibilityAuditUITests: XCTestCase {
+    override func setUp() async throws {
+        try await super.setUp()
+        continueAfterFailure = true // every finding in one run
+    }
+
+    /// The list with the preview open, "No results" and (with no items) the empty
+    /// history, in both appearances and with Increase Contrast.
+    func testPopupPassesAudit() throws {
+        for appearance in ["light", "dark", "highContrastLight", "highContrastDark"] {
+            let harness = UITestApp(
+                seed: ["Invoice 2024", "Receipt", "#FF8800"],
+                extraArguments: ["-previewDelayMs", "<integer>200</integer>", "-ClipAnyUITestAppearance", appearance]
+            )
+            harness.launch()
+            defer { harness.tearDown() }
+            XCTAssertTrue(harness.waitForRowCount(3), "the seeded rows are listed")
+            XCTAssertTrue(
+                harness.app.staticTexts.matching(identifier: "previewMetadata").firstMatch.waitForExistence(timeout: 10),
+                "the preview opens"
+            )
+            try audit(harness, "\(appearance): list and preview")
+
+            harness.type("zzz")
+            XCTAssertTrue(harness.app.staticTexts["noResults"].waitForExistence(timeout: 5))
+            try audit(harness, "\(appearance): no results")
+        }
+        let empty = UITestApp()
+        empty.launch()
+        defer { empty.tearDown() }
+        XCTAssertTrue(empty.app.staticTexts["emptyHistory"].waitForExistence(timeout: UITestApp.appearanceTimeout))
+        try audit(empty, "empty history")
+    }
+
+    /// Every Settings tab, scrolled through from top to bottom, in light and dark. One
+    /// item is pinned, so Pins shows its list too.
+    func testSettingsPassesAudit() throws {
+        for appearance in ["light", "dark"] {
+            let harness = UITestApp(seed: ["Pinned text"], extraArguments: ["-ClipAnyUITestAppearance", appearance])
+            harness.launch()
+            defer { harness.tearDown() }
+            XCTAssertTrue(harness.waitForRowCount(1))
+            harness.typeKey("p", modifierFlags: .option)
+            XCTAssertTrue(harness.row(containing: "Pinned text, Text, Pinned").waitForExistence(timeout: 5), "⌥P pins the item")
+            harness.typeKey(",", modifierFlags: .command)
+            for tab in ["General", "Storage", "Appearance", "Pins", "Ignore", "Advanced"] {
+                XCTAssertTrue(harness.selectSettingsTab(tab), "the \(tab) tab isn't selected")
+                try auditScrolling(harness, tab: tab, "\(appearance): \(tab)")
+            }
+        }
+    }
+
+    /// The meter the contrast filter relies on does find low contrast: grey #999999 on
+    /// white is 2.8:1, black on white 21:1.
+    func testContrastMeterFindsLowContrast() throws {
+        let low = try XCTUnwrap(ContrastMeter.ratio(of: Self.image(ink: NSColor(srgbRed: 0.6, green: 0.6, blue: 0.6, alpha: 1))))
+        XCTAssertEqual(low, 2.8, accuracy: 0.3)
+        let high = try XCTUnwrap(ContrastMeter.ratio(of: Self.image(ink: .black)))
+        XCTAssertEqual(high, 21, accuracy: 1)
+    }
+
+    /// A white sRGB image with text in `ink`.
+    private static func image(ink: NSColor) throws -> CGImage {
+        let space = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
+        let context = try XCTUnwrap(CGContext(
+            data: nil, width: 400, height: 80, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.setFillColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: 400, height: 80))
+        NSGraphicsContext.saveGraphicsState()
+        defer { NSGraphicsContext.restoreGraphicsState() }
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
+        ("Delete item" as NSString).draw(
+            at: NSPoint(x: 4, y: 10), withAttributes: [.font: NSFont.boldSystemFont(ofSize: 48), .foregroundColor: ink]
+        )
+        return try XCTUnwrap(context.makeImage())
+    }
+
+    private func audit(_ harness: UITestApp, _ what: String) throws {
+        var filter = AuditFilter(app: harness.app, viewport: nil, lists: [])
+        try run(&filter, harness, what)
+    }
+
+    /// Audits the shown tab at each scroll position. Text outside the window, or scrolled
+    /// out of a list inside it, is measured against whatever is on screen there, so a
+    /// contrast finding on it counts only where the text is fully visible. Every text of
+    /// the tab itself must have been so once (a list's rows all look the same).
+    private func auditScrolling(_ harness: UITestApp, tab: String, _ what: String) throws {
+        let window = harness.settingsWindow
+        let scrollView = window.scrollViews["settingsTab.\(tab.lowercased())"]
+        let scrolls = scrollView.exists
+        let viewport = scrolls ? scrollView.frame : window.frame
+        var seen: Set<String> = []
+        var deferred: Set<String> = []
+        for _ in 0 ..< 12 {
+            let lists = window.outlines.allElementsBoundByIndex.map(\.frame)
+            var filter = AuditFilter(app: harness.app, viewport: viewport, lists: lists)
+            try run(&filter, harness, what)
+            deferred.formUnion(filter.deferredTexts)
+            let visible = Self.texts(in: window, inside: viewport)
+            let isNew = !visible.isSubset(of: seen)
+            seen.formUnion(visible)
+            guard isNew, scrolls else { break }
+            scrollView.scroll(byDeltaX: 0, deltaY: -200)
+            waitUntilStill(window.staticTexts.firstMatch)
+        }
+        XCTAssertFalse(seen.isEmpty, "\(what): no text found")
+        XCTAssertTrue(deferred.isSubset(of: seen), "\(what): never audited while visible: \(deferred.subtracting(seen))")
+    }
+
+    /// Waits until a scroll has settled: the element's frame is the same 0.5 s apart.
+    private func waitUntilStill(_ element: XCUIElement) {
+        var last = CGRect.null
+        for _ in 0 ..< 10 where element.frame != last {
+            last = element.frame
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        }
+    }
+
+    private static func texts(in window: XCUIElement, inside viewport: CGRect) -> Set<String> {
+        Set(window.staticTexts.allElementsBoundByIndex.filter { viewport.contains($0.frame) }.map(AuditFilter.text(of:)))
+    }
+
+    private func run(_ filter: inout AuditFilter, _ harness: UITestApp, _ what: String) throws {
+        var current = filter
+        try XCTContext.runActivity(named: "Audit: \(what)") { _ in
+            try harness.app.performAccessibilityAudit(for: .all) { issue in
+                let ignored = current.ignores(issue)
+                if !ignored {
+                    XCTFail("\(what): \(issue.compactDescription) — \(issue.detailedDescription) — \(AuditFilter.describe(issue.element))")
+                }
+                return true
+            }
+        }
+        filter = current
+    }
+}
+
+/// The audit findings that only macOS or SwiftUI can fix, each by type and element.
+@MainActor
+private struct AuditFilter {
+    let app: XCUIApplication
+    /// Where Settings shows its content; `nil` for the popup.
+    let viewport: CGRect?
+    /// The frames of the lists inside it.
+    let lists: [CGRect]
+    /// Texts whose contrast couldn't be measured here because they are scrolled out.
+    private(set) var deferredTexts: Set<String> = []
+
+    mutating func ignores(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
+        switch issue.auditType {
+        case .action:
+            isMenuControl(issue.element)
+        case .parentChild:
+            isTextCursor(issue)
+        case .contrast:
+            isScrolledOut(issue.element) || measuresEnoughContrast(issue.element)
+        default:
+            false
+        }
+    }
+
+    /// SwiftUI's pickers and menus are pop-up or menu buttons whose only action is
+    /// AXPress, which opens the menu; the audit also wants AXShowMenu, which SwiftUI
+    /// doesn't offer. `MenuControlAccessibilityTests.testMenuControlsHaveAPressAction`
+    /// checks the press action of these controls.
+    private static let menuControls: Set<String> = [
+        "searchModePicker", "sortOrderPicker", "popupPositionPicker", "popupScreenPicker", "pinPlacementPicker",
+        "menuBarIconStylePicker", "highlightStylePicker", "searchFieldVisibilityPicker", "pinKeyPicker", "footerClearMenu",
+    ]
+
+    private func isMenuControl(_ element: XCUIElement?) -> Bool {
+        guard let element, element.exists else { return false }
+        return [.popUpButton, .menuButton].contains(element.elementType) && Self.menuControls.contains(element.identifier)
+    }
+
+    /// While any text field has key focus, AppKit's text-cursor UI (`TUINSWindow`, drawn
+    /// by the system's CursorUIViewService) is in the process but not in the app's
+    /// accessibility children. It isn't an element of the app's tree, so the issue's
+    /// element doesn't exist there; it appears for any plain text field.
+    private func isTextCursor(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
+        if let element = issue.element, element.exists {
+            return false
+        }
+        return app.descendants(matching: .any).matching(NSPredicate(format: "hasKeyboardFocus == true"))
+            .matching(NSPredicate(format: "elementType IN %@", [
+                XCUIElement.ElementType.searchField.rawValue, XCUIElement.ElementType.textField.rawValue,
+            ])).firstMatch.exists
+    }
+
+    /// Settings content outside the window: see `auditScrolling`.
+    private mutating func isScrolledOut(_ element: XCUIElement?) -> Bool {
+        guard let viewport, let element, element.exists else { return false }
+        let frame = element.frame
+        if !viewport.contains(frame) {
+            deferredTexts.insert(Self.text(of: element))
+            return true
+        }
+        // A list row at the list's edge: beside the list horizontally, but cut vertically.
+        return lists
+            .contains { list in list.minX <= frame.minX && frame.maxX <= list.maxX && list.intersects(frame) && !list.contains(frame) }
+    }
+
+    /// The audit's contrast estimate misses for some strings: it flags black text on
+    /// white ("Delete item", 12:1) but not its neighbours in the same colours. So a
+    /// finding counts unless the element's own pixels show at least 4.5:1 (WCAG AA for
+    /// normal text) between its background and its ink.
+    private func measuresEnoughContrast(_ element: XCUIElement?) -> Bool {
+        guard let element, element.exists, let ratio = ContrastMeter.ratio(of: element) else { return false }
+        XCTContext.runActivity(named: "Contrast of “\(Self.text(of: element).prefix(40))” measured: \(ratio)") { _ in }
+        return ratio >= 4.5
+    }
+
+    static func text(of element: XCUIElement) -> String {
+        let value = (element.value as? String) ?? ""
+        return value.isEmpty ? element.label : value
+    }
+
+    static func describe(_ element: XCUIElement?) -> String {
+        guard let element, element.exists else { return "no element in the app's tree" }
+        return "type \(element.elementType.rawValue), id \(element.identifier), label \(element.label), "
+            + "text \(text(of: element)), \(element.frame)"
+    }
+}
+
+/// The WCAG contrast of a text element, from its pixels: its most common colour (the
+/// background) against the most common colour that differs from it (the ink; the
+/// antialiased edges are many different, rarer colours).
+@MainActor
+enum ContrastMeter {
+    static func ratio(of element: XCUIElement) -> Double? {
+        let frame = element.frame
+        guard frame.width > 1, frame.height > 1, frame.maxX.isFinite, frame.maxY.isFinite,
+              let image = NSBitmapImageRep(data: element.screenshot().pngRepresentation)?.cgImage
+        else { return nil }
+        return ratio(of: image)
+    }
+
+    static func ratio(of image: CGImage) -> Double? {
+        var pixels = [UInt8](repeating: 0, count: image.width * image.height * 4)
+        // Converts to sRGB, from whatever the display's colour space is.
+        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+                  let context = CGContext(
+                      data: buffer.baseAddress, width: image.width, height: image.height, bitsPerComponent: 8,
+                      bytesPerRow: image.width * 4, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+                  )
+            else { return false }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            return true
+        }
+        guard drawn else { return nil }
+        var counts: [Int: Int] = [:]
+        for offset in stride(from: 0, to: pixels.count, by: 4) {
+            counts[key(pixels[offset], pixels[offset + 1], pixels[offset + 2]), default: 0] += 1
+        }
+        guard let background = counts.max(by: { $0.value < $1.value })?.key else { return nil }
+        let ink = counts.filter { ratio($0.key, background) > 1.3 }.max { $0.value < $1.value }?.key
+        return ink.map { ratio($0, background) }
+    }
+
+    /// 5 bits a channel: small differences (dithering, material noise) count as one colour.
+    private static func key(_ red: UInt8, _ green: UInt8, _ blue: UInt8) -> Int {
+        [red, green, blue].reduce(0) { $0 << 5 | Int($1 >> 3) }
+    }
+
+    private static func ratio(_ first: Int, _ second: Int) -> Double {
+        let one = luminance(first)
+        let two = luminance(second)
+        return (max(one, two) + 0.05) / (min(one, two) + 0.05)
+    }
+
+    private static func luminance(_ key: Int) -> Double {
+        func linear(_ shift: Int) -> Double {
+            let value = Double(key >> shift & 31) / 31
+            return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear(10) + 0.7152 * linear(5) + 0.0722 * linear(0)
+    }
+}

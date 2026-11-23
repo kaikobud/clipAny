@@ -14,30 +14,35 @@ public struct RowDisplayOptions: Sendable, Equatable {
     public var showHexSwatch: Bool
     /// "Show app icons" (F-32 AC2).
     public var showAppIcons: Bool
+    /// "Increase contrast" in System Settings › Accessibility › Display (NFR-14).
+    public var increaseContrast: Bool
 
     public init(
         imageHeight: Int = SettingsDefaults.imageHeight,
         highlightStyle: HighlightStyle = SettingsDefaults.highlightStyle,
         showSpecialSymbols: Bool = SettingsDefaults.showSpecialSymbols,
         showHexSwatch: Bool = SettingsDefaults.showHexSwatch,
-        showAppIcons: Bool = SettingsDefaults.showAppIcons
+        showAppIcons: Bool = SettingsDefaults.showAppIcons,
+        increaseContrast: Bool = false
     ) {
         self.imageHeight = imageHeight
         self.highlightStyle = highlightStyle
         self.showSpecialSymbols = showSpecialSymbols
         self.showHexSwatch = showHexSwatch
         self.showAppIcons = showAppIcons
+        self.increaseContrast = increaseContrast
     }
 
     /// The current settings; reading them registers for observation.
     @MainActor
-    public init(settings: SettingsStore) {
+    public init(settings: SettingsStore, increaseContrast: Bool = false) {
         self.init(
             imageHeight: settings.imageHeight,
             highlightStyle: settings.highlightStyle,
             showSpecialSymbols: settings.showSpecialSymbols,
             showHexSwatch: settings.showHexSwatch,
-            showAppIcons: settings.showAppIcons
+            showAppIcons: settings.showAppIcons,
+            increaseContrast: increaseContrast
         )
     }
 }

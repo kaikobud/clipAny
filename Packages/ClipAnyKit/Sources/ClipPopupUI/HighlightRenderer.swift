@@ -9,22 +9,28 @@ import SwiftUI
 /// - italic: `.font(.body.italic())`
 /// - underline: `.underlineStyle(.single)`
 /// - colour: a yellow background with black text, so the match stays readable in
-///   dark mode and on the selected row.
+///   dark mode and on the selected row; with Increase Contrast it is underlined too,
+///   because yellow on a light background hardly stands out (NFR-14).
 ///
 /// Ranges are UTF-16 offsets (`SearchHit.titleHighlights`). They are clamped to the
 /// title, merged when they overlap, and widened to whole Unicode scalars, so a bad
 /// range can never trap. Only visible rows build one (the list is lazy).
 public enum HighlightRenderer {
-    public static func attributedTitle(_ title: String, highlights: [Range<Int>], style: HighlightStyle) -> AttributedString {
+    public static func attributedTitle(
+        _ title: String,
+        highlights: [Range<Int>],
+        style: HighlightStyle,
+        increaseContrast: Bool = false
+    ) -> AttributedString {
         var attributed = AttributedString(title)
         for range in scalarRanges(in: title, highlights) {
             guard let target = Range(range, in: attributed) else { continue }
-            apply(style, to: &attributed[target])
+            apply(style, increaseContrast: increaseContrast, to: &attributed[target])
         }
         return attributed
     }
 
-    private static func apply(_ style: HighlightStyle, to text: inout AttributedSubstring) {
+    private static func apply(_ style: HighlightStyle, increaseContrast: Bool, to text: inout AttributedSubstring) {
         switch style {
         case .bold:
             text.font = .body.bold()
@@ -35,6 +41,9 @@ public enum HighlightRenderer {
         case .colour:
             text.backgroundColor = .yellow
             text.foregroundColor = .black
+            if increaseContrast {
+                text.underlineStyle = .single
+            }
         }
     }
 

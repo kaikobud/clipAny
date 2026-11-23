@@ -59,6 +59,8 @@ struct AppDependencies {
     /// Activates clipAny for the Settings window.
     var activateApp: @MainActor () -> Void
     var terminate: @MainActor () -> Void
+    /// "Increase contrast" (NFR-14); the DEBUG high-contrast appearances turn it on.
+    var increaseContrast: @MainActor () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast }
     /// Answers `applicationShouldTerminate` after the quit work (F-44). Tests record it.
     var replyToTerminate: @MainActor (Bool) -> Void = { NSApp.reply(toApplicationShouldTerminate: $0) }
     /// Asks before clearing the history (F-43); tests answer without an alert.

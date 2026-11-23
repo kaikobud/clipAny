@@ -22,7 +22,7 @@ struct StorageTab: View {
                     comment: "Settings: note under the saved content checkboxes (F-07)."
                 ))
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .settingsNoteStyle()
             }
             Section(String(localized: "History", comment: "Settings › Storage section title.")) {
                 LabeledContent(String(localized: "History size", comment: "Settings: the maximum number of unpinned items (F-35).")) {
@@ -47,7 +47,7 @@ struct StorageTab: View {
                 }
                 Text(String(localized: "Pinned items don't count toward the limit.", comment: "Settings: note under History size."))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .settingsNoteStyle()
                 Picker(
                     String(localized: "Sort by", comment: "Settings: the order of the history list (F-36)."),
                     selection: $model.sortOrder
@@ -60,6 +60,7 @@ struct StorageTab: View {
                 LabeledContent(String(localized: "Database size on disk", comment: "Settings: read-only label (F-35).")) {
                     Text(model.databaseSizeText ?? String(localized: "—", comment: "Settings: a value that isn't known yet."))
                         .monospacedDigit()
+                        .settingsNoteStyle()
                         .accessibilityIdentifier("databaseSize")
                 }
             }

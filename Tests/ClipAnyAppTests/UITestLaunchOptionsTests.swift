@@ -25,4 +25,18 @@ struct UITestLaunchOptionsTests {
         #expect(SettingsStore(defaults: plain.makeSettingsDefaults(suiteName: suite)).historySize == 200, "wiped back to the default")
         #expect(UITestLaunchOptions(arguments: mode + ["-ClipAnyUITestHistorySize", "many"], environment: [:]).historySize == nil)
     }
+
+    /// `-ClipAnyUITestAppearance` (the accessibility audits' light, dark and
+    /// high-contrast appearances); unknown values are ignored.
+    @Test func testAppearanceOption() {
+        func appearance(_ value: String) -> UITestLaunchOptions.Appearance? {
+            UITestLaunchOptions(arguments: ["-ClipAnyUITestAppearance", value], environment: [:]).appearance
+        }
+        #expect(appearance("dark")?.name == .darkAqua)
+        #expect(appearance("light")?.name == .aqua)
+        #expect(appearance("highContrastLight")?.name == .accessibilityHighContrastAqua)
+        #expect(appearance("highContrastDark")?.name == .accessibilityHighContrastDarkAqua)
+        #expect(appearance("sepia") == nil)
+        #expect(UITestLaunchOptions(arguments: [], environment: [:]).appearance == nil)
+    }
 }

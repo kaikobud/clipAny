@@ -1547,7 +1547,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - [ ] Manual (release checklist): lock overnight, then the count is unchanged. **Deferred:** this needs a real overnight screen lock on a running build; the T-089 release checklist lists it.
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-082 · Accessibility: VoiceOver labels, keyboard-only use, Reduce Motion, Increase Contrast, audits
+### - [x] T-082 · Accessibility: VoiceOver labels, keyboard-only use, Reduce Motion, Increase Contrast, audits
 - **Module:** PopupUI + Settings (UI) + MenuBar · **Covers:** F-57, NFR-14 · **Depends on:** T-059, T-066, T-067, T-068, T-072, T-058 · **Size:** L
 - **Files:** `Kit/S/ClipPopupUI/Views/*` (`.accessibilityLabel`, `.accessibilityValue`, `.accessibilityAddTraits`), `Kit/S/ClipSettingsUI/*`, `Kit/T/ClipPopupUITests/{AccessibilityLabelTests,ReduceMotionTests,IncreaseContrastTests}.swift`, `Tests/ClipAnyUITests/{AccessibilityAuditUITests,KeyboardOnlyUITests}.swift`
 - **Outline:**
@@ -1557,7 +1557,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - High-contrast highlight colours when `accessibilityDisplayShouldIncreaseContrast` is on.
   - Reduce Motion handling as in T-059.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `AccessibilityLabelTests.testRowLabelIncludesTitleTypeAndPinned` (F-57 AC1)
     - `AccessibilityLabelTests.testSearchFieldLabelled` (F-57 AC1)
     - `AccessibilityAuditUITests.testPopupPassesAudit` (NFR-14, `performAccessibilityAudit`)
@@ -1565,8 +1565,14 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `KeyboardOnlyUITests.testFullFlowWithoutMouse` (NFR-14)
     - `ReduceMotionTests.testPreviewAnimationDisabled`
     - `IncreaseContrastTests.testHighlightUsesHighContrastColours`
-  - [ ] Manual: the VoiceOver script for F-57 AC1 is in the release checklist.
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    (T-082:
+    - **Audits:** every audit type, over the popup (list with the preview, "No results", empty history; light, dark and both high-contrast appearances) and over every Settings tab (light and dark, scrolled from top to bottom, with a pin in Pins). Fixed, not silenced: rows had no press action; the window content groups, the list, the pins list and the tab content had no name; the footer's Clear menu exposed an unlabelled part; the preview's metadata values had no role; "No results", the metadata labels, and Settings notes and values were below 4.5:1 in light mode; coloured error and warning text (now only the icon is coloured); "Listed apps" repeated its role.
+    - **Filtered, each by audit type and element:** (1) *action* on the named pickers and `footerClearMenu` only: the audit wants AXShowMenu, SwiftUI offers AXPress, which opens the menu (`MenuControlAccessibilityTests.testMenuControlsHaveAPressAction` reads it through the accessibility API). (2) *parent/child* on an element outside the app's tree while a text field has focus: AppKit's text-cursor window, also seen with a plain Settings text field. (3) *contrast*: the audit flags some strings and not their neighbours in the same colours ("Delete item", 12:1), so a finding is dropped only when the element's own pixels measure ≥ 4.5:1 (`AccessibilityAuditUITests.testContrastMeterFindsLowContrast` checks the meter), or while the text is scrolled out; text that was scrolled out must have been audited while visible.
+    - **Keyboard:** Tab reaches the footer's buttons with the system's default "Keyboard navigation" setting, and Space or ↩ presses them (About and Quit have no chord of their own); ⌘W closes Settings (an accessory app has no File menu). `KeyboardOnlyUITests` never clicks; the popup is opened by a request, standing for the global hotkey. It rebinds the preview to ⌥Y, because a Mac with several keyboard layouts may take ⌃Space.
+    - **Increase Contrast:** `DisplayContrast` reads `accessibilityDisplayShouldIncreaseContrast` and follows its change notification. The selected row swaps the text and text-background colours (≥ 7:1 whatever the accent colour), matches in the Colour style are also underlined, and nothing is dimmed.
+    - **VoiceOver:** the row label ends in "Pinned" or "Unpinned"; opening the popup posts `.focusedUIElementChanged` for the search field.)
+  - [x] Manual: the VoiceOver script for F-57 AC1 is in the release checklist. (It is in the T-089 outline, "VoiceOver script from T-082"; VoiceOver itself was not run.)
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-083 · Localization: String Catalogs, German, fallback, pseudo-localisation
 - **Module:** all UI modules + App · **Covers:** F-56, NFR-15 · **Depends on:** T-082 · **Size:** M
@@ -1709,6 +1715,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - A temporary keychain import, then build-release → verify-signature → notarize → make-appcast → `gh release create`.
   - Secrets per architecture §12.3.
   - The checklist lists every Manual item from T-007, T-037, T-038, T-039, T-042, T-043, T-047, T-053, T-055, T-071, T-072, T-081 and T-082, plus the real-budget (multiplier 1.0) perf runs from T-074 to T-080 on an M1.
+  - **VoiceOver script from T-082 (F-57 AC1, NFR-14)**, on the signed build: turn on VoiceOver (⌘F5) and copy a text, an image and a file; pin the text. (1) Press ⇧⌘C: VoiceOver announces the search field ("Search clipboard history"). (2) Press ↓ three times: each row's title, its type (Text, Image, File) and "Pinned" or "Unpinned" are spoken. (3) Press ⌃Space: "Item preview" can be reached, and its metadata is read as pairs ("Source, Safari"). (4) Tab to the footer: Clear, Settings, About and Quit are announced. (5) ⌘,: every control of every Settings tab has a spoken name. (6) Click ⌥ on the menu bar icon: "Recording paused" is the icon's value.
   - **Manual CI item from T-007:** "After a GitHub remote is created (a human decision), the first push to `main` runs `ci.yml` green on `macos-14` with Xcode 16 / Swift 6.0.x, as shown in the job log. A throwaway PR with a seeded lint violation turns it red."
 - **Definition of Done:**
   - [ ] A `workflow_dispatch` dry run with `dry_run: true` succeeds without secrets (it skips signing and notarization).

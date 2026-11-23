@@ -59,9 +59,11 @@ public final class SettingsWindowController {
             ignore: ignore,
             advanced: advanced
         ))
-        window = NSWindow(contentViewController: hosting)
+        window = SettingsWindow(contentViewController: hosting)
         window.styleMask = [.titled, .closable, .miniaturizable]
         window.title = String(localized: "\(productName) Settings", comment: "Settings window title. The argument is the app name.")
+        // The window's content is a group in the accessibility tree: named like the window (NFR-14).
+        hosting.view.setAccessibilityLabel(window.title)
         window.isReleasedWhenClosed = false
         window.setAccessibilityIdentifier("settingsWindow")
         keyObserver = NotificationCenter.default.addObserver(
@@ -108,5 +110,18 @@ public final class SettingsWindowController {
         general.refresh()
         updates?.refresh()
         Task { await storage.refreshDatabaseSize() }
+    }
+}
+
+/// Closes with ⌘W (NFR-14): an accessory app has no File menu to do it, so without this
+/// Settings could be closed only with the mouse.
+final class SettingsWindow: NSWindow {
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        let modifiers = event.modifierFlags.intersection([.command, .option, .control, .shift])
+        if event.type == .keyDown, modifiers == .command, event.charactersIgnoringModifiers?.lowercased() == "w" {
+            performClose(nil)
+            return true
+        }
+        return super.performKeyEquivalent(with: event)
     }
 }

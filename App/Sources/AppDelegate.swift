@@ -31,6 +31,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         environment.start()
         #if DEBUG
             let options = UITestLaunchOptions.current
+            if options.isEnabled, let appearance = options.appearance {
+                NSApp.appearance = NSAppearance(named: appearance.name)
+            }
             if options.isEnabled, let token = options.pasteboardName {
                 uiTestRequests = UITestRequests(token: token, environment: environment)
             }

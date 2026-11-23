@@ -101,6 +101,9 @@
             dependencies.seed = options.seed
             dependencies.opensPopupWhenReady = options.opensPopup
             dependencies.opensPopupOnLaunch = options.opensPopupOnLaunch
+            if options.appearance?.increasesContrast == true {
+                dependencies.increaseContrast = { true }
+            }
             if let log = LaunchSignpostLog.current(environment: environment) {
                 dependencies.launchMark = { log.mark($0) }
                 dependencies.launchValue = { log.value($0, $1) }

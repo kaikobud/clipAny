@@ -15,7 +15,7 @@ struct PinsTab: View {
                     localized: "No pinned items. Pin an item in the popup with ⌥P.",
                     comment: "Settings › Pins: shown when nothing is pinned (F-26)."
                 ))
-                .foregroundStyle(.secondary)
+                .settingsNoteStyle()
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .accessibilityIdentifier("pinsEmptyState")
@@ -30,13 +30,17 @@ struct PinsTab: View {
                             Task { await model.move(fromOffsets: source, toOffset: destination) }
                         }
                     }
+                    .accessibilityLabel(String(
+                        localized: "Pinned items",
+                        comment: "Settings: where pinned items are listed in the popup (F-27)."
+                    ))
                     .accessibilityIdentifier("pinsList")
                     Text(String(
                         localized: "Drag a pin to change its place in the popup. A pin’s key selects it with ⌘ while the popup is open.",
                         comment: "Settings › Pins: explanation under the list (F-28, F-29)."
                     ))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .settingsNoteStyle()
                     .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding()
@@ -58,7 +62,7 @@ struct PinsTab: View {
             Spacer()
         }
         .font(.caption)
-        .foregroundStyle(.secondary)
+        .settingsNoteStyle()
         .padding(.horizontal, 28)
         .accessibilityHidden(true)
     }
@@ -114,7 +118,7 @@ private struct PinRowView: View {
             Text(pin.preview)
                 .lineLimit(1)
                 .truncationMode(.tail)
-                .foregroundStyle(.secondary)
+                .settingsNoteStyle()
                 .accessibilityLabel(String(
                     localized: "Content: \(pin.preview)",
                     comment: "VoiceOver: the content preview of a pin in Settings › Pins. The argument is the content's first line."

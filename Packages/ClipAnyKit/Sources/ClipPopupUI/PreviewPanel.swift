@@ -108,7 +108,9 @@ public final class PreviewPanelController {
     ) {
         self.panel = panel
         self.reduceMotion = reduceMotion
-        panel.contentView = NSHostingView(rootView: PreviewView(model: model, appIcons: appIcons))
+        let content = NSHostingView(rootView: PreviewView(model: model, appIcons: appIcons))
+        content.setAccessibilityLabel(panel.title)
+        panel.contentView = content
     }
 
     public var isShown: Bool {

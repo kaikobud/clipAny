@@ -27,6 +27,8 @@ struct HistoryListView: View {
                             )
                             .id(row.id)
                             .onTapGesture { activate(row.id) }
+                            // VoiceOver's press and Full Keyboard Access: same as a click (NFR-14).
+                            .accessibilityAction { activate(row.id) }
                         } else {
                             Divider()
                                 .padding(.vertical, 4)
@@ -36,6 +38,11 @@ struct HistoryListView: View {
                 }
                 .padding(.horizontal, 6)
                 .padding(.vertical, PopupLayout.listVerticalPadding)
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(String(
+                    localized: "Clipboard items",
+                    comment: "VoiceOver: the list of history items in the popup (F-57)."
+                ))
             }
             .onChange(of: viewModel.selection) { _, selection in
                 if let selection {

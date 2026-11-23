@@ -277,6 +277,18 @@
         }
       }
     },
+    "Apps to ignore or record" : {
+      "comment" : "VoiceOver: the list of apps in Settings › Ignore (F-38).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps to ignore or record"
+          }
+        }
+      }
+    },
     "At the bottom" : {
       "comment" : "Settings › Appearance › Pinned items: below the history (F-27).",
       "extractionState" : "manual",
@@ -597,6 +609,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Clipboard check interval"
+          }
+        }
+      }
+    },
+    "Clipboard items" : {
+      "comment" : "VoiceOver: the list of history items in the popup (F-57).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clipboard items"
           }
         }
       }
@@ -1501,14 +1525,14 @@
         }
       }
     },
-    "Listed apps" : {
-      "comment" : "VoiceOver: the ignore list of apps.",
+    "Loading history…" : {
+      "comment" : "Popup: the history is still being opened after launch. Also read by VoiceOver.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Listed apps"
+            "value" : "Loading history…"
           }
         }
       }
@@ -1521,18 +1545,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Loading the preview"
-          }
-        }
-      }
-    },
-    "Loading history…" : {
-      "comment" : "Popup: the history is still being opened after launch. Also read by VoiceOver.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Loading history…"
           }
         }
       }
@@ -1665,6 +1677,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mode"
+          }
+        }
+      }
+    },
+    "More ways to clear" : {
+      "comment" : "Popup footer: VoiceOver label and tooltip of the menu that offers Clear All.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More ways to clear"
           }
         }
       }
@@ -3033,6 +3057,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unlimited uses the size you resize the popup to. Long items show one line; the preview shows all of it."
+          }
+        }
+      }
+    },
+    "Unpinned" : {
+      "comment" : "VoiceOver: the item isn't pinned (F-57).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unpinned"
           }
         }
       }

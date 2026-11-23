@@ -19,6 +19,25 @@ public final class SearchFieldController {
         editor?.hasMarkedText() ?? false
     }
 
+    /// The field has key focus in its window.
+    var isFocused: Bool {
+        guard let field, let responder = field.window?.firstResponder else { return false }
+        return responder === field || responder === field.currentEditor()
+    }
+
+    /// Posts an accessibility notification about the field (tests replace it).
+    var postNotification: @MainActor (NSSearchField, NSAccessibility.Notification) -> Void = { field, notification in
+        NSAccessibility.post(element: field, notification: notification)
+    }
+
+    /// Tells VoiceOver that the search field has the focus, so it is announced when
+    /// the popup opens (F-57 AC1): the panel doesn't activate clipAny, and a focus
+    /// that is already there when the panel is reused posts nothing by itself.
+    public func announceFocus() {
+        guard let field else { return }
+        postNotification(field, .focusedUIElementChanged)
+    }
+
     /// SwiftUI has created the field and put it in a window.
     var isAttached: Bool {
         field?.window != nil

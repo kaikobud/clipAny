@@ -42,8 +42,7 @@ struct PreviewView: View {
             }
             if case .text(_, truncated: true) = model.body {
                 Text(String(localized: "Showing the first 2 MB.", comment: "Preview: a long text is cut for display (EC-01)."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.callout)
                     .accessibilityIdentifier("previewTruncatedNote")
             }
             if let metadata = model.metadata {
@@ -101,7 +100,6 @@ struct PreviewView: View {
 
     private var unavailable: some View {
         Text(String(localized: "No preview available.", comment: "Preview: the content can't be shown."))
-            .foregroundStyle(.secondary)
     }
 }
 
@@ -123,10 +121,16 @@ private struct PreviewEditor: View {
                 ))
                 .accessibilityIdentifier("previewEditor")
             if let error = model.editError {
-                Text(error)
-                    .font(.caption)
-                    .foregroundStyle(.red)
-                    .accessibilityIdentifier("previewEditError")
+                // Only the icon is red: red text has too little contrast (NFR-14).
+                Label {
+                    Text(error)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.red)
+                        .accessibilityHidden(true)
+                }
+                .font(.callout)
+                .accessibilityIdentifier("previewEditError")
             }
             HStack {
                 Spacer()
@@ -149,6 +153,8 @@ private struct PreviewEditor: View {
 }
 
 /// Source app, copy times, copy count, and for images the pixel size; the byte size.
+/// The primary label colour (on the panel's material `.secondary` is below the audit's
+/// 4.5:1); each row is one VoiceOver element, "Source, Safari" (F-57, NFR-14).
 private struct PreviewMetadataGrid: View {
     let metadata: PreviewMetadata
     /// The source app's icon, with "Show app icons" on (F-32).
@@ -156,21 +162,11 @@ private struct PreviewMetadataGrid: View {
 
     var body: some View {
         Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 2) {
-            GridRow {
-                Text(String(localized: "Source", comment: "Preview metadata: the app the item was copied from (F-31)."))
-                    .foregroundStyle(.secondary)
-                HStack(spacing: 4) {
-                    if let sourceIcon {
-                        Image(nsImage: sourceIcon)
-                            .resizable()
-                            .frame(width: AppIconCache.iconSize.width, height: AppIconCache.iconSize.height)
-                            .accessibilityHidden(true)
-                    }
-                    Text(metadata.source ?? String(localized: "Unknown", comment: "Preview metadata: the source app isn't known."))
-                        .textSelection(.enabled)
-                }
-            }
-            .accessibilityElement(children: .combine)
+            row(
+                String(localized: "Source", comment: "Preview metadata: the app the item was copied from (F-31)."),
+                metadata.source ?? String(localized: "Unknown", comment: "Preview metadata: the source app isn't known."),
+                icon: sourceIcon
+            )
             row(
                 String(localized: "First copied", comment: "A sort order (Settings › Storage, F-36) and a preview metadata label (F-31)."),
                 metadata.firstCopied.formatted(date: .abbreviated, time: .shortened)
@@ -188,18 +184,30 @@ private struct PreviewMetadataGrid: View {
             }
             row(String(localized: "Size", comment: "Preview metadata: the item's size in bytes (F-31 AC2)."), metadata.sizeText)
         }
-        .font(.caption)
-        .accessibilityIdentifier("previewMetadata")
+        .font(.callout)
     }
 
-    private func row(_ label: String, _ value: String) -> some View {
+    private func row(_ label: String, _ value: String, icon: NSImage? = nil) -> some View {
         GridRow {
             Text(label)
-                .foregroundStyle(.secondary)
-            Text(value)
-                .textSelection(.enabled)
+                .fontWeight(.medium)
+                .accessibilityHidden(true)
+            HStack(spacing: 4) {
+                if let icon {
+                    Image(nsImage: icon)
+                        .resizable()
+                        .frame(width: AppIconCache.iconSize.width, height: AppIconCache.iconSize.height)
+                        .accessibilityHidden(true)
+                }
+                Text(value)
+                    .textSelection(.enabled)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(label)
+            .accessibilityValue(value)
+            .accessibilityAddTraits(.isStaticText)
+            .accessibilityIdentifier("previewMetadata")
         }
-        .accessibilityElement(children: .combine)
     }
 }
 

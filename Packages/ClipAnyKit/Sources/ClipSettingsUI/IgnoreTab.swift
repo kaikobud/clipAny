@@ -35,12 +35,15 @@ struct IgnoreTab: View {
             List(model.apps, id: \.self, selection: $selectedApps) { identifier in
                 VStack(alignment: .leading) {
                     Text(model.displayName(forBundleIdentifier: identifier))
-                    Text(identifier).font(.caption).foregroundStyle(.secondary)
+                    Text(identifier).font(.caption).settingsNoteStyle()
                 }
                 .accessibilityElement(children: .combine)
             }
             .frame(minHeight: 90)
-            .accessibilityLabel(String(localized: "Listed apps", comment: "VoiceOver: the ignore list of apps."))
+            .accessibilityLabel(String(
+                localized: "Apps to ignore or record",
+                comment: "VoiceOver: the list of apps in Settings › Ignore (F-38)."
+            ))
             .accessibilityIdentifier("ignoredAppsList")
             HStack {
                 Button(String(localized: "Add App…", comment: "Settings button: opens the app picker (F-38)."), action: pickApps)
@@ -70,7 +73,7 @@ struct IgnoreTab: View {
             ForEach(model.builtInTypes, id: \.self) { type in
                 HStack {
                     Image(systemName: "lock.fill")
-                        .foregroundStyle(.secondary)
+                        .settingsNoteStyle()
                         .accessibilityHidden(true)
                     Text(type).font(.callout.monospaced())
                     Spacer()
@@ -79,7 +82,7 @@ struct IgnoreTab: View {
                         comment: "Settings: a built-in privacy marker that can't be removed (F-39 AC2)."
                     ))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .settingsNoteStyle()
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("builtInType")
@@ -130,7 +133,7 @@ struct IgnoreTab: View {
                 comment: "Settings › Ignore: explanation under Ignore copies from other devices (F-61, EC-20)."
             ))
             .font(.caption)
-            .foregroundStyle(.secondary)
+            .settingsNoteStyle()
             .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -147,22 +150,17 @@ struct IgnoreTab: View {
                 comment: "Settings › Ignore: help text for the regular expression list (F-40, EC-09)."
             ))
             .font(.caption)
-            .foregroundStyle(.secondary)
+            .settingsNoteStyle()
             .fixedSize(horizontal: false, vertical: true)
             List(model.regexes, selection: $selectedRegexes) { entry in
                 HStack {
                     Text(entry.pattern).font(.callout.monospaced())
                     Spacer()
                     if !entry.isValid {
-                        Label(
-                            String(
-                                localized: "Invalid, skipped",
-                                comment: "Settings › Ignore: a stored regular expression that isn't valid and is ignored (F-40 AC2)."
-                            ),
-                            systemImage: "exclamationmark.triangle.fill"
-                        )
-                        .font(.caption)
-                        .foregroundStyle(.red)
+                        SettingsWarning(message: String(
+                            localized: "Invalid, skipped",
+                            comment: "Settings › Ignore: a stored regular expression that isn't valid and is ignored (F-40 AC2)."
+                        ))
                     }
                 }
                 .accessibilityElement(children: .combine)
@@ -195,9 +193,7 @@ struct IgnoreTab: View {
                 .accessibilityIdentifier("removeRegexButton")
             }
             if let error = model.regexError(for: newRegex) {
-                Label(error, systemImage: "exclamationmark.triangle.fill")
-                    .font(.caption)
-                    .foregroundStyle(.red)
+                SettingsWarning(message: error)
                     .accessibilityIdentifier("regexError")
             }
         }

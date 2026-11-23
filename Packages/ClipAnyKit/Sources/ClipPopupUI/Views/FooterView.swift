@@ -12,7 +12,7 @@ public enum PopupFooterAction: CaseIterable, Sendable {
     case quit
 }
 
-/// The popup's footer: Clear (with Clear All in its menu), Settings, About and Quit
+/// The popup's footer: Clear (with Clear All in the menu beside it), Settings, About and Quit
 /// (F-43, F-33, F-53).
 struct FooterView: View {
     let productName: String
@@ -20,7 +20,7 @@ struct FooterView: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            clearMenu
+            clearControls
             Spacer()
             button(
                 String(localized: "Settings…", comment: "Popup footer button: opens Settings."),
@@ -46,34 +46,56 @@ struct FooterView: View {
         .frame(height: PopupLayout.footerHeight)
     }
 
-    /// A click clears the unpinned history; the menu offers Clear All. One control
-    /// keeps the footer within the popup's minimum width.
-    private var clearMenu: some View {
-        let title = String(localized: "Clear", comment: "Popup footer button: clears the unpinned history.")
+    /// A click clears the unpinned history; the small menu beside it offers Clear All,
+    /// which keeps the footer within the popup's minimum width. Two controls, each
+    /// with its own VoiceOver label and action (NFR-14): one `Menu` with a primary
+    /// action exposes an unlabelled menu part and no press action.
+    private var clearControls: some View {
         let clearAll = String(localized: "Clear All", comment: "Popup footer menu item: clears the whole history, pins included.")
-        return Menu {
-            Button(clearAll) { perform(.clearAll) }
-                .help(String(localized: "Clear the whole history, pins included (⇧⌥⌘⌫)", comment: "Tooltip of the popup's Clear All item."))
-                .accessibilityLabel(clearAll)
-                .accessibilityIdentifier("footerClearAll")
-        } label: {
-            Text(title)
-        } primaryAction: {
-            perform(.clear)
+        return HStack(spacing: 2) {
+            button(
+                String(localized: "Clear", comment: "Popup footer button: clears the unpinned history."),
+                help: String(localized: "Clear unpinned history (⌥⌘⌫)", comment: "Tooltip of the popup's Clear button."),
+                identifier: "footerClear",
+                action: .clear
+            )
+            Menu {
+                Button(clearAll) { perform(.clearAll) }
+                    .help(String(
+                        localized: "Clear the whole history, pins included (⇧⌥⌘⌫)",
+                        comment: "Tooltip of the popup's Clear All item."
+                    ))
+                    .accessibilityLabel(clearAll)
+                    .accessibilityIdentifier("footerClearAll")
+            } label: {
+                Label(moreClearing, systemImage: "chevron.down")
+                    .labelStyle(.iconOnly)
+            }
+            .menuStyle(.button)
+            .buttonStyle(.borderless)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .accessibilityLabel(moreClearing)
+            .help(moreClearing)
+            .accessibilityIdentifier("footerClearMenu")
         }
-        .menuStyle(.button)
-        .buttonStyle(.borderless)
-        .menuIndicator(.visible)
-        .fixedSize()
-        .help(String(localized: "Clear unpinned history (⌥⌘⌫)", comment: "Tooltip of the popup's Clear button."))
-        .accessibilityLabel(title)
-        .accessibilityIdentifier("footerClear")
+    }
+
+    private var moreClearing: String {
+        String(localized: "More ways to clear", comment: "Popup footer: VoiceOver label and tooltip of the menu that offers Clear All.")
     }
 
     private func button(_ title: String, help: String?, identifier: String, action: PopupFooterAction) -> some View {
         Button(title) { perform(action) }
             .buttonStyle(.borderless)
             .help(help ?? title)
+            // Tab reaches the footer whatever "Keyboard navigation" is set to (NFR-14):
+            // About and Quit have no shortcut of their own in the popup.
+            .focusable(interactions: .edit)
+            .onKeyPress(keys: [.space, .return]) { _ in
+                perform(action)
+                return .handled
+            }
             .accessibilityLabel(title)
             .accessibilityIdentifier(identifier)
     }

@@ -42,6 +42,7 @@ extension AppEnvironment {
             statusItemFrame: { link.environment?.statusItem?.anchorFrame },
             bindings: { LocalBindings.current(registry: registry, pinKeys: $0) },
             pasteboardText: dependencies.pasteboardText,
+            contrast: DisplayContrast(read: dependencies.increaseContrast),
             signposts: dependencies.signposts
         )
     }

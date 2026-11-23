@@ -1,4 +1,5 @@
 #if DEBUG
+    import AppKit
     import ClipSettings
     import ClipShared
     import Foundation
@@ -15,6 +16,8 @@
     /// - `-ClipAnyUITestHistorySize N`: start with "History size" N (clamped as
     ///   Settings clamps it), e.g. so a pre-seeded 1,000-item history isn't evicted to
     ///   the default 200 by the next copy (the T-077 memory test).
+    /// - `-ClipAnyUITestAppearance light|dark|highContrastLight|highContrastDark`: the
+    ///   app's appearance, whatever the system's is (accessibility audits, T-082).
     /// - `CLIPANY_PASTEBOARD_NAME` (environment): monitor and write this named
     ///   pasteboard instead of the general one, so UI tests never touch the user's clipboard.
     /// - `CLIPANY_DATA_DIR` (environment): the data directory (`AppPaths`).
@@ -27,6 +30,7 @@
         static let openSettingsFlag = "-ClipAnyUITestOpenSettings"
         static let openPopupOnLaunchFlag = "-ClipAnyOpenPopupOnLaunch"
         static let historySizeFlag = "-ClipAnyUITestHistorySize"
+        static let appearanceFlag = "-ClipAnyUITestAppearance"
         static let fakeAccessibilityFlag = "-ClipAnyFakeAccessibility"
         static let pasteboardEnvironmentKey = "CLIPANY_PASTEBOARD_NAME"
         /// The settings suite UI tests use instead of the app's preferences domain.
@@ -42,8 +46,28 @@
         /// `-ClipAnyUITestHistorySize`: `nil` when absent or not a number.
         let historySize: Int?
         let pasteboardName: String?
+        /// `-ClipAnyUITestAppearance`: `nil` when absent or unknown.
+        let appearance: Appearance?
         /// `-ClipAnyFakeAccessibility`: `nil` when absent or not `untrusted`/`trusted`.
         let fakeAccessibility: FakeAccessibility?
+
+        enum Appearance: String, Equatable, Sendable {
+            case light, dark, highContrastLight, highContrastDark
+
+            var name: NSAppearance.Name {
+                switch self {
+                case .light: .aqua
+                case .dark: .darkAqua
+                case .highContrastLight: .accessibilityHighContrastAqua
+                case .highContrastDark: .accessibilityHighContrastDarkAqua
+                }
+            }
+
+            /// "Increase contrast" counts as on.
+            var increasesContrast: Bool {
+                self == .highContrastLight || self == .highContrastDark
+            }
+        }
 
         enum FakeAccessibility: String, Equatable, Sendable {
             case untrusted, trusted
@@ -64,6 +88,7 @@
             opensSettings = isYes(Self.openSettingsFlag)
             historySize = value(after: Self.historySizeFlag).flatMap { Int($0) }
             pasteboardName = environment[Self.pasteboardEnvironmentKey].flatMap { $0.isEmpty ? nil : $0 }
+            appearance = value(after: Self.appearanceFlag).flatMap { Appearance(rawValue: $0) }
             fakeAccessibility = value(after: Self.fakeAccessibilityFlag).flatMap { FakeAccessibility(rawValue: $0.lowercased()) }
         }
 

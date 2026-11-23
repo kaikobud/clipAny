@@ -4,8 +4,8 @@ import SwiftUI
 
 /// One history row (F-04 AC1, F-20 AC4, F-26 AC1), drawn with the Appearance options
 /// (F-06 swatch, F-16 highlights, F-51 image height, F-52 special symbols). Semantic
-/// system colours only, so it works in light and dark mode and with Increase
-/// Contrast (NFR-14).
+/// system colours only, so it works in light and dark mode; with Increase Contrast
+/// the ``HighlightColours`` are high-contrast ones and nothing is dimmed (NFR-14).
 struct HistoryRowView: View {
     /// F-50 AC1: a row's title is one line, cut at the popup's width with "…" at the end.
     static let titleLineLimit = 1
@@ -34,7 +34,7 @@ struct HistoryRowView: View {
             if row.showsPinIndicator {
                 Image(systemName: "pin.fill")
                     .font(.caption)
-                    .opacity(0.8)
+                    .opacity(options.increaseContrast ? 1 : 0.8)
             }
             if let pinKeyHint = row.pinKeyHint {
                 hint(pinKeyHint)
@@ -45,10 +45,10 @@ struct HistoryRowView: View {
         }
         .padding(.horizontal, 8)
         .frame(minHeight: rowHeight)
-        .foregroundStyle(isSelected ? Color(nsColor: .alternateSelectedControlTextColor) : Color(nsColor: .labelColor))
+        .foregroundStyle(Color(nsColor: isSelected ? selectionColours.text : .labelColor))
         .background {
             if isSelected {
-                RoundedRectangle(cornerRadius: 5).fill(Color(nsColor: .selectedContentBackgroundColor))
+                RoundedRectangle(cornerRadius: 5).fill(Color(nsColor: selectionColours.background))
             }
         }
         .contentShape(Rectangle())
@@ -57,6 +57,10 @@ struct HistoryRowView: View {
         .accessibilityHint(row.accessibilityHint ?? "")
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
         .accessibilityIdentifier("historyRow")
+    }
+
+    private var selectionColours: HighlightColours {
+        .selection(increaseContrast: options.increaseContrast)
     }
 
     private var rowHeight: CGFloat {
@@ -91,13 +95,18 @@ struct HistoryRowView: View {
         if row.titleHighlights.isEmpty {
             return Text(text)
         } else {
-            return Text(HighlightRenderer.attributedTitle(text, highlights: row.titleHighlights, style: options.highlightStyle))
+            return Text(HighlightRenderer.attributedTitle(
+                text,
+                highlights: row.titleHighlights,
+                style: options.highlightStyle,
+                increaseContrast: options.increaseContrast
+            ))
         }
     }
 
     private func hint(_ text: String) -> some View {
         Text(text)
             .font(.caption.monospaced())
-            .opacity(0.7)
+            .opacity(options.increaseContrast ? 1 : 0.7)
     }
 }

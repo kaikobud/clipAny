@@ -115,6 +115,37 @@ struct SettingsWindowControllerTests {
         }
     }
 
+    /// NFR-14: ⌘W closes Settings (an accessory app has no File menu); ⌥⌘W and a bare
+    /// "w" don't.
+    @Test func testCommandWClosesSettings() throws {
+        let controller = makeController(activate: {})
+        defer {
+            controller.close()
+            UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName)
+        }
+        controller.show()
+        func press(_ modifiers: NSEvent.ModifierFlags) throws -> Bool {
+            let event = try #require(NSEvent.keyEvent(
+                with: .keyDown,
+                location: .zero,
+                modifierFlags: modifiers,
+                timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: controller.window.windowNumber,
+                context: nil,
+                characters: "w",
+                charactersIgnoringModifiers: "w",
+                isARepeat: false,
+                keyCode: 13
+            ))
+            return controller.window.performKeyEquivalent(with: event)
+        }
+        #expect(try !press([]))
+        #expect(try !press([.command, .option]))
+        #expect(controller.isVisible)
+        #expect(try press(.command))
+        #expect(!controller.isVisible)
+    }
+
     @Test func testShowSelectsRequestedTabAndReusesWindow() {
         let controller = makeController()
         defer {

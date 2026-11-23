@@ -36,7 +36,7 @@ struct AppearanceTab: View {
                     comment: "Settings: explanation under Screen (F-12)."
                 ))
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .settingsNoteStyle()
                 .fixedSize(horizontal: false, vertical: true)
             }
             Section(String(localized: "Pins", comment: "Settings tab.")) {
@@ -96,7 +96,7 @@ struct AppearanceTab: View {
                     comment: "Settings: note under Show menu bar icon (F-46)."
                 ))
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .settingsNoteStyle()
                 .fixedSize(horizontal: false, vertical: true)
             }
             Section(String(localized: "List", comment: "Settings › Appearance section title: how the popup's rows look (F-32, F-50).")) {
@@ -144,7 +144,7 @@ struct AppearanceTab: View {
                     comment: "Settings: explanation under Maximum visible rows (F-49, F-50)."
                 ))
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .settingsNoteStyle()
                 .fixedSize(horizontal: false, vertical: true)
             }
             Section(String(
@@ -176,7 +176,7 @@ struct AppearanceTab: View {
                     comment: "Settings: explanation under the preview delay (F-31)."
                 ))
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .settingsNoteStyle()
                 .fixedSize(horizontal: false, vertical: true)
             }
             Section(String(localized: "Search results", comment: "Settings › Appearance section title (F-16).")) {
@@ -194,7 +194,7 @@ struct AppearanceTab: View {
                     comment: "Settings: explanation under Highlight matches (F-16 AC2)."
                 ))
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .settingsNoteStyle()
             }
             Section(String(localized: "Search field", comment: "Settings › Appearance section title (F-17).")) {
                 Picker(
@@ -211,7 +211,7 @@ struct AppearanceTab: View {
                     comment: "Settings: explanation under Show search field (F-17 AC3)."
                 ))
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .settingsNoteStyle()
             }
             Section(String(
                 localized: "Header and footer",
@@ -235,7 +235,7 @@ struct AppearanceTab: View {
                     comment: "Settings: explanation under Show footer (F-53 AC1)."
                 ))
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .settingsNoteStyle()
                 .fixedSize(horizontal: false, vertical: true)
             }
         }

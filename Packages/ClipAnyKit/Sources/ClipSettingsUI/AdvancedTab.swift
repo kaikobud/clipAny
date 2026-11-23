@@ -11,7 +11,7 @@ struct AdvancedTab: View {
                     .accessibilityIdentifier("pauseToggle")
                 Text(String(localized: "Same as ⌥-clicking the menu bar icon.", comment: "Settings: note under Pause recording."))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .settingsNoteStyle()
                 LabeledContent(String(localized: "Clipboard check interval", comment: "Settings: polling interval in ms (F-01).")) {
                     HStack {
                         TextField(
@@ -31,7 +31,7 @@ struct AdvancedTab: View {
                         )
                         .labelsHidden()
                         Text(String(localized: "ms", comment: "Unit: milliseconds."))
-                            .foregroundStyle(.secondary)
+                            .settingsNoteStyle()
                     }
                 }
             }
@@ -62,7 +62,7 @@ struct AdvancedTab: View {
                     comment: "Settings: note under Clear history on quit (F-44)."
                 ))
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .settingsNoteStyle()
             }
             Section(String(localized: "Data", comment: "Settings › Advanced section title.")) {
                 Button(role: .destructive) {
@@ -78,11 +78,9 @@ struct AdvancedTab: View {
                     comment: "Settings: note under Erase All Data (NFR-10)."
                 ))
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .settingsNoteStyle()
                 if let failure = model.eraseFailure {
-                    Text(failure)
-                        .font(.caption)
-                        .foregroundStyle(.red)
+                    SettingsWarning(message: failure)
                         .accessibilityIdentifier("eraseFailureMessage")
                 }
             }

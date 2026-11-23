@@ -33,7 +33,7 @@ struct GeneralTab: View {
                     comment: "Settings: explanation under Cycle through history (F-09)."
                 ))
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .settingsNoteStyle()
                 .fixedSize(horizontal: false, vertical: true)
             }
             Section(String(localized: "Search", comment: "Settings › General section title (F-15).")) {
@@ -54,7 +54,7 @@ struct GeneralTab: View {
                     comment: "Settings: explanation under Search mode (F-15)."
                 ))
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .settingsNoteStyle()
                 .fixedSize(horizontal: false, vertical: true)
             }
             Section(String(localized: "Pasting", comment: "Settings › General section title.")) {
@@ -65,7 +65,7 @@ struct GeneralTab: View {
                     comment: "Settings: explanation under Paste automatically."
                 ))
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .settingsNoteStyle()
                 if model.showsAutoPasteExplanation {
                     Label {
                         Text(String(
@@ -105,7 +105,7 @@ struct GeneralTab: View {
                         comment: "Settings: explanation under Notify on copy and select (F-59)."
                     ))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .settingsNoteStyle()
                     .fixedSize(horizontal: false, vertical: true)
                     Spacer()
                     Button(String(
@@ -151,12 +151,10 @@ struct GeneralTab: View {
                 comment: "Settings: the login item can't be found (e.g. a development build)."
             ))
             .font(.caption)
-            .foregroundStyle(.secondary)
+            .settingsNoteStyle()
         }
         if let error = model.loginItemError {
-            Text(error)
-                .font(.caption)
-                .foregroundStyle(.red)
+            SettingsWarning(message: error)
         }
     }
 
@@ -198,7 +196,7 @@ private struct UpdatesSection: View {
                 comment: "Settings: explanation under Check for updates automatically (F-55, NFR-08)."
             ))
             .font(.caption)
-            .foregroundStyle(.secondary)
+            .settingsNoteStyle()
             .fixedSize(horizontal: false, vertical: true)
         }
     }

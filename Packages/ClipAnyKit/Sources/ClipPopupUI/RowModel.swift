@@ -147,13 +147,13 @@ public struct RowModel: Sendable, Equatable, Identifiable {
         }
     }
 
-    /// VoiceOver: the title, the kind and whether the item is pinned (F-57).
+    /// VoiceOver: the title, the kind and whether the item is pinned (F-57 AC1), e.g.
+    /// "Invoice 2024, Text, Unpinned".
     public var accessibilityLabel: String {
-        var parts = [title, kindDescription]
-        if isPinned {
-            parts.append(String(localized: "Pinned", comment: "VoiceOver: the item is pinned."))
-        }
-        return parts.joined(separator: ", ")
+        let pinState = isPinned
+            ? String(localized: "Pinned", comment: "VoiceOver: the item is pinned.")
+            : String(localized: "Unpinned", comment: "VoiceOver: the item isn't pinned (F-57).")
+        return [title, kindDescription, pinState].joined(separator: ", ")
     }
 
     /// VoiceOver: the quick-select shortcut of rows 1–9.

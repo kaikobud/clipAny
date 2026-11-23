@@ -1,3 +1,4 @@
+import AppKit
 import Observation
 import SwiftUI
 
@@ -52,6 +53,7 @@ struct SettingsRootView: View {
                 content(for: tab)
                     .tabItem { Label(tab.title, systemImage: tab.systemImage) }
                     .tag(tab)
+                    .background(TabContentLabel(label: tab.title))
                     .accessibilityIdentifier("settingsTab.\(tab.rawValue)")
             }
         }
@@ -73,6 +75,44 @@ struct SettingsRootView: View {
             AdvancedTab(model: advanced)
         case .pins:
             PinsTab(model: pins)
+        }
+    }
+}
+
+/// Names the AppKit view a SwiftUI `TabView` hosts its tabs' content in, a group in the
+/// accessibility tree that SwiftUI can't label (NFR-14): the view that holds this one
+/// directly inside the `NSTabView`. Without an `NSTabView` it does nothing.
+private struct TabContentLabel: NSViewRepresentable {
+    let label: String
+
+    func makeNSView(context _: Context) -> LabellingView {
+        let view = LabellingView()
+        view.setAccessibilityElement(false)
+        return view
+    }
+
+    func updateNSView(_ view: LabellingView, context _: Context) {
+        view.label = label
+        view.applyLabel()
+    }
+
+    final class LabellingView: NSView {
+        var label = ""
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            applyLabel()
+        }
+
+        func applyLabel() {
+            var view: NSView = self
+            while let parent = view.superview {
+                if parent is NSTabView {
+                    view.setAccessibilityLabel(label)
+                    return
+                }
+                view = parent
+            }
         }
     }
 }

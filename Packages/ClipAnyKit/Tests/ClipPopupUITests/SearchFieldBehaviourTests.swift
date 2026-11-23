@@ -114,6 +114,36 @@ struct SearchFieldBehaviourTests {
         #expect(field.viewModel.query == "foo  baz")
     }
 
+    /// NFR-14: Tab and ⇧Tab are never popup commands, and once Tab has moved the focus off
+    /// the field, Space, ↩ and the arrows belong to the control it is on; any other key
+    /// goes back to the field. With the focus in the field ↩ and the arrows are commands.
+    @Test func testKeysAfterTabBelongToTheFocusedControl() async {
+        let field = await FieldHarness()
+        let button = NSButton(title: "x", target: nil, action: nil)
+        field.window.contentView?.addSubview(button)
+        #expect(field.controller.isFocused)
+        #expect(await field.press(kVK_DownArrow, ""))
+
+        #expect(await !field.press(kVK_Tab, "\t"))
+        #expect(await field.press(kVK_DownArrow, ""), "Tab left the focus in the field")
+
+        #expect(await !field.press(kVK_Tab, "\t"))
+        field.window.makeFirstResponder(nil)
+        #expect(!field.controller.isFocused)
+        #expect(await !field.press(kVK_Space, " "))
+        #expect(await !field.press(kVK_Return, "\r"))
+        #expect(await !field.press(kVK_DownArrow, ""))
+        #expect(await !field.press(kVK_Tab, "\t", .shift))
+        #expect(!field.controller.isFocused, "those keys stay with the control")
+        #expect(field.harness.actions.selections.isEmpty)
+
+        #expect(await !field.press(kVK_ANSI_A, "a"))
+        #expect(field.controller.isFocused, "typing goes back to the field")
+        #expect(await field.press(kVK_Return, "\r"))
+        await field.settle()
+        #expect(field.harness.actions.selections.count == 1)
+    }
+
     /// F-17 AC2: ⌃U empties the query.
     @Test func testControlUClears() async {
         let field = await FieldHarness()

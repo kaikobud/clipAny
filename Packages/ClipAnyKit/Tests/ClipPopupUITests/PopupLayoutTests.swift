@@ -155,7 +155,8 @@ private final class HostedPopup {
             searchField: searchField,
             thumbnails: ThumbnailCache(),
             appIcons: AppIconCache { _ in nil },
-            productName: "clipAny"
+            productName: "clipAny",
+            contrast: DisplayContrast()
         ))
         keys = PopupKeyHandler(
             viewModel: harness.viewModel,
