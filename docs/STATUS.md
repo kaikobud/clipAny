@@ -8,7 +8,7 @@ Maintained by the Coordinator. One row per gate attempt.
 |---|---|---|
 | 1 — Requirements | info-gatherer | **PASS** (attempt 2) |
 | 2 — Architecture & backlog | architect | **PASS** (attempt 2) |
-| 3 — Implementation (M0–M5) | task-executor | M0 **PASS**; M1 **PASS**; M2 **PASS** (all 4 batches); M3 batch 1: T-073–076, T-078 **PASS**, T-077 **decided**, to resume from `wip/T-077-blocked`; M3 batch 2: T-079, T-081 **PASS**, T-080 **PASS** (attempt 2); T-077 **FAIL** attempt 4, escalated to the human |
+| 3 — Implementation (M0–M5) | task-executor | M0 **PASS**; M1 **PASS**; M2 **PASS** (all 4 batches); M3 batch 1: T-073–076, T-078 **PASS**, T-077 **decided**, to resume from `wip/T-077-blocked`; M3 batch 2: T-079, T-081 **PASS**, T-080 **PASS** (attempt 2); T-077 attempt 4 FAIL, **decided** (EC-02 raised to 110 MB), landing |
 | 4 — Final verification | Coordinator | Not started |
 
 ## Gate log
@@ -46,6 +46,7 @@ Maintained by the Coordinator. One row per gate attempt.
 | 2026-11-23 | Stage 3 — T-077 | 3 | FAIL → escalated | Executor-reported, not re-run by the Coordinator: EC-02 105.20–106.72 MB in 5 clean runs (100; 10 readings over two attempts, all over); NFR-04 worst 55.92 MB in 9 runs. Attribution at the end state: 29.7 MB freed but kept dirty by the allocator (11.1 MB CF pasteboard cache, 11.1 MB clipAny's own copy of the pasteboard read, 7.5 MB ImageIO decode buffer), 7.5 MB live purgeable block with unidentified owner, about 6 MB owned-unmapped (probably the preview bitmap, by size only), about 8 MB Malloc Small untraced. Two fixes reverted: ImageIO ShouldCache off + autoreleasepool (105.4); `malloc_zone_pressure_relief` (returned 0 bytes, 105.6). Untried lead: read large pasteboard data into an mmap buffer unmapped after the record (estimate 94–95 MB, not measured). Work on `wip/T-077-attempt2` (f072b0b); nothing on main; no full gates run. |
 | 2026-11-23 | Stage 3 — T-077 (EC-02) | — | DECISION | Human chose "One more targeted fix" after three failed attempts. Scope: clipAny's own copy of the pasteboard read. The EC-02 measurement, wait, fixture and 100 MB budget are unchanged. If it misses, back to the human. |
 | 2026-11-23 | Stage 3 — T-077 | 4 | FAIL → escalated | Targeted fix (human decision) missed. Executor-reported, not re-run by the Coordinator: EC-02 105.69 / 105.78 / 105.84 / 105.72 / 105.83 MB (100; before the fix 105.20–106.72 in 10 readings), so no gain; NFR-04 worst 55.88 MB (80) in 5 runs. Perf test files identical to attempt 2 (checked by the Coordinator). The fix removes the bridging copy (no `_bridgingCopy` in the stack logs) but freed-but-dirty memory stays at 29.7 MB: a new 11.1 MB block from `HistoryStore.content` → `BlobStore.read` takes its place. By elimination (not shown by a stack) the reader is OCR; the Coordinator confirmed by reading `CaptureCoordinator+OCR.swift` that `recognize` loads the whole original before its 20-megapixel header check, not that it causes the footprint. The executor's 94–95 MB estimate was wrong. T-078 large copy unaffected (record 53–54 ms, longest main gap 17.2 ms, budget 250). Work on `wip/T-077-attempt3` (0e6ccbd); nothing on main; full gates not run; release-hook tests not mutation-tested. |
+| 2026-11-23 | Stage 3 — T-077 (EC-02) | — | DECISION | Human chose "Raise EC-02 to 110 MB": 80 MB + 30 MB, measured as before (2 s after a later copy has replaced the 8K image). NFR-04 stays at 80 MB. Lands the thumbnail cache limit, the purge on close and the memory tests, without the attempt 4 pasteboard read; full gates follow. Headroom about 3.3 MB over the worst of 15 readings (106.72). EC-02 has not been measured on an optimised build. |
 
 ## Blockers
 
@@ -54,7 +55,7 @@ Maintained by the Coordinator. One row per gate attempt.
 3. **GitHub remote** — **decided 2026-11-14 by the human: no GitHub for now.** No remote, no pushes. Local `CLIPANY_ALLOW_ANY_XCODE=1 make ci` is the CI gate; the "green on first push" item stays open in the T-089 release checklist.
 4. **Signing credentials** (Developer ID, Team ID, notarytool profile, Sparkle EdDSA key) — needed only for M4 release; placeholders will be used until then.
 5. ~~**T-080 / NFR-19 first popup**~~ — **decided 2026-11-23 by the human:** popup window <300 ms with a loading state, history listed <1 s cold.
-6. **T-077 / EC-02** — open since 2026-11-23: failed 3 attempts (about 105–107 MB against 100). Human decided 2026-11-23: one more targeted fix. That missed too (105.69–105.84 MB in 5 runs); back to the human.
+6. ~~**T-077 / EC-02**~~ — failed 4 attempts (105.2–106.7 MB against 100 in 15 readings); **decided 2026-11-23 by the human:** EC-02 raised to 110 MB (80 + 30), NFR-04 stays at 80 MB.
 
 ## Environment
 
