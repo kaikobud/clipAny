@@ -109,7 +109,7 @@ ClipAny/
 ├── .swiftlint.yml  .swiftformat  .editorconfig  .gitignore (ignores *.xcodeproj, .build, DerivedData, .tools)
 ├── App/
 │   ├── Sources/                   # main.swift, AppDelegate, AppEnvironment, coordinators, Intents/
-│   ├── Resources/                 # Assets.xcassets (4 template menu bar glyphs, AppIcon), Localizable.xcstrings
+│   ├── Resources/                 # Assets.xcassets (4 template menu bar glyphs, AppIcon), Localizable.xcstrings (all modules), AppShortcuts.xcstrings
 │   ├── Info.plist                 # LSUIElement, SUFeedURL, SUPublicEDKey, SUEnableSystemProfiling = NO
 │   └── clipAny.entitlements       # empty dict (ADR-0003)
 ├── Packages/ClipAnyKit/

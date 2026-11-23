@@ -89,3 +89,18 @@ custom_rules:
       - '(^|/)App/'
     message: "Use the injected SettingsStore; only ClipSettings and the composition root touch UserDefaults.standard."
     severity: error
+
+  # NFR-15: every user-facing string comes from a String Catalog. A literal in a UI call
+  # is allowed only as a `LocalizedStringKey` with a comment for translators on the same
+  # line. Symbols and punctuation without letters ("⌘1", "—") aren't text.
+  no_hardcoded_ui_strings:
+    name: "Hard-coded UI string"
+    regex: '(\b(Text|Button|Label|Toggle|Picker|Section|Stepper|TextField|SecureField|LabeledContent|Menu|Link|GroupBox|DisclosureGroup|ProgressView|Slider|NSMenuItem)\(|\.(help|accessibilityLabel|accessibilityHint|accessibilityValue|navigationTitle|alert|confirmationDialog|setAccessibilityLabel|setAccessibilityValue|setAccessibilityHelp)\(|\b(title|withTitle|prompt):|\.(title|stringValue|messageText|informativeText|toolTip|placeholderString)\s*=)\s*"(?=[^"\n]*\p{L})(?![^\n]*\bcomment:)'
+    excluded:
+      - '(^|/)Tests/'
+      - '/Sources/ClipTestSupport/'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+    message: "User-facing text goes through a String Catalog: String(localized:comment:)."
+    severity: error

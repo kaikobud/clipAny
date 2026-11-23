@@ -45,17 +45,40 @@ final class AccessibilityAuditUITests: XCTestCase {
     /// item is pinned, so Pins shows its list too.
     func testSettingsPassesAudit() throws {
         for appearance in ["light", "dark"] {
-            let harness = UITestApp(seed: ["Pinned text"], extraArguments: ["-ClipAnyUITestAppearance", appearance])
-            harness.launch()
-            defer { harness.tearDown() }
-            XCTAssertTrue(harness.waitForRowCount(1))
-            harness.typeKey("p", modifierFlags: .option)
-            XCTAssertTrue(harness.row(containing: "Pinned text, Text, Pinned").waitForExistence(timeout: 5), "⌥P pins the item")
-            harness.typeKey(",", modifierFlags: .command)
-            for tab in ["General", "Storage", "Appearance", "Pins", "Ignore", "Advanced"] {
-                XCTAssertTrue(harness.selectSettingsTab(tab), "the \(tab) tab isn't selected")
-                try auditScrolling(harness, tab: tab, "\(appearance): \(tab)")
-            }
+            try auditSettings(appearance: appearance, language: .english)
+        }
+    }
+
+    /// The popup and Settings in German (F-56): the longer texts pass the same audits.
+    func testGermanPassesAudit() throws {
+        let harness = UITestApp(
+            seed: ["Rechnung 2024"],
+            extraArguments: ["-previewDelayMs", "<integer>200</integer>"] + SettingsLanguage.german.arguments
+        )
+        harness.launch()
+        XCTAssertTrue(harness.row(containing: "Rechnung 2024, Text, Nicht angeheftet")
+            .waitForExistence(timeout: UITestApp.appearanceTimeout))
+        XCTAssertTrue(harness.app.staticTexts.matching(identifier: "previewMetadata").firstMatch.waitForExistence(timeout: 10))
+        try audit(harness, "German: list and preview")
+        harness.tearDown()
+        try auditSettings(appearance: "light", language: .german)
+    }
+
+    private func auditSettings(appearance: String, language: SettingsLanguage) throws {
+        let harness = UITestApp(
+            seed: ["Pinned text"],
+            extraArguments: ["-ClipAnyUITestAppearance", appearance] + language.arguments
+        )
+        harness.launch()
+        defer { harness.tearDown() }
+        XCTAssertTrue(harness.waitForRowCount(1))
+        harness.typeKey("p", modifierFlags: .option)
+        let pinned = harness.rows.matching(NSPredicate(format: "label ENDSWITH %@", language.pinnedRowSuffix)).firstMatch
+        XCTAssertTrue(pinned.waitForExistence(timeout: 5), "⌥P pins the item")
+        harness.typeKey(",", modifierFlags: .command)
+        for (identifier, title) in zip(SettingsLanguage.tabIdentifiers, language.tabTitles) {
+            XCTAssertTrue(harness.selectSettingsTab(title), "the \(title) tab isn't selected")
+            try auditScrolling(harness, tab: identifier, "\(appearance): \(title)")
         }
     }
 
@@ -97,7 +120,7 @@ final class AccessibilityAuditUITests: XCTestCase {
     /// the tab itself must have been so once (a list's rows all look the same).
     private func auditScrolling(_ harness: UITestApp, tab: String, _ what: String) throws {
         let window = harness.settingsWindow
-        let scrollView = window.scrollViews["settingsTab.\(tab.lowercased())"]
+        let scrollView = window.scrollViews["settingsTab.\(tab)"]
         let scrolls = scrollView.exists
         let viewport = scrolls ? scrollView.frame : window.frame
         var seen: Set<String> = []

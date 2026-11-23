@@ -42,6 +42,8 @@ struct FooterView: View {
             )
         }
         .font(.callout)
+        // Longer translations are cut in a narrow popup, never wrapped (F-56).
+        .lineLimit(1)
         .padding(.horizontal, 12)
         .frame(height: PopupLayout.footerHeight)
     }

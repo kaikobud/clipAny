@@ -1589,6 +1589,12 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `LocalizationCatalogTests.testMissingTranslationFallsBackToEnglish` (F-56 AC2)
     - `PseudoLocalizationUITests.testNoUnlocalizedTextInSettings` (NFR-15)
     - `PseudoLocalizationUITests.testGermanSettingsLabels` (F-56 AC1)
+    (T-083:
+    - **One catalog, not one per module:** `App/Resources/Localizable.xcstrings` keeps every module's strings (as architecture §2.1 says and as built since T-030); the modules look them up in the app's bundle with `String(localized:comment:)`. Catalogs per target with `.module` would repeat shared strings ("Cancel", "Image", "Preview") and open up to six more resource bundles on the NFR-19 launch path. `Package.swift` is unchanged. `App/Resources/AppShortcuts.xcstrings` is new: the four App Shortcut phrases.
+    - **German** for every string, not only Settings: 267 strings and 4 phrases, written for this project in the terms macOS uses (Zwischenablage, Bedienungshilfen, Mitteilungen, einsetzen). **Not reviewed by a native speaker.** Only Mission Control, Popup, Position, Standard, Text, Updates, ms and — are the same in both languages.
+    - **The catalog test** also compares the catalog with the sources both ways (every literal of `String(localized:)` and `LocalizedStringResource`), so a missing or stale key fails. **Fallback:** a string without German is looked up in the German table only, and then the key is shown; so every key is its English text (asserted), checked on the catalog compiled by `xcstringstool` with one German entry removed.
+    - **Lint:** `no_hardcoded_ui_strings` (SwiftUI, AppKit and accessibility calls) has 0 violations and no `swiftlint:disable`; `scripts/test-lint-rules.sh` proves it fires.
+    - **UI tests:** `-AppleLanguages (de)` and `-NSDoubleLocalizedStrings YES` are launch arguments only. Every text and label of every tab is read; the German run shares none with the English run (apart from data and the words above), and every doubled text is doubled. `AccessibilityAuditUITests.testGermanPassesAudit` runs the T-082 audits in German.)
   - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-084 · Edge-case polish: missing files, live updates

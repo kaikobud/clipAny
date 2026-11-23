@@ -17,6 +17,7 @@ RULES=(
     no_html_attributed_string
     no_userdefaults_standard
     todo_without_task_id
+    no_hardcoded_ui_strings
 )
 
 # rule|allowed fixture path
@@ -25,6 +26,7 @@ ALLOWED=(
     "no_network_outside_updates|$FIXTURES/allowed/Sources/ClipUpdates/Network.swift"
     "no_userdefaults_standard|$FIXTURES/allowed/Sources/ClipSettings/Defaults.swift"
     "no_userdefaults_standard|$FIXTURES/allowed/App/Defaults.swift"
+    "no_hardcoded_ui_strings|$FIXTURES/allowed/Tests/ViewFixture.swift"
 )
 
 # Counts violations of one rule in one file. Explicit paths are linted even though
