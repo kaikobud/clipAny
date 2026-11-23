@@ -15,10 +15,12 @@ enum PerfBudget {
     static let largeImageExtraMegabytes = 20.0
     /// NFR-05 / NFR-06: no main-thread gap of 250 ms or more.
     static let hangMilliseconds = 250.0
-    /// NFR-19: with 9,999 items and 100 images, the status item within 1 s of the
-    /// process starting, and the first popup within 300 ms.
+    /// NFR-19 (human decision of 2026-11-23): with 9,999 items and 100 images and a
+    /// cold file cache, from the process start: the status item within 1 s, the popup
+    /// window in its loading state within 300 ms, and the history listed within 1 s.
     static let launchToStatusItemMilliseconds = 1000.0
     static let launchToFirstPopupMilliseconds = 300.0
+    static let launchToHistoryListedMilliseconds = 1000.0
 
     /// The multiplier in effect. Fails the test (and uses 1.0) if it isn't a positive number.
     static func multiplier(file: StaticString = #filePath, line: UInt = #line) -> Double {

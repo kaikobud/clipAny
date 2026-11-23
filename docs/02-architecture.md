@@ -566,7 +566,7 @@ Start-up order (NFR-19):
 3. `HotkeyService.start()`
 4. A detached task that opens the store, runs the orphan sweep, loads summaries, runs `SearchIndex.replaceAll` and `monitor.start()`
 
-The popup can open before the index is ready: it shows the summaries, and search falls back to a linear exact scan until the index finishes building.
+**The popup before the history has loaded (NFR-19, human decision of 2026-11-23).** The popup window opens at once, before the store is open, and shows a **loading state** ("Loading history…", `PopupListState.loading`; spoken by VoiceOver; key focus stays in the search field) until the first summaries arrive. It never shows "No history yet" for a history that hasn't loaded. `integrity_check` runs before any history is shown (§6). While loading, commands that act on the history (↩, ⌥↩, ⌘n, delete, pin, clear) are taken and do nothing; nothing is queued. A query typed while loading, or before the search index is built, is kept in the loading state and searched as soon as the index is ready. If the store can't be opened, the popup closes before the §6 alert and can't be opened over it.
 
 ## 4. Data model
 
@@ -844,7 +844,7 @@ See ADR-0005 for the algorithm details.
 | NFR-05 | Off-main polling and reads, 0 hangs >250 ms | ADR-0011 | T-078 |
 | NFR-06 | 10 MB copy without hang, 100,000-char index cap | Off-main read, hash and record. Title from the first line only. `searchText` prefix-capped. Blob for >256 KB | T-078 |
 | NFR-07 | Long fuzzy query never crashes | No DP matrix, 64-scalar limit with exact fallback | T-079 |
-| NFR-19 | Status item <1 s, first popup <300 ms @9,999 items | Status item before the database. Indexed summary query without blob columns. Index built in the background | T-080 |
+| NFR-19 | Cold start @9,999 items + 100 images: status item <1 s, popup window <300 ms in its loading state, history listed <1 s (human decision of 2026-11-23) | Status item and popup before the database. A loading state until the first summaries arrive. `integrity_check` before any history is shown. Indexed summary query without blob columns. Index built in the background | T-080 |
 
 Fixture: `PerfFixtures` (in `ClipTestSupport`) deterministically generates:
 - 1,000 mixed items: 900 text items (80% ≤200 chars, 15% ≤5 KB, 5% ≤100 KB) and 100 images (1920×1080 PNG thumbnails, 2 MB blobs);

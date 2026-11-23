@@ -6,9 +6,11 @@ import Foundation
 import GRDB
 import XCTest
 
-/// NFR-19: with 9,999 text items and 100 images in the history, a launched clipAny
-/// shows its status item in under 1 s and its first popup in under 300 ms
-/// (× `PERF_BUDGET_MULTIPLIER`).
+/// NFR-19 (human decision of 2026-11-23): with 9,999 text items and 100 images in the
+/// history and a cold file cache, a launched clipAny shows its status item in under
+/// 1 s, opens the popup window in under 300 ms showing a loading state, and lists the
+/// history in under 1 s (× `PERF_BUDGET_MULTIPLIER`). The store's `integrity_check`
+/// runs before any history is shown.
 ///
 /// Each launch is a new process of the built app (this test host's own bundle),
 /// started by the test with nothing of the user's:
@@ -18,25 +20,27 @@ import XCTest
 ///   directory (so its pages are not in the file cache yet, as after a restart);
 ///   `CLIPANY_PASTEBOARD_NAME`: a uniquely named private pasteboard;
 /// - `-ClipAnyOpenPopupOnLaunch YES`: the popup opens as a hotkey pressed as soon as
-///   the hotkeys exist would; it opens before the store is ready and fills in once it
-///   is (T-038). `-historySize 9999`;
+///   the hotkeys exist would: before the store is ready, in its loading state (T-038);
+/// - `-historySize <integer>9999</integer>`: a typed property-list value, as
+///   `SettingsStore` reads numbers only (the app logs the size it uses);
 /// - `CLIPANY_LAUNCH_SIGNPOST_LOG`: the app logs its `launchToStatusItem` and
-///   `launchToFirstPopup` signposts and the `historyShown` milestone there
+///   `launchToFirstPopup` signposts there, and what the list area showed in the
+///   popup's first commit and in the first commit after the history arrived
 ///   (`LaunchSignpostLog`);
 /// - a minimal environment (nothing of XCTest's) and a temporary working directory.
 ///
 /// The signposts begin in `main`. The budgets are checked from the kernel's start of
 /// the process, so dyld and the runtime's start-up count too. The first launch warms
 /// the system's code checks and isn't counted; the median of the next five is
-/// checked. When the popup first lists the history is reported, cold (fresh clones)
-/// and warm (one directory relaunched), with the store's checks on the fixture.
+/// checked. Every launch must list all items and leave them all in the store. Warm
+/// relaunches (one directory) and the store's checks on the fixture are reported.
 @MainActor
 final class StartupPerformanceTests: XCTestCase {
     static let warmUpLaunches = 1
     static let measuredLaunches = 5
     /// Relaunches on one data directory whose pages are in the file cache (reported only).
     static let warmLaunches = 3
-    /// Both tests read the same launches.
+    /// The tests read the same launches.
     private static var measurements: LaunchMeasurements?
 
     func testStatusItemUnder1sWith9999Items() async throws {
@@ -60,8 +64,30 @@ final class StartupPerformanceTests: XCTestCase {
             ("budget_ms", PerfReport.format(budget)),
             ("multiplier", PerfReport.format(PerfBudget.multiplier())),
         ])
-        PerfReport.record("launchHistoryShown", measurements.historyReport())
+        for launch in measurements.all {
+            XCTAssertEqual(launch.firstPopupState, "loading", "what is timed is the popup in its loading state")
+            XCTAssertLessThan(launch.firstPopup, launch.historyListed, "the popup opened before the history was listed")
+        }
         XCTAssertLessThan(median, budget, "NFR-19: first popup \(median) ms after the process started (median of \(fromExec.count))")
+    }
+
+    func testHistoryListedUnder1sCold() async throws {
+        let measurements = try await Self.measured()
+        let cold = measurements.launches.map(\.historyListed)
+        XCTAssertEqual(cold.count, Self.measuredLaunches)
+        let median = try XCTUnwrap(PerfStatistics.median(cold))
+        let budget = PerfBudget.scaled(PerfBudget.launchToHistoryListedMilliseconds)
+        PerfReport.record("launchToHistoryListed", measurements.historyReport() + [
+            ("budget_ms", PerfReport.format(budget)),
+            ("multiplier", PerfReport.format(PerfBudget.multiplier())),
+        ])
+        for launch in measurements.all {
+            XCTAssertEqual(launch.historyState, "items", "the commit that is timed lists the history")
+            XCTAssertEqual(launch.listedRows, measurements.itemCount, "every item is listed")
+            XCTAssertEqual(launch.historySize, 9999, "the app really runs with the history size it was given")
+            XCTAssertEqual(launch.itemsAfterLaunch, measurements.itemCount, "the launch lost no item")
+        }
+        XCTAssertLessThan(median, budget, "NFR-19: history listed \(median) ms after the process started (median of \(cold.count), cold)")
     }
 
     // MARK: Launches
@@ -87,7 +113,7 @@ final class StartupPerformanceTests: XCTestCase {
         defer { warm.remove() }
         let data = warm.url.appendingPathComponent("data", isDirectory: true)
         try fixture.copy(to: data)
-        _ = try await AppLaunch.run(dataDirectory: data)
+        try await result.warmUp.append(AppLaunch.run(dataDirectory: data))
         for _ in 0 ..< warmLaunches {
             try await result.warm.append(AppLaunch.run(dataDirectory: data))
         }
@@ -113,6 +139,11 @@ struct LaunchMeasurements {
     let quickCheck: Double
     let integrityCheckCold: Double
     let quickCheckCold: Double
+
+    /// Every launch, counted or not.
+    var all: [AppLaunch] {
+        warmUp + launches + warm
+    }
 
     static func storeChecks(_ fixture: ColdStartFixture) async throws -> LaunchMeasurements {
         let sizes = fixture.sizes()
@@ -165,6 +196,7 @@ struct LaunchMeasurements {
             ("launches", "\(fromExec.count)"),
             ("median_ms", PerfReport.format(PerfStatistics.median(fromExec) ?? 0)),
             ("max_ms", PerfReport.format(fromExec.max() ?? 0)),
+            ("ms", fromExec.map { PerfReport.format($0) }.joined(separator: ",")),
             ("signpost_median_ms", PerfReport.format(PerfStatistics.median(signpost) ?? 0)),
             ("before_main_median_ms", PerfReport.format(PerfStatistics.median(launches.map(\.beforeMain)) ?? 0)),
             (
@@ -175,14 +207,14 @@ struct LaunchMeasurements {
         ]
     }
 
-    /// When the popup first listed the history (not an NFR-19 budget; reported), and
-    /// the store's checks on the fixture.
+    /// When the popup first listed the history, and the store's checks on the fixture.
     @MainActor
     func historyReport() -> [(String, String)] {
         [
-            ("cold_median_ms", PerfReport.format(PerfStatistics.median(launches.map(\.historyShown)) ?? 0)),
-            ("cold_max_ms", PerfReport.format(launches.map(\.historyShown).max() ?? 0)),
-            ("warm_median_ms", PerfReport.format(PerfStatistics.median(warm.map(\.historyShown)) ?? 0)),
+            ("cold_median_ms", PerfReport.format(PerfStatistics.median(launches.map(\.historyListed)) ?? 0)),
+            ("cold_max_ms", PerfReport.format(launches.map(\.historyListed).max() ?? 0)),
+            ("cold_ms", launches.map { PerfReport.format($0.historyListed) }.joined(separator: ",")),
+            ("warm_median_ms", PerfReport.format(PerfStatistics.median(warm.map(\.historyListed)) ?? 0)),
             ("warm_first_popup_median_ms", PerfReport.format(PerfStatistics.median(warm.map(\.firstPopup)) ?? 0)),
             ("integrity_check_ms", PerfReport.format(integrityCheck)),
             ("integrity_check_cold_ms", PerfReport.format(integrityCheckCold)),
@@ -207,10 +239,21 @@ struct AppLaunch {
     /// The same, as the signposts measure them (from `main`).
     let statusItemSignpost: Double
     let firstPopupSignpost: Double
-    /// The first commit of the popup listing the history.
-    let historyShown: Double
+    /// What the list area showed in that first commit (`PopupListState`).
+    let firstPopupState: String
+    /// The first commit after the history arrived, what it showed, and its rows.
+    let historyListed: Double
+    let historyState: String
+    let listedRows: Int
+    /// The history size the app ran with.
+    let historySize: Int
+    /// The items in the store after the app ended.
+    let itemsAfterLaunch: Int
 
     static let timeout: TimeInterval = 60
+    /// The argument domain parses values as property lists; a bare `9999` would be a
+    /// string, which `SettingsStore` ignores.
+    static let historySizeArgument = "<integer>9999</integer>"
 
     /// A launch on a fresh clone of `fixture`.
     @MainActor
@@ -234,7 +277,7 @@ struct AppLaunch {
         let process = Process()
         process.executableURL = try XCTUnwrap(Bundle.main.executableURL, "the test host is the built app")
         process.arguments = [
-            "-ClipAnyUITestMode", "YES", "-ClipAnyOpenPopupOnLaunch", "YES", "-historySize", "9999",
+            "-ClipAnyUITestMode", "YES", "-ClipAnyOpenPopupOnLaunch", "YES", "-historySize", historySizeArgument,
         ]
         process.environment = [
             "HOME": NSHomeDirectory(),
@@ -257,21 +300,35 @@ struct AppLaunch {
         var lines: [String] = []
         while Date() < deadline, process.isRunning {
             lines = (try? String(contentsOf: log, encoding: .utf8))?.split(separator: "\n").map(String.init) ?? []
-            if lines.contains(where: { $0.hasPrefix("mark historyShown") }) {
+            if lines.contains(where: { $0.hasPrefix("value rows") }) {
                 break
             }
             try await Task.sleep(for: .milliseconds(20))
         }
-        return try parse(lines)
+        stop(process)
+        return try parse(lines, itemsAfterLaunch: itemCount(in: dataDirectory))
     }
 
-    /// `exec <ms>`, `<interval> <begin|end> <ms>` and `mark <name> <ms>` lines.
-    static func parse(_ lines: [String]) throws -> AppLaunch {
+    /// The items in the history at `dataDirectory`, read through a plain connection.
+    private static func itemCount(in dataDirectory: URL) throws -> Int {
+        let queue = try DatabaseQueue(path: AppPaths.rooted(at: dataDirectory).databaseURL.path)
+        defer { try? queue.close() }
+        return try queue.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM item") ?? 0 }
+    }
+
+    /// `exec <ms>`, `<interval> <begin|end> <ms>`, `mark <name>.<state> <ms>` and
+    /// `value <name> <n>` lines.
+    static func parse(_ lines: [String], itemsAfterLaunch: Int) throws -> AppLaunch {
         var values: [String: Double] = [:]
+        var states: [String: String] = [:]
         for line in lines {
             let words = line.split(separator: " ").map(String.init)
             if words.count == 2 {
                 values[words[0]] = Double(words[1])
+            } else if words.count == 3, words[0] == "mark" {
+                let parts = words[1].split(separator: ".").map(String.init)
+                values["mark.\(parts[0])"] = Double(words[2])
+                states[parts[0]] = parts.last
             } else if words.count == 3 {
                 values["\(words[0]).\(words[1])"] = Double(words[2])
             }
@@ -285,7 +342,12 @@ struct AppLaunch {
             firstPopup: value("launchToFirstPopup.end"),
             statusItemSignpost: value("launchToStatusItem.end") - value("launchToStatusItem.begin"),
             firstPopupSignpost: value("launchToFirstPopup.end") - value("launchToFirstPopup.begin"),
-            historyShown: value("mark.historyShown")
+            firstPopupState: XCTUnwrap(states["firstPopup"], "the log: \(lines)"),
+            historyListed: value("mark.history"),
+            historyState: XCTUnwrap(states["history"], "the log: \(lines)"),
+            listedRows: Int(value("value.rows")),
+            historySize: Int(value("value.historySize")),
+            itemsAfterLaunch: itemsAfterLaunch
         )
     }
 

@@ -33,6 +33,7 @@ extension PopupViewModel {
         if query.isEmpty {
             pendingSearch = nil
             hits = nil
+            queryAwaitsIndex = false
             rebuild(selecting: .first)
         } else {
             runSearch(selecting: .first)
@@ -41,6 +42,14 @@ extension PopupViewModel {
 
     func runSearch(selecting policy: SelectionPolicy) {
         pendingSearch?.cancel()
+        guard isSearchIndexBuilt else {
+            // At launch (NFR-19): searched by `searchIndexDidBuild()`.
+            pendingSearch = nil
+            hits = [:]
+            queryAwaitsIndex = true
+            rebuild(selecting: policy)
+            return
+        }
         let query = query
         let mode = searchMode
         let search = search
@@ -55,6 +64,7 @@ extension PopupViewModel {
                 let found = try await search.search(query, mode: mode)
                 guard let self, !Task.isCancelled, self.query == query, searchMode == mode else { return }
                 hits = Dictionary(found.map { ($0.id, $0) }) { first, _ in first }
+                queryAwaitsIndex = false
                 rebuild(selecting: policy)
             } catch {
                 // CancellationError only: a newer keystroke replaced this search.

@@ -115,21 +115,20 @@ final class EnvironmentHarness {
     var heldModifiers: KeyModifiers = []
     let screens = FakeScreens()
     let apps = FakeAppActivation()
-    /// Sleep and wake are posted here (EC-13), never on the system's centre.
+    /// Sleep and wake (EC-13), never on the system's centre.
     let workspaceNotifications = NotificationCenter()
     let suiteName = "test-\(UUID().uuidString)"
     private(set) var activations = 0
     private(set) var terminations = 0
-    /// The answers to `applicationShouldTerminate` (F-44); no app ever quits.
+    /// The answers to `applicationShouldTerminate` (F-44; no app ever quits), and the
+    /// environment's milestones when it replied (what finished before the exit).
     private(set) var terminationReplies: [Bool] = []
-    /// The environment's milestones when it replied (what finished before the exit).
     private(set) var milestonesAtReply: [AppEnvironment.Milestone] = []
     /// The answer to "Confirm before clearing" (F-43); no alert is ever shown.
     var confirmsClear = true
     /// The scopes the clear confirmation was asked about, in order.
     private(set) var clearConfirmations: [ClearScope] = []
-    /// Erase all data and Reset history, recorded in order: "erase", "relaunch",
-    /// "terminate". The relaunch and the termination are never performed.
+    /// Erase and Reset, in order: "erase", "relaunch", "terminate" (the last two never performed).
     private(set) var steps: [String] = []
     /// Each file the erase zero-filled, and whether it held only zeros then.
     let zeroFills = ZeroFillRecorder()
@@ -137,9 +136,10 @@ final class EnvironmentHarness {
     var beforeErase: (@MainActor () async -> Void)?
     /// When set, the data-directory erase throws it instead of erasing.
     var eraseFailure: (any Error)?
-    /// The answer to the store-open-failure alert (architecture §6), and what it was shown.
+    /// The store-open-failure alert (architecture §6): its answer and what it was shown.
     var storeFailureChoice: StoreFailureChoice = .quit
     private(set) var storeFailures: [StoreOpenFailure] = []
+    var duringStoreFailureAlert: (@MainActor () -> Void)?
     private(set) var environment: AppEnvironment
 
     /// - Parameters:
@@ -242,6 +242,7 @@ final class EnvironmentHarness {
         dependencies.relaunch = { link.harness?.steps.append("relaunch") }
         dependencies.chooseAfterStoreFailure = { failure, _ in
             link.harness?.storeFailures.append(failure)
+            link.harness?.duringStoreFailureAlert?()
             return link.harness?.storeFailureChoice ?? .quit
         }
     }
@@ -256,14 +257,17 @@ final class EnvironmentHarness {
         return confirmsClear
     }
 
-    /// Starts the environment and waits for the store, index and monitor.
+    /// Starts and waits for the store, index, monitor and (unless it failed) the list.
     func start() async {
         launch()
         await environment.waitUntilReady()
+        if environment.store != nil {
+            await waitUntil { !self.environment.viewModel.isLoading }
+        }
     }
 
-    /// Starts the environment without waiting. The fixture's status item (on a private
-    /// status bar) is relabelled, so it is never mistaken for the app's own item.
+    /// Starts without waiting. The fixture's status item (on a private status bar) is
+    /// relabelled, so it is never mistaken for the app's own item.
     func launch() {
         environment.start()
         environment.statusItem?.statusItem?.button?.identifier = Self.fixtureStatusItemIdentifier
@@ -291,7 +295,6 @@ final class EnvironmentHarness {
         return summaries?.first { $0.kind == .image }?.id
     }
 
-    /// One monitor poll, e.g. to see clipAny's own write.
     func poll() async {
         await environment.monitor?.tick()
     }

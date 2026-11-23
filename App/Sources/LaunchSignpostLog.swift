@@ -11,7 +11,8 @@
     /// Every time is in milliseconds since the kernel started the process:
     /// - `exec <ms>`: when `main` set up the log (written once, by ``start()``);
     /// - `<interval> <begin|end> <ms>`: a `PerfSignposter` event;
-    /// - `mark <name> <ms>`: a milestone (``mark(_:)``).
+    /// - `mark <name> <ms>`: a milestone (``mark(_:)``);
+    /// - `value <name> <n>`: a number that is not a time (``value(_:_:)``).
     struct LaunchSignpostLog: Sendable {
         static let environmentKey = "CLIPANY_LAUNCH_SIGNPOST_LOG"
 
@@ -52,6 +53,10 @@
 
         func mark(_ name: String) {
             append("mark \(name) \(Self.format(sinceExec(.now)))")
+        }
+
+        func value(_ name: String, _ number: Int) {
+            append("value \(name) \(number)")
         }
 
         private func sinceExec(_ time: ContinuousClock.Instant) -> Double {

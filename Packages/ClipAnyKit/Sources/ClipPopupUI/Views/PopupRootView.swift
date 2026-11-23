@@ -40,8 +40,9 @@ public struct PopupRootView: View {
                 .opacity(showsSearchField ? 1 : 0)
                 .clipped()
             Divider()
-            if viewModel.rows.isEmpty {
-                emptyState
+            let listState = viewModel.listState
+            if let message = listState.message {
+                ListMessageView(message: message, identifier: listState.identifier)
             } else {
                 HistoryListView(
                     viewModel: viewModel,
@@ -72,25 +73,26 @@ public struct PopupRootView: View {
     private var showsSearchField: Bool {
         viewModel.showsSearchField
     }
+}
 
-    private var emptyState: some View {
+/// The list area's message: loading, an empty history, or no results. Text only (no
+/// spinner), so it costs nothing to draw, respects Reduce Motion, and never takes
+/// key focus from the search field. `.secondary` follows light and dark appearance.
+struct ListMessageView: View {
+    let message: String
+    let identifier: String
+
+    var body: some View {
         VStack {
             Spacer()
-            Text(emptyMessage)
+            Text(message)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .padding()
-                .accessibilityIdentifier(viewModel.noResults ? "noResults" : "emptyHistory")
+                .accessibilityLabel(message)
+                .accessibilityIdentifier(identifier)
             Spacer()
         }
         .frame(maxWidth: .infinity)
-    }
-
-    private var emptyMessage: String {
-        if viewModel.noResults {
-            String(localized: "No results", comment: "Popup: the search matches no item.")
-        } else {
-            String(localized: "No history yet. Copy something to see it here.", comment: "Popup: the history is empty.")
-        }
     }
 }

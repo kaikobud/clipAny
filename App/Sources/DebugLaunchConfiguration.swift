@@ -103,6 +103,7 @@
             dependencies.opensPopupOnLaunch = options.opensPopupOnLaunch
             if let log = LaunchSignpostLog.current(environment: environment) {
                 dependencies.launchMark = { log.mark($0) }
+                dependencies.launchValue = { log.value($0, $1) }
             }
             // A person using the Mac while UI tests run (a click or an app switch)
             // must not close the popup under a test. The product behaviour is

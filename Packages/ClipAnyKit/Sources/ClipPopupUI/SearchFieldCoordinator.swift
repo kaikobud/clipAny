@@ -19,6 +19,11 @@ public final class SearchFieldController {
         editor?.hasMarkedText() ?? false
     }
 
+    /// SwiftUI has created the field and put it in a window.
+    var isAttached: Bool {
+        field?.window != nil
+    }
+
     /// Makes the search field the first responder of its window.
     public func focus() {
         guard let field, let window = field.window else { return }

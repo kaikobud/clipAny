@@ -50,6 +50,18 @@ public final class PopupController {
     /// Called once per opening, right after the first Core Animation commit that
     /// shows the panel (the `popupOpen` signpost's end; NFR-01, NFR-19).
     public var onOpenCommitted: (() -> Void)?
+    /// `false` while the app shows the store-open-failure alert (architecture §6):
+    /// there is no history to show or load, so the popup doesn't open over the alert.
+    public var canOpen = true
+    /// Has VoiceOver speak a message (tests replace it). The popup opening while the
+    /// history loads says so; key focus stays in the search field (NFR-19).
+    public var announce: @MainActor (String) -> Void = { message in
+        NSAccessibility.post(
+            element: NSApp as Any,
+            notification: .announcementRequested,
+            userInfo: [.announcement: message, .priority: NSAccessibilityPriorityLevel.medium.rawValue]
+        )
+    }
 
     private let settings: SettingsStore
     private let screens: any ScreenProviding
@@ -149,6 +161,7 @@ public final class PopupController {
     }
 
     public func open(from source: PopupOpenSource) {
+        guard canOpen else { return }
         let interval = signposts.begin(.popupOpen)
         tracker.recordFrontmost()
         let frame = PopupPlacement.frame(position: position(for: source), size: popupSize(), context: placementContext(for: source))
@@ -157,13 +170,21 @@ public final class PopupController {
         panel.setFrame(frame, display: true)
         panel.orderFrontRegardless()
         panel.makeKey()
+        if !searchField.isAttached {
+            // Opened right at launch, before SwiftUI created the field (NFR-19).
+            panel.contentView?.layoutSubtreeIfNeeded()
+        }
         searchField.focus()
         logger.debug("popup opened")
         onVisibilityChange?(true)
         // §8 step 6: the interval ends once the first frame is committed.
         CommitObserver.afterNextCommit { [weak self, signposts] in
             signposts.end(interval)
-            self?.onOpenCommitted?()
+            guard let self else { return }
+            onOpenCommitted?()
+            if viewModel.listState == .loading, let message = PopupListState.loading.message {
+                announce(message)
+            }
         }
     }
 

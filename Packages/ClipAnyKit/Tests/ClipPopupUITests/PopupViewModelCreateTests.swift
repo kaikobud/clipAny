@@ -49,7 +49,7 @@ private final class CreateHarness {
         // The monitor's baseline: whatever the pasteboard holds now is not a copy.
         await monitor.tick()
         viewModel.willOpen()
-        await waitUntil { self.viewModel.rows.count == texts.count }
+        await waitUntil { !self.viewModel.isLoading && self.viewModel.rows.count == texts.count }
     }
 
     deinit {

@@ -1525,6 +1525,18 @@
         }
       }
     },
+    "Loading history…" : {
+      "comment" : "Popup: the history is still being opened after launch. Also read by VoiceOver.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading history…"
+          }
+        }
+      }
+    },
     "Maximum visible rows: %lld" : {
       "comment" : "Settings: the popup is this many rows tall. The argument is a number, 3 to 100 (F-50).",
       "extractionState" : "manual",

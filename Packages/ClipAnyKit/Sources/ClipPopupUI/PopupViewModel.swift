@@ -45,10 +45,13 @@ public final class PopupViewModel {
         }
     }
 
-    /// A non-empty query that matches nothing.
-    public var noResults: Bool {
-        !query.isEmpty && rows.isEmpty
-    }
+    /// The first summaries have arrived from the store (NFR-19).
+    private(set) var hasLoadedHistory = false
+    /// The shown query waits for the search index to be built.
+    var queryAwaitsIndex = false
+    /// Whether ``search`` can answer; `false` only between ``searchIndexWillBuild()``
+    /// and ``searchIndexDidBuild()``.
+    @ObservationIgnored var isSearchIndexBuilt = true
 
     /// The search field's editor holds uncommitted IME text (EC-21). The query
     /// doesn't change until the text is committed.
@@ -196,8 +199,14 @@ public final class PopupViewModel {
     /// and returns `true`; `false` for commands that ``handle(_:)`` must run. The panel
     /// calls this inside the key event, so e.g. Settings opens while macOS still sees
     /// the user's key press (cooperative activation, F-33).
+    ///
+    /// While the history is loading, a command that acts on it is taken here and does
+    /// nothing (NFR-19): it must not run later on a row the user never saw.
     public func handleImmediately(_ command: PopupCommand) -> Bool {
-        handleNavigation(command) || handleLocal(command)
+        if isLoading, Self.actsOnHistory(command) {
+            return true
+        }
+        return handleNavigation(command) || handleLocal(command)
     }
 
     /// F-19: the arrows wrap around; Page Up/Down move one visible page and stop at the ends.
@@ -344,6 +353,7 @@ extension PopupViewModel {
     /// A new summary list from the store (EC-30). A running query is searched again.
     private func apply(_ newSummaries: [ClipSummary]) {
         summaries = newSummaries
+        hasLoadedHistory = true
         rebuild(selecting: .keep)
         preview.summaryDidUpdate(selectedSummary)
         if !query.isEmpty {

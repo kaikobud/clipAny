@@ -57,8 +57,9 @@ struct LaunchSignpostsTests {
     }
 
     /// NFR-19 (T-080): `-ClipAnyOpenPopupOnLaunch` (DEBUG UI-test mode only) opens the
-    /// popup as soon as the hotkeys exist, before the store is ready (T-038), and marks
-    /// once the commit that first lists the history.
+    /// popup as soon as the hotkeys exist, before the store is ready (T-038), in the
+    /// loading state, and marks once that first commit and the one that first lists
+    /// the history, each with what it showed.
     @Test func testOpenPopupOnLaunchOpensBeforeStoreAndMarksHistory() async throws {
         let gate = LaunchGate()
         let marks = MarkRecorder()
@@ -72,21 +73,26 @@ struct LaunchSignpostsTests {
             configure: { dependencies in
                 dependencies.opensPopupOnLaunch = true
                 dependencies.launchMark = { marks.names.append($0) }
+                dependencies.launchValue = { marks.values[$0] = $1 }
             }
         )
         harness.launch()
         #expect(harness.popup.isOpen, "open before the store is ready")
         #expect(harness.environment.viewModel.rows.isEmpty)
-        #expect(marks.names.isEmpty)
+        #expect(harness.environment.viewModel.listState == .loading)
+        #expect(marks.values == ["historySize": harness.environment.settings.historySize])
+        await harness.waitUntil { !marks.names.isEmpty }
+        #expect(marks.names == ["firstPopup.loading"], "the first commit shows the loading state")
 
         await gate.open()
         await harness.environment.waitUntilReady()
-        await harness.waitUntil { marks.names == ["historyShown"] }
-        #expect(marks.names == ["historyShown"])
+        await harness.waitUntil { marks.names.count == 2 }
+        #expect(marks.names == ["firstPopup.loading", "history.items"])
+        #expect(marks.values["rows"] == 1)
         #expect(harness.titles == ["launch item"])
         await harness.copy("later")
         try? await Task.sleep(for: .milliseconds(100))
-        #expect(marks.names == ["historyShown"], "marked once")
+        #expect(marks.names.count == 2, "each marked once")
 
         let options = ["-ClipAnyUITestMode", "YES", "-ClipAnyOpenPopupOnLaunch", "YES"]
         #expect(try #require(DebugLaunchConfiguration.current(arguments: options, environment: [:])).dependencies().opensPopupOnLaunch)
@@ -111,14 +117,16 @@ struct LaunchSignpostsTests {
         let launch = LaunchSignposts(signposts: log.signposter())
         launch.statusItemShown()
         launch.popupCommitted()
-        log.mark("historyShown")
+        log.mark("history.items")
+        log.value("rows", 3)
 
         let lines = try String(contentsOf: url, encoding: .utf8).split(separator: "\n").map { $0.split(separator: " ") }
         #expect(lines.map { $0.dropLast().joined(separator: " ") } == [
             "exec", "launchToStatusItem begin", "launchToFirstPopup begin",
-            "launchToStatusItem end", "launchToFirstPopup end", "mark historyShown",
+            "launchToStatusItem end", "launchToFirstPopup end", "mark history.items", "value rows",
         ])
-        let times = lines.compactMap { $0.last.flatMap { Double($0) } }
+        #expect(lines.last?.last == "3")
+        let times = lines.dropLast().compactMap { $0.last.flatMap { Double($0) } }
         #expect(times.count == 6)
         #expect(times == times.sorted())
         #expect((times.first ?? 0) > 0, "the process started before the log")
@@ -146,4 +154,5 @@ private actor LaunchGate {
 @MainActor
 private final class MarkRecorder {
     var names: [String] = []
+    var values: [String: Int] = [:]
 }

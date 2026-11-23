@@ -120,6 +120,7 @@ final class AppEnvironment {
 
         link.environment = self
         connectPopup()
+        viewModel.searchIndexWillBuild()
     }
 
     /// Connects the popup's callbacks, and Settings' Erase all data (NFR-10).
@@ -183,6 +184,7 @@ final class AppEnvironment {
         )
         milestones.append(.statusItem)
         launch?.statusItemShown()
+        dependencies.launchValue?("historySize", settings.historySize)
         // F-48: the menu bar shows the current copy's text.
         let statusItem = statusItem
         capture.recentCopyDidChange = { [weak statusItem] text in statusItem?.setRecentCopy(text) }
@@ -203,22 +205,10 @@ final class AppEnvironment {
         notifications.start()
         viewModel.start()
         if dependencies.opensPopupOnLaunch {
-            openPopupOnLaunch()
+            openPopupOnLaunch(mark: dependencies.launchMark, value: dependencies.launchValue)
         }
         startupTask = Task { [weak self] in
             await self?.openHistory()
-        }
-    }
-
-    /// NFR-19 measurement (DEBUG UI tests): the hotkey pressed as soon as the hotkeys
-    /// exist. The popup opens before the store is ready and fills in once it is
-    /// (T-038); the commit that first lists the history is marked too.
-    private func openPopupOnLaunch() {
-        popup.open(from: .hotkey)
-        let popup = popup
-        let mark = dependencies.launchMark
-        viewModel.onFirstSummaries = {
-            popup.afterNextCommit { mark?("historyShown") }
         }
     }
 
@@ -232,6 +222,7 @@ final class AppEnvironment {
         milestones.append(.storeOpened)
 
         await capture.rebuildIndex()
+        viewModel.searchIndexDidBuild()
         milestones.append(.indexBuilt)
 
         let monitor = ClipboardMonitor(
@@ -329,10 +320,16 @@ extension AppEnvironment {
         var alreadyReset = false
         while true {
             do {
-                return try await dependencies.openStore()
+                let store = try await dependencies.openStore()
+                popup.canOpen = true
+                return store
             } catch {
                 logger.error("opening the history failed: \(String(describing: error), privacy: .public)")
                 milestones.append(.storeFailed)
+                // Nothing is loading any more: the popup and its loading state must
+                // not stay behind the alert, or open over it.
+                popup.close(reason: .openingOwnWindow)
+                popup.canOpen = false
                 let failure = StoreOpenFailure(error: error, hasDataDirectory: dependencies.dataPaths != nil, alreadyReset: alreadyReset)
                 let choice = dependencies.chooseAfterStoreFailure(failure, productName)
                 guard choice == .resetHistory, failure.canReset, let dataPaths = dependencies.dataPaths else {

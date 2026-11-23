@@ -100,7 +100,7 @@ final class Harness {
         )
         await index.replaceAll(history.searchDocuments())
         viewModel.willOpen()
-        await waitUntil { self.viewModel.rows.count == summaries.count }
+        await waitUntil { !self.viewModel.isLoading && self.viewModel.rows.count == summaries.count }
     }
 
     deinit {

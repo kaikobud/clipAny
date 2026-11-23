@@ -389,7 +389,7 @@ Conventions: "the popup" is the floating history panel. "Item N" is the N-th vis
 | NFR-16 | Compatibility | macOS 14.0+ on Apple Silicon (arm64). | Tests pass on macOS 14 and the current macOS. `lipo -info` shows arm64. |
 | NFR-17 | Distribution | Developer ID signed, notarized and stapled DMG/ZIP. Updates via Sparkle 2 with EdDSA-signed appcast over HTTPS. | `spctl -a -vv` reports "Notarized Developer ID". `stapler validate` passes. Sparkle signature check passes. |
 | NFR-18 | Reliability | No history loss across sleep/wake, screen lock, fast user switching or crash. Writes are transactional. | Lock overnight, then verify the item count is unchanged (Maccy I#1397). Kill -9 during 100 rapid copies leaves the database intact. |
-| NFR-19 | Reliability | Startup with 9,999 items and 100 images shows the status item in <1 s and the first popup in <300 ms. | Signposts measured on a cold launch. |
+| NFR-19 | Reliability | On a cold start with 9,999 items and 100 images (cold file cache): the status item shows in <1 s; the popup window opens in <300 ms, showing a visible loading state (never a false "no history"); the history is listed in <1 s. The integrity check runs before any history is shown. (Human decision of 2026-11-23; it replaces "the first popup in <300 ms".) | Signposts measured on a cold launch, from the process start, on fresh clones of the history. |
 
 ---
 

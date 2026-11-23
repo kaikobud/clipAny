@@ -1493,24 +1493,33 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 
 ### - [x] T-080 · Performance test NFR-19: cold start with 9,999 items and 100 images
 - **Module:** App (perf) · **Covers:** NFR-19 · **Depends on:** T-073 · **Size:** M
-- **Files:** `Tests/ClipAnyPerfTests/StartupPerformanceTests.swift`, `Tests/ClipAnyUITests/LaunchPerformanceUITests.swift`
+- **Files:** `Tests/ClipAnyPerfTests/StartupPerformanceTests.swift`, `Tests/ClipAnyUITests/LaunchPerformanceUITests.swift`, `Kit/S/ClipPopupUI/{PopupListState,PopupViewModel+Loading}.swift`, `Kit/T/ClipPopupUITests/PopupLoadingStateTests.swift`, `Tests/ClipAnyAppTests/PopupLoadingTests.swift`
 - **Outline:**
   - Pre-seed `CLIPANY_DATA_DIR` with the cold-start fixture.
   - Launch and read the signposts `launchToStatusItem` and `launchToFirstPopup` (the popup is opened through a DEBUG launch arg `-ClipAnyOpenPopupOnLaunch`).
   - Also run `XCTApplicationLaunchMetric`.
+- **Human decision of 2026-11-23 (NFR-19):** on a cold start with 9,999 items and 100 images, the popup **window** opens in <300 ms with a visible **loading state** (never a false "no history"), and the **history is listed** in <1 s with a cold file cache. The status item budget (<1 s) is unchanged. `integrity_check` still runs in full before any history is shown, and the architecture §6 store-open-failure semantics are unchanged.
 - **Definition of Done:**
   - [x] Tests:
     - `StartupPerformanceTests.testStatusItemUnder1sWith9999Items`
-    - `StartupPerformanceTests.testFirstPopupUnder300ms`
+    - `StartupPerformanceTests.testFirstPopupUnder300ms` (the popup is in its loading state)
+    - `StartupPerformanceTests.testHistoryListedUnder1sCold`
     - `LaunchPerformanceUITests.testLaunchMetric`
-    (T-080, run by `make perf` and nightly:
-    - **Launches.** `StartupPerformanceTests` launches the built Debug app as a new process. The process has `-ClipAnyUITestMode YES`, `CLIPANY_DATA_DIR` set to a fresh APFS clone of the 9,999 + 100 fixture (so its pages are not yet in the file cache), a uniquely named private pasteboard, `-historySize 9999` and `-ClipAnyOpenPopupOnLaunch YES`. It runs with a minimal environment and a temporary working directory.
-    - **Signpost log.** The app logs its signposts to `CLIPANY_LAUNCH_SIGNPOST_LOG` (`LaunchSignpostLog`, DEBUG UI-test mode only). Times are measured from the kernel's process start, so the time before `main` counts. There is 1 warm-up launch, and the median of 5 is checked.
-    - **The flag.** `-ClipAnyOpenPopupOnLaunch` opens the popup as a hotkey pressed as soon as the hotkeys exist would: before the store is ready, filling in once it is (T-038, architecture §3.12).
-    - **Local results at 1.0.** Status item 175 ms (budget 1,000). First popup 234 ms (budget 300).
-    - **Reported, not budgeted.** The commit that first lists the history comes at 728 ms cold and 438 ms warm. `integrity_check` takes 27.6 ms warm and 330 ms cold; `quick_check` takes 14.6 ms warm and 320 ms cold. A quick_check-on-launch split would not shorten a cold start; see the batch report.
-    - **Launch metric.** `LaunchPerformanceUITests` builds the fixture in the runner. It runs `XCTApplicationLaunchMetric` for 5 iterations; every relaunch carries the same UI-test-mode argument, `CLIPANY_DATA_DIR` and pasteboard. Locally the average is 0.452 s. The Unit plan skips it, and the Performance plan selects it.)
+    - `PopupLoadingStateTests.testLoadingFromOpenUntilFirstSummaries`
+    - `PopupLoadingStateTests.testEmptyHistoryOnlyOnceLoaded`
+    - `PopupLoadingStateTests.testActionsWhileLoadingDoNothing`
+    - `PopupLoadingStateTests.testQueryTypedWhileLoadingAppliesOnceLoaded`
+    - `PopupLoadingTests.testLoadingIsAnnouncedAndKeepsSearchFieldFocus`
+    - `PopupLoadingTests.testKeysWhileLoadingAreSafe`
+    - `PopupLoadingTests.testStoreFailureLeavesNoLoadingPopup`
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+- **Record of attempt 1 (Gate 3 FAIL).** The first version timed the popup until it **listed the history**. It measured **744–747 ms** and **failed** the 300 ms budget. The measurement was then redefined to the (empty) popup window opening before the store, 234 ms, and committed (`5757a9e`). Gate 3 rejected that redefinition until the human decided, as above. The Coordinator's optimised-build figures: empty popup 265 ms, history listed 664 ms cold and 372 ms warm, status item 203 ms. Attempt 1 also passed `-historySize 9999`, which is a string and so was **ignored**: every attempt 1 launch ran with the default of 200 (no item was lost, as a launch evicts nothing). Its `testLaunchMetric` passed even when XCTest recorded no sample.
+- **Attempt 2.**
+  - **Method.** As in attempt 1, `StartupPerformanceTests` launches the built Debug app as a new process in DEBUG UI-test mode, with a private pasteboard, a minimal environment and a temporary working directory. Each cold launch gets a fresh APFS clone of the fixture. Times run from the kernel's process start (`CLIPANY_LAUNCH_SIGNPOST_LOG`, DEBUG UI-test mode only). One warm-up launch is not counted, and the median of the next 5 is checked. The history size is the typed value `<integer>9999</integer>`. Every launch must log that size, show `loading` in the popup's first commit, then list all 10,099 rows, and leave 10,099 items in the store.
+  - **Local results at 1.0, two `make perf` runs** (median / worst of 5): popup window 252.2 / 272.0 and 248.4 / 252.7 ms (budget 300); history listed, cold, 743.2 / 767.3 and 740.8 / 744.4 ms (budget 1,000); status item 181.1 / 195.4 and 177.6 / 180.0 ms (budget 1,000). Reported only: history listed warm 451 and 449 ms; `integrity_check` 28 ms warm and 329–330 ms cold.
+  - **Loading state.** Before, the popup said "No history yet…" (or "No results", with a query) until the store had opened. Return with a typed query created and copied an item once the store opened, and a clear was carried out. The popup opened at launch also had no focus in its search field (also in attempt 1). All fixed: see architecture §3.12.
+  - **Launch metric.** `testLaunchMetric` proves each launch itself: as many logged launches as the metric made, each reaching its status item with history size 9,999, and all items still in the store. XCTest's metric is reported when it records samples (0 of 5 in one of the two runs).
+  - The launch metric runs in the Performance plan and nightly; the Unit plan skips it.
 
 ### - [x] T-081 · Reliability NFR-18: crash, kill -9 and sleep/wake
 - **Module:** HistoryStore + App · **Covers:** NFR-18, EC-13 · **Depends on:** T-021, T-015 · **Size:** M
