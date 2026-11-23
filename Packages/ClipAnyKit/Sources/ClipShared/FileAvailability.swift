@@ -1,5 +1,3 @@
-import Darwin
-import Dispatch
 import Foundation
 import os
 
@@ -89,7 +87,7 @@ public extension ClipContent {
         }.map(\.pasteboardItemIndex))
         guard !gone.isEmpty else { return self }
         // Finder's legacy list names every file, the missing ones too.
-        let kept = representations.filter { !gone.contains($0.pasteboardItemIndex) && $0.type != "NSFilenamesPboardType" }
+        let kept = representations.filter { !gone.contains($0.pasteboardItemIndex) && $0.type != PasteboardType.legacyFilenames }
         let content = ClipContent(id: id, kind: kind, representations: kept, ocrText: ocrText)
         return content.fileURLs.isEmpty ? nil : content
     }

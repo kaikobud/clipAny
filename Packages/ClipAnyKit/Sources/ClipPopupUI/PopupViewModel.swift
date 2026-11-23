@@ -28,6 +28,12 @@ public final class PopupViewModel {
 
     /// The preview panel's state (F-31): ⌃Space and the auto-open timer.
     @ObservationIgnored public let preview: PreviewModel
+    /// The rows' "missing" badges (EC-03).
+    @ObservationIgnored public let missingFiles: MissingFilesModel
+    /// See ``show(_:)``.
+    public internal(set) var notice: PopupNotice?
+    /// A notice was shown (the popup has VoiceOver speak it).
+    @ObservationIgnored var onNotice: (@MainActor (PopupNotice) -> Void)?
 
     public var isPreviewOpen: Bool {
         preview.isOpen
@@ -40,6 +46,7 @@ public final class PopupViewModel {
     public var query = "" {
         didSet {
             if query != oldValue {
+                notice = nil
                 queryDidChange()
             }
         }
@@ -92,9 +99,11 @@ public final class PopupViewModel {
         settings: SettingsStore,
         actions: any PopupActions,
         clock: any Clock<Duration>,
-        signposts: PerfSignposter = PerfSignposter()
+        signposts: PerfSignposter = PerfSignposter(),
+        files: FileAvailability = FileAvailability()
     ) {
         self.signposts = signposts
+        missingFiles = MissingFilesModel(reader: reader, files: files)
         self.reader = reader
         self.editor = editor
         self.search = search
@@ -173,11 +182,14 @@ public final class PopupViewModel {
             query = ""
         }
         preview.popupDidOpen(selecting: selectedSummary)
+        missingFiles.popupDidOpen()
     }
 
     public func didClose() {
         pendingSearch?.cancel()
         preview.popupDidClose()
+        missingFiles.popupDidClose()
+        notice = nil
         isComposing = false
     }
 
@@ -203,6 +215,7 @@ public final class PopupViewModel {
     /// While the history is loading, a command that acts on it is taken here and does
     /// nothing (NFR-19): it must not run later on a row the user never saw.
     public func handleImmediately(_ command: PopupCommand) -> Bool {
+        notice = nil
         if isLoading, Self.actsOnHistory(command) {
             return true
         }
@@ -336,23 +349,10 @@ public final class PopupViewModel {
 // MARK: - Updates
 
 extension PopupViewModel {
-    /// F-27: a new pin placement in Settings regroups the rows at once, also while
-    /// the popup is open; the selection stays on the same item.
-    private func observePinPlacement(generation: Int) {
-        _ = withObservationTracking {
-            settings.pinPlacement
-        } onChange: { [weak self] in
-            Task { @MainActor [weak self] in
-                guard let self, settingsGeneration == generation else { return }
-                observePinPlacement(generation: generation)
-                rebuild(selecting: .keep)
-            }
-        }
-    }
-
     /// A new summary list from the store (EC-30). A running query is searched again.
     private func apply(_ newSummaries: [ClipSummary]) {
         summaries = newSummaries
+        missingFiles.prune(keeping: Set(newSummaries.lazy.filter { $0.kind == .file }.map(\.id)))
         hasLoadedHistory = true
         rebuild(selecting: .keep)
         preview.summaryDidUpdate(selectedSummary)
@@ -363,15 +363,6 @@ extension PopupViewModel {
             onFirstSummaries = nil
             firstSummaries()
         }
-    }
-
-    enum SelectionPolicy {
-        /// The first row (open, typing, clearing the query).
-        case first
-        /// The same item if it is still listed, else the row at the same index (EC-30).
-        case keep
-        /// The row at this index, clamped (after a delete).
-        case index(Int)
     }
 
     func rebuild(selecting policy: SelectionPolicy) {

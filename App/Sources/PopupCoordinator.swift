@@ -81,6 +81,7 @@ final class PopupCoordinator: PopupActions, StatusItemActions {
     // MARK: PopupActions
 
     /// F-21–F-24 (architecture §8): load the content, close the popup, then copy or paste.
+    /// The popup stays open, with a notice, when the item's files are all gone (EC-03).
     func select(_ id: ItemID, gesture: SelectGesture) async {
         let action = ActionResolver.action(for: gesture, autoPaste: settings.autoPaste, alwaysPlain: settings.alwaysPastePlain)
         await perform(action, on: id)
@@ -95,12 +96,20 @@ final class PopupCoordinator: PopupActions, StatusItemActions {
             logger.error("loading item \(id.rawValue, privacy: .public) failed: \(String(describing: error), privacy: .public)")
             return
         }
-        popup?.close(reason: .action)
-        let outcome = await paster.perform(action, content: content)
+        let outcome = await paster.perform(action, content: content) { popup?.close(reason: .action) }
         lastOutcome = outcome
-        onItemSelected?(id)
-        if outcome == .copiedNeedsAccessibility {
+        switch outcome {
+        case .copied, .pasted:
+            onItemSelected?(id)
+        case .copiedNeedsAccessibility:
+            onItemSelected?(id)
             onNeedsAccessibility?()
+        case .filesMissing:
+            if let popup, popup.isOpen {
+                popup.viewModel.show(.filesMissing)
+            }
+        case .abandoned:
+            break
         }
     }
 

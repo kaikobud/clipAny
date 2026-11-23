@@ -335,3 +335,43 @@ struct PopupCoordinatorTests {
         await harness.tearDown()
     }
 }
+
+extension PopupCoordinatorTests {
+    /// EC-03 through the composed app: ↩ on an item whose file is gone writes nothing and
+    /// keeps the popup open with the notice, spoken by VoiceOver; a key takes it away.
+    /// Once the file is there again, ↩ copies it and closes the popup.
+    @Test func testMissingFileKeepsPopupOpenWithNotice() async throws {
+        let temp = try TempDataDirectory()
+        defer { temp.remove() }
+        let url = temp.url.appendingPathComponent("report.pdf")
+        try Data("x".utf8).write(to: url)
+        let harness = EnvironmentHarness()
+        await harness.start()
+        var spoken: [String] = []
+        harness.popup.announce = { spoken.append($0) }
+        _ = harness.pasteboard.copy([[TypedData(type: PasteboardType.fileURL, data: url.dataRepresentation)]])
+        await harness.poll()
+        await harness.waitUntil { harness.environment.viewModel.rows.first?.summary.kind == .file }
+        try FileManager.default.removeItem(at: url)
+        await harness.openPopup()
+
+        #expect(harness.pressKey(UInt16(kVK_Return), "\r"))
+        await harness.waitUntil { harness.environment.viewModel.notice != nil }
+
+        #expect(harness.environment.viewModel.notice == .filesMissing)
+        #expect(harness.environment.popupCoordinator.lastOutcome == .filesMissing)
+        #expect(spoken == [PopupNotice.filesMissing.message])
+        #expect(harness.popup.isOpen)
+        #expect(harness.pasteboard.writes.isEmpty)
+
+        #expect(harness.pressKey(UInt16(kVK_DownArrow), "\u{F701}"))
+        #expect(harness.environment.viewModel.notice == nil)
+
+        try Data("x".utf8).write(to: url)
+        #expect(harness.pressKey(UInt16(kVK_Return), "\r"))
+        await harness.waitUntil { !harness.popup.isOpen && harness.pasteboard.writes.count == 1 }
+        #expect(harness.environment.popupCoordinator.lastOutcome == .copied)
+        #expect(!harness.popup.isOpen)
+        await harness.tearDown()
+    }
+}

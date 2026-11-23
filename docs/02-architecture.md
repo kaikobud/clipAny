@@ -426,19 +426,21 @@ public actor SearchIndex: SearchServing { public init(textCap: Int = 100_000) }
 **Isolation:** `@MainActor` (TIS APIs must run on main). Pasteboard writes go through the `PasteboardWriting` actor.
 
 ```swift
-public enum PasteOutcome: Sendable, Equatable { case copied, pasted, copiedNeedsAccessibility }
+public enum PasteOutcome: Sendable, Equatable { case copied, pasted, copiedNeedsAccessibility, filesMissing, abandoned }
 public struct KeyStroke: Sendable, Equatable { public let keyCode: UInt16; public let command: Bool }
 public protocol KeyEventPosting: Sendable { func post(_ stroke: KeyStroke) throws }      // CGEvent at .cghidEventTap
 @MainActor public protocol KeyCodeResolving { func keyCodeTypingV() -> UInt16 }         // layout-aware (EC-22)
 @MainActor public protocol Pasting: AnyObject {
-    func perform(_ action: PasteAction, content: ClipContent) async -> PasteOutcome
+    func perform(_ action: PasteAction, content: ClipContent, beforeWriting: @MainActor () -> Void) async -> PasteOutcome
 }
 @MainActor public final class Paster: Pasting {
     public init(pasteboard: any PasteboardWriting, accessibility: AccessibilityPermissionProviding,
                 poster: any KeyEventPosting, keyCodes: KeyCodeResolving, clock: any Clock<Duration>,
-                postDelay: Duration = .milliseconds(40))
+                postDelay: Duration = .milliseconds(40), files: FileAvailability = FileAvailability())
 }
 ```
+
+Missing files (EC-03, T-084): for a `.file` item, `FileAvailability` (ClipShared) first finds the files that are gone (`lstat` answering "no such file"; off the main thread, 1 s limit, then nothing counts as missing) and the write leaves them out. With none left, nothing is written, the outcome is `.filesMissing`, and the popup stays open with `PopupNotice.filesMissing`. `beforeWriting` closes the popup. A newer action, or the popup opening again, during the check gives `.abandoned`.
 
 Paste sequence: `write(content, mode)` → if `.copy`, return `.copied` → if `!accessibility.isTrusted`, return `.copiedNeedsAccessibility` with **no CGEvent created** → `clock.sleep(postDelay)` so the panel can order out → `poster.post(KeyStroke(keyCode: keyCodes.keyCodeTypingV(), command: true))`. The event's flags are set to **exactly** `.maskCommand`, which overrides a physically held ⌥/⇧ (otherwise ⌥↩ would arrive as ⌥⌘V, and in Finder that means "move") → return `.pasted`.
 

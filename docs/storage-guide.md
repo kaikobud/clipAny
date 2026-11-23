@@ -45,7 +45,7 @@ You can't select several history items and paste them in one go. That isn't in t
 | Formatted text (RTF, HTML) | Every format the app offered, plus plain text if it was offered | Still pastes |
 | A colour code such as `#FF8800` | Text, with a colour swatch | Still pastes |
 | A picture (screenshot to clipboard, "Copy Image") in PNG, TIFF, JPEG or HEIC | The original bytes unchanged, plus a thumbnail of at most 400 pixels, plus any text found in it | Still pastes |
-| A file in Finder: PDF, video, ZIP, Word file, **or an image file** | The file's location and the formats Finder adds (such as its name). **Not the file's contents** | **Can't be pasted as a file any more.** A "missing" badge is being built now (T-084) |
+| A file in Finder: PDF, video, ZIP, Word file, **or an image file** | The file's location and the formats Finder adds (such as its name). **Not the file's contents** | **Can't be pasted as a file any more.** The row shows a "Missing" badge; pasting an item with several files skips the missing ones, and if all are gone clipAny says so and copies nothing |
 | Picture or document data with none of these formats (for example PDF data only) | Not saved | — |
 
 **Picture or file?** Copying an image file in Finder saves only its location. Opening the image and copying the picture itself saves the picture.

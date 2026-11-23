@@ -18,7 +18,10 @@ public struct MissingFiles: Sendable, Equatable {
     public var badge: String? {
         guard missing > 0 else { return nil }
         guard missing < total else {
-            return String(localized: "Missing", comment: "Badge of a row whose copied file was moved or deleted (EC-03). Also read by VoiceOver.")
+            return String(
+                localized: "Missing",
+                comment: "Badge of a row whose copied file was moved or deleted (EC-03). Also read by VoiceOver."
+            )
         }
         return String(
             localized: "\(missing) of \(total) missing",
@@ -52,6 +55,12 @@ public final class MissingFilesModel {
     public init(reader: any HistoryReading, files: FileAvailability = FileAvailability()) {
         self.reader = reader
         self.files = files
+    }
+
+    /// What is known of `summary`'s files. Other kinds read nothing observable, so a
+    /// finished check never redraws them.
+    func state(of summary: ClipSummary) -> MissingFiles? {
+        summary.kind == .file ? states[summary.id] : nil
     }
 
     /// A row was drawn (the list is lazy, so it is on screen or about to be).
@@ -120,7 +129,8 @@ public final class MissingFilesModel {
                 states[id] = state
             }
         } catch {
-            logger.error("checking the files of item \(id.rawValue, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+            logger
+                .error("checking the files of item \(id.rawValue, privacy: .public) failed: \(String(describing: error), privacy: .public)")
         }
     }
 

@@ -1,4 +1,5 @@
 import AppKit
+import ClipHistory
 import ClipMonitor
 import ClipSearch
 import ClipShared
@@ -152,6 +153,20 @@ struct CaptureCoordinatorTests {
         #expect(try await harness.environment.history.content(for: small).ocrText == "small image text")
         #expect(await search(harness, "small image text") == [small])
         await harness.tearDown()
+    }
+
+    /// Requirements Q12: the size captured with the item decides first, so an oversized
+    /// image is never read from the store (a history without content would fail here).
+    @Test func testOversizedImageIsSkippedWithoutLoadingIt() async throws {
+        let spy = SpyRecognizer(text: "text")
+        let store = try HistoryStore.inMemory()
+        func recognize(_ size: PixelSize?) async -> CaptureCoordinator.OCRResult {
+            await CaptureCoordinator.recognize(ItemID(1), pixelSize: size, history: FakeHistory(), recognizer: spy, recorder: store)
+        }
+        #expect(await recognize(PixelSize(width: 5000, height: 4001)) == .skippedTooLarge)
+        #expect(await recognize(PixelSize(width: 5000, height: 4000)) == .failed, "small enough: the image is read")
+        #expect(await recognize(nil) == .failed, "no size known: the image is read")
+        #expect(spy.callCount == 0)
     }
 
     /// Architecture §5: deleting an image while its OCR runs cancels the OCR; no

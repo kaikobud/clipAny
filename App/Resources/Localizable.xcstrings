@@ -37,6 +37,24 @@
         }
       }
     },
+    "%lld of %lld missing" : {
+      "comment" : "Badge of a row with several copied files, some moved or deleted (EC-03). The arguments are numbers.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fehlend: %lld von %lld"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld of %lld missing"
+          }
+        }
+      }
+    },
     "A pattern of only spaces would ignore almost everything." : {
       "comment" : "Settings › Ignore: inline error for a blank regular expression (F-40).",
       "extractionState" : "manual",
@@ -2395,6 +2413,24 @@
         }
       }
     },
+    "Missing" : {
+      "comment" : "Badge of a row whose copied file was moved or deleted (EC-03). Also read by VoiceOver.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fehlt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Missing"
+          }
+        }
+      }
+    },
     "Mission Control" : {
       "comment" : "macOS shortcut name",
       "extractionState" : "manual",
@@ -2715,6 +2751,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Not now"
+          }
+        }
+      }
+    },
+    "Nothing was copied. The original files were moved or deleted." : {
+      "comment" : "Popup notice: every file of the chosen item is gone, so it was neither copied nor pasted (EC-03).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wurde nichts kopiert. Die Originaldateien wurden bewegt oder gelöscht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing was copied. The original files were moved or deleted."
           }
         }
       }

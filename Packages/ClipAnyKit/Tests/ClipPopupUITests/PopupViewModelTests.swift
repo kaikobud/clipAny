@@ -361,3 +361,37 @@ struct PopupViewModelTests {
         #expect(harness.selectedTitle == "banana")
     }
 }
+
+extension PopupViewModelTests {
+    /// EC-30: several copies arriving one after the other while the popup is open, also
+    /// with a search shown, never move the selection to another item.
+    @Test func testCopiesArrivingWhileOpenKeepSelection() async {
+        let harness = await Harness(items("apple", "banana", "apricot"))
+        await harness.send(.moveDown, .moveDown)
+        #expect(harness.selectedTitle == "apricot")
+        let selected = harness.viewModel.selection
+
+        var summaries = items("apple", "banana", "apricot")
+        for (id, title) in [(11, "avocado"), (12, "cherry"), (13, "another")] {
+            summaries.insert(FakeHistory.text(Int64(id), title), at: 0)
+            await harness.history.setSummaries(summaries)
+            await harness.waitUntil { harness.titles.count == summaries.count }
+            #expect(harness.titles.first == title, "the list updates live")
+            #expect(harness.viewModel.selection == selected)
+        }
+
+        // A search is shown: a new match joins the list, the selection stays.
+        await harness.index.replaceAll(harness.history.searchDocuments())
+        await harness.type("ap")
+        #expect(harness.titles == ["apple", "apricot"])
+        await harness.send(.moveDown)
+        #expect(harness.selectedTitle == "apricot")
+        summaries.insert(FakeHistory.text(14, "grape"), at: 0)
+        await harness.history.setSummaries(summaries)
+        await harness.index.replaceAll(harness.history.searchDocuments())
+        await harness.history.setSummaries(summaries)
+        await harness.waitUntil { harness.titles.contains("grape") }
+        #expect(harness.titles == ["grape", "apple", "apricot"])
+        #expect(harness.viewModel.selection == selected)
+    }
+}

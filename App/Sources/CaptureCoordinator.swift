@@ -93,11 +93,12 @@ final class CaptureCoordinator {
         switch event {
         case let .recorded(id, kind):
             await rebuildIndex()
-            if let summary = await updateRecentCopy(id) {
+            let summary = await updateRecentCopy(id)
+            if let summary {
                 itemRecorded?(summary)
             }
             if kind == .image {
-                scheduleOCR(for: id)
+                scheduleOCR(for: id, pixelSize: summary?.pixelSize)
             }
         case let .merged(id):
             await rebuildIndex()

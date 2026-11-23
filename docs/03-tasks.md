@@ -1611,6 +1611,13 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `PasterTests.testMissingFilesSkipped` (EC-03)
     - `PasterTests.testAllMissingShowsNotice`
     - `PopupViewModelTests.testCopiesArrivingWhileOpenKeepSelection` (EC-30)
+    (T-084:
+    - **Check:** `FileAvailability` uses `lstat`, not `fileExists`, so "no permission" or an I/O error isn't taken for missing, and a symbolic link counts as itself. Own serial utility queue, 1 s limit. Only visible file rows, once per opening of the popup, and only `.file` items (an image copied with a link to a temporary file is still an image).
+    - **All missing:** nothing is written, the popup stays open, `PopupNotice` is shown above the footer and spoken by VoiceOver until the next key, query change or close. T-102 and T-093 reuse it. Copying (↩) is handled like pasting.
+    - **Paster:** the popup now closes right before the write (`beforeWriting`). A newer action during the check wins (`.abandoned`).
+    - **OCR:** the size captured with the item decides before the content is loaded (`CaptureCoordinatorTests.testOversizedImageIsSkippedWithoutLoadingIt`).
+    - **Also tested:** `MissingFilesModelTests`, `FileAvailabilityTests`, `PopupCoordinatorTests.testMissingFileKeepsPopupOpenWithNotice`, and the T-082 audits over the badge and the notice in four appearances and German (`AccessibilityAuditUITests.testMissingFileBadgeAndNoticePassAudit`). German not reviewed by a native speaker.
+    - **Not verified:** that checking a file in Desktop, Documents or Downloads never shows a macOS privacy prompt (the check reads no file or folder contents), and an unreachable network volume.)
   - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-101 · Multi-image copies de-duplicate on every image

@@ -272,6 +272,7 @@ public final class PopupController {
     // MARK: Preview (F-31)
 
     private func connectPreview() {
+        viewModel.onNotice = { [weak self] notice in self?.announce(notice.message) }
         viewModel.preview.onOpenChange = { [weak self] isOpen in
             self?.previewOpenDidChange(isOpen)
         }

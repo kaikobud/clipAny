@@ -47,6 +47,8 @@ struct AppDependencies {
     var monitorClock: any Clock<Duration>
     /// The paster's post-delay clock.
     var pasteClock: any Clock<Duration>
+    /// Which copied files are gone (EC-03); the file system by default.
+    var files = FileAvailability()
     /// Recognises text in image items (F-18): Vision on the device by default.
     var recognizer: any TextRecognizing = OCRService()
     /// The modifier keys held now (history cycling's poll, F-09). `NSEvent.modifierFlags`

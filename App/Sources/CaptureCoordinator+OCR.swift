@@ -8,7 +8,8 @@ import Foundation
 /// - Each recorded image gets one utility-priority task. Its work (loading the
 ///   content, the header check, Vision) runs off the main actor; Vision itself runs
 ///   in `OCRService` on a utility queue, on the device (NFR-08).
-/// - Images over 20 megapixels are skipped, from their header.
+/// - Images over 20 megapixels are skipped: by the size captured with the item, without
+///   loading it, else from the image's header.
 /// - The text goes to the store (`setOCRText`), then the item's search document is
 ///   replaced in the index, so it is searchable (AC1) and its preview offers "Copy
 ///   text" (AC2). Being a column of the item, it is scrubbed with it (NFR-13).
@@ -22,12 +23,12 @@ extension CaptureCoordinator {
     }
 
     /// Starts OCR for image item `id` (once per item).
-    func scheduleOCR(for id: ItemID) {
+    func scheduleOCR(for id: ItemID, pixelSize: PixelSize?) {
         guard let recorder, ocrTasks[id] == nil else { return }
         let history = history
         let recognizer = recognizer
         ocrTasks[id] = Task(priority: .utility) { [weak self] in
-            let result = await Self.recognize(id, history: history, recognizer: recognizer, recorder: recorder)
+            let result = await Self.recognize(id, pixelSize: pixelSize, history: history, recognizer: recognizer, recorder: recorder)
             await self?.ocrDidFinish(id, result: result)
         }
     }
@@ -84,11 +85,16 @@ extension CaptureCoordinator {
     /// The whole run, off the main actor.
     nonisolated static func recognize(
         _ id: ItemID,
+        pixelSize: PixelSize?,
         history: any HistoryReading,
         recognizer: any TextRecognizing,
         recorder: any ClipRecording
     ) async -> OCRResult {
         let logger = Log.logger(.app)
+        if let pixelSize, !OCRService.accepts(pixelSize) {
+            logger.info("OCR of item \(id.rawValue, privacy: .public) skipped: over 20 megapixels")
+            return .skippedTooLarge
+        }
         do {
             let content = try await history.content(for: id)
             guard let image = PasteboardType.imagePreference.lazy.compactMap({ content.firstRepresentation(of: $0)?.data }).first

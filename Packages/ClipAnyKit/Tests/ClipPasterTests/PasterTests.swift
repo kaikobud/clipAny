@@ -3,6 +3,7 @@ import ClipShared
 import ClipTestSupport
 import CoreGraphics
 import Foundation
+import os
 import Testing
 @testable import ClipPaster
 
@@ -17,7 +18,9 @@ private final class PasterHarness {
     let clock = ManualClock()
     let paster: Paster
 
-    init(trusted: Bool) {
+    /// - Parameter missing: the names of the files that are gone; the others "are there",
+    ///   whatever the Mac running the tests has at their paths.
+    init(trusted: Bool, missing: Set<String> = [], files: FileAvailability? = nil) {
         let fake = fake
         accessibility = SpyAccessibilityPermission(trusted: trusted)
         paster = Paster(
@@ -25,7 +28,8 @@ private final class PasterHarness {
             accessibility: accessibility,
             poster: poster,
             keyCodes: keyCodes,
-            clock: clock
+            clock: clock,
+            files: files ?? FileAvailability { missing.contains($0.lastPathComponent) }
         )
     }
 
@@ -87,6 +91,79 @@ private func fileContent() -> ClipContent {
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
 struct PasterTests {
+    /// EC-03: copying or pasting a file item leaves out the files that were moved or
+    /// deleted, with every representation of their pasteboard items, and Finder's legacy
+    /// list, which names them too.
+    @Test func testMissingFilesSkipped() async throws {
+        let harness = PasterHarness(trusted: true, missing: ["a.txt"])
+        let files = fileContent()
+        let legacy = Representation(pasteboardItemIndex: 1, type: PasteboardType.legacyFilenames, data: Data("list".utf8))
+        let content = ClipContent(id: files.id, kind: .file, representations: files.representations + [legacy])
+        var closed = 0
+
+        #expect(await harness.paster.perform(.copy, content: content) { closed += 1 } == .copied)
+
+        let items = try harness.writtenItems()
+        #expect(items.map { $0.map(\.type) } == [[fileURLType, "com.apple.finder.node"]])
+        #expect(items.first?.first?.data == URL(fileURLWithPath: "/tmp/b.txt").dataRepresentation)
+        #expect(closed == 1)
+        #expect(await harness.perform(.paste, content, sleeps: true) == .pasted)
+        #expect(await harness.perform(.pastePlain, content, sleeps: true) == .pasted)
+        #expect(harness.fake.writes.allSatisfy { write in
+            !write.flatMap(\.self).contains { $0.data == URL(fileURLWithPath: "/tmp/a.txt").dataRepresentation }
+        })
+    }
+
+    /// EC-03: with every file gone nothing is written or posted, the popup isn't closed,
+    /// and the outcome tells the caller to say so.
+    @Test func testAllMissingShowsNotice() async {
+        let harness = PasterHarness(trusted: true, missing: ["a.txt", "b.txt"])
+        var closed = 0
+
+        for action in [PasteAction.copy, .paste, .pastePlain] {
+            #expect(await harness.paster.perform(action, content: fileContent()) { closed += 1 } == .filesMissing)
+        }
+
+        #expect(harness.fake.writes.isEmpty)
+        #expect(harness.poster.strokes.isEmpty)
+        #expect(closed == 0)
+    }
+
+    /// Only a file item is checked: an image copied with a link to a temporary file is
+    /// still an image when that file is gone.
+    @Test func testOtherKindsIgnoreMissingFiles() async throws {
+        let harness = PasterHarness(trusted: true, missing: ["a.txt", "b.txt"])
+        let content = ClipContent(id: ItemID(9), kind: .image, representations: fileContent().representations)
+
+        #expect(await harness.perform(.copy, content, sleeps: false) == .copied)
+
+        #expect(try harness.writtenItems().count == 2)
+    }
+
+    /// A newer action wins over one whose files are still being checked: only the newer
+    /// one is written.
+    @Test func testNewerActionSupersedesFileCheck() async {
+        let gate = DispatchSemaphore(value: 0)
+        let started = OSAllocatedUnfairLock(initialState: false)
+        let harness = PasterHarness(trusted: true, files: FileAvailability(timeout: .seconds(30)) { _ in
+            started.withLock { $0 = true }
+            gate.wait()
+            return false
+        })
+        let paster = harness.paster
+        let older = Task { await paster.perform(.copy, content: fileContent()) }
+        while !started.withLock({ $0 }) {
+            await Task.yield()
+        }
+
+        #expect(await paster.perform(.copy, content: textContent("newer")) == .copied)
+        gate.signal()
+        gate.signal()
+
+        #expect(await older.value == .abandoned)
+        #expect(harness.fake.writes == [[[TypedData(type: plainType, data: Data("newer".utf8))]]])
+    }
+
     /// F-21: ↩ copies. The pasteboard gets every representation; no key event, no trust check.
     @Test func testCopyWritesPasteboardOnly() async throws {
         let harness = PasterHarness(trusted: true)

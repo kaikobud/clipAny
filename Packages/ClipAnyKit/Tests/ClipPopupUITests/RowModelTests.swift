@@ -174,6 +174,27 @@ struct RowModelTests {
         #expect(rows.map { $0.appIconBundleID(showAppIcons: true) } == ["com.apple.Safari", nil, nil])
     }
 
+    /// EC-03: a file row says when its files were moved or deleted, VoiceOver included;
+    /// a row whose files are there, or weren't checked, and other kinds say nothing.
+    @MainActor
+    @Test func testMissingFileBadge() {
+        let file = Self.summary(1, kind: .file)
+        let row = RowModel.rows(from: [file], hits: nil, placement: .top)[0]
+        let text = RowModel.rows(from: [Self.summary(2)], hits: nil, placement: .top)[0]
+        #expect(row.missingBadge(nil) == nil)
+        #expect(row.missingBadge(MissingFiles(missing: 0, total: 1)) == nil)
+        #expect(row.missingBadge(MissingFiles(missing: 1, total: 1)) == "Missing")
+        #expect(row.missingBadge(MissingFiles(missing: 2, total: 3)) == "2 of 3 missing")
+        #expect(text.missingBadge(MissingFiles(missing: 1, total: 1)) == nil)
+
+        // The badge keeps the row one line tall.
+        let gone = MissingFiles(missing: 1, total: 1)
+        let view = NSHostingView(rootView: HistoryRowView(
+            row: row, isSelected: false, options: RowDisplayOptions(), thumbnail: nil, missingFiles: gone
+        ).frame(width: PopupLayout.minimumWidth))
+        #expect(view.fittingSize.height == PopupLayout.rowHeight)
+    }
+
     /// The row view hosted at `width`, laid out; its fitting height.
     @MainActor
     private static func renderedHeight(

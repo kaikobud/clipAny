@@ -6,6 +6,8 @@ public enum PasteboardType {
     public static let rtfd = "com.apple.flat-rtfd"
     public static let html = "public.html"
     public static let fileURL = "public.file-url"
+    /// Finder's legacy list of every copied file's path, on the first pasteboard item.
+    public static let legacyFilenames = "NSFilenamesPboardType"
     public static let url = "public.url"
     public static let png = "public.png"
     public static let tiff = "public.tiff"

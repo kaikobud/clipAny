@@ -64,6 +64,37 @@ final class AccessibilityAuditUITests: XCTestCase {
         try auditSettings(appearance: "light", language: .german)
     }
 
+    /// The "missing" badge and the notice of an item whose file is gone (EC-03), in every
+    /// appearance and in German: both are there, both pass, and ↩ leaves the popup open
+    /// and the pasteboard as it was.
+    func testMissingFileBadgeAndNoticePassAudit() throws {
+        let runs = ["light", "dark", "highContrastLight", "highContrastDark"].map { ($0, SettingsLanguage.english) }
+            + [("light", SettingsLanguage.german)]
+        for (appearance, language) in runs {
+            let what = "\(appearance), \(language)"
+            let harness = UITestApp(
+                extraArguments: ["-previewAutoOpen", "<false/>", "-ClipAnyUITestAppearance", appearance] + language.arguments
+            )
+            harness.launch()
+            defer { harness.tearDown() }
+            XCTAssertTrue(harness.app.staticTexts["emptyHistory"].waitForExistence(timeout: UITestApp.appearanceTimeout))
+            let gone = URL(fileURLWithPath: "/private/tmp/clipany-uitest-gone-\(UUID().uuidString).pdf")
+            harness.pasteboard.clearContents()
+            harness.pasteboard.setString(gone.absoluteString, forType: .fileURL)
+            let badge = language == .german ? "Fehlt" : "Missing"
+            let row = harness.rows.matching(NSPredicate(format: "label ENDSWITH %@", ", " + badge)).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 10), "\(what): the row says the file is missing")
+            try audit(harness, "\(what): missing badge")
+
+            let changes = harness.pasteboard.changeCount
+            harness.searchField.typeKey(.return, modifierFlags: [])
+            XCTAssertTrue(harness.app.staticTexts["popupNotice"].waitForExistence(timeout: 5), "\(what): the notice is shown")
+            XCTAssertTrue(harness.searchField.exists, "\(what): the popup stays open")
+            XCTAssertEqual(harness.pasteboard.changeCount, changes, "\(what): nothing is written")
+            try audit(harness, "\(what): notice")
+        }
+    }
+
     private func auditSettings(appearance: String, language: SettingsLanguage) throws {
         let harness = UITestApp(
             seed: ["Pinned text"],

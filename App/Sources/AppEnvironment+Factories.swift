@@ -18,7 +18,8 @@ extension AppEnvironment {
             accessibility: dependencies.accessibility,
             poster: dependencies.keyPoster,
             keyCodes: dependencies.keyCodes,
-            clock: dependencies.pasteClock
+            clock: dependencies.pasteClock,
+            files: dependencies.files
         )
     }
 

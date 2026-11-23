@@ -17,6 +17,8 @@ struct HistoryRowView: View {
     let thumbnail: NSImage?
     /// The source app's icon (F-32 AC2), only with "Show app icons" on.
     var appIcon: NSImage?
+    /// What is known of a file item's files (EC-03).
+    var missingFiles: MissingFiles?
 
     var body: some View {
         HStack(spacing: 8) {
@@ -31,6 +33,12 @@ struct HistoryRowView: View {
             }
             content
             Spacer(minLength: 4)
+            if let missingBadge = row.missingBadge(missingFiles) {
+                Label(missingBadge, systemImage: "exclamationmark.triangle")
+                    .font(.caption)
+                    .lineLimit(1)
+                    .fixedSize()
+            }
             if row.showsPinIndicator {
                 Image(systemName: "pin.fill")
                     .font(.caption)
@@ -67,10 +75,11 @@ struct HistoryRowView: View {
         row.rowHeight(imageHeight: options.imageHeight)
     }
 
-    /// The row's VoiceOver label, plus the swatch's colour when one is shown (F-06).
+    /// The row's VoiceOver label, plus the swatch's colour (F-06) and the "missing" badge
+    /// (EC-03) when shown.
     private var accessibilityLabel: String {
-        guard let swatch = row.swatchColor(showHexSwatch: options.showHexSwatch) else { return row.accessibilityLabel }
-        return row.accessibilityLabel + ", " + RowModel.swatchAccessibilityLabel(swatch)
+        let swatch = row.swatchColor(showHexSwatch: options.showHexSwatch).map(RowModel.swatchAccessibilityLabel)
+        return [row.accessibilityLabel, swatch, row.missingBadge(missingFiles)].compactMap(\.self).joined(separator: ", ")
     }
 
     @ViewBuilder

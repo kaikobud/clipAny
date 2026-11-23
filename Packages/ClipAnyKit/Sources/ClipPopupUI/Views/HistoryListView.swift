@@ -23,9 +23,12 @@ struct HistoryListView: View {
                                 isSelected: row.id == viewModel.selection,
                                 options: options,
                                 thumbnail: thumbnails.image(for: row),
-                                appIcon: appIcons.icon(forBundleID: row.appIconBundleID(showAppIcons: options.showAppIcons))
+                                appIcon: appIcons.icon(forBundleID: row.appIconBundleID(showAppIcons: options.showAppIcons)),
+                                missingFiles: viewModel.missingFiles.state(of: row.summary)
                             )
                             .id(row.id)
+                            .onAppear { viewModel.missingFiles.rowDidAppear(row.summary) }
+                            .onDisappear { viewModel.missingFiles.rowDidDisappear(row.summary) }
                             .onTapGesture { activate(row.id) }
                             // VoiceOver's press and Full Keyboard Access: same as a click (NFR-14).
                             .accessibilityAction { activate(row.id) }

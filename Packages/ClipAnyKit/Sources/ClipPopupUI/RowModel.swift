@@ -147,6 +147,12 @@ public struct RowModel: Sendable, Equatable, Identifiable {
         }
     }
 
+    /// The badge of a file item whose files were moved or deleted (EC-03), also read by
+    /// VoiceOver; `nil` for other kinds, unchecked items and files that are there.
+    public func missingBadge(_ files: MissingFiles?) -> String? {
+        summary.kind == .file ? files?.badge : nil
+    }
+
     /// VoiceOver: the title, the kind and whether the item is pinned (F-57 AC1), e.g.
     /// "Invoice 2024, Text, Unpinned".
     public var accessibilityLabel: String {

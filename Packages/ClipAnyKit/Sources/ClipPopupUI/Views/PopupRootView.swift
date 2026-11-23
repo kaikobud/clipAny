@@ -54,6 +54,10 @@ public struct PopupRootView: View {
                     appIcons: appIcons
                 )
             }
+            if let notice = viewModel.notice {
+                Divider()
+                PopupNoticeView(notice: notice)
+            }
             if chrome.showsFooter {
                 Divider()
                 FooterView(productName: productName) { action in

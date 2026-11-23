@@ -105,7 +105,8 @@ final class AppEnvironment {
             settings: settings,
             actions: popupCoordinator,
             clock: ContinuousClock(),
-            signposts: dependencies.signposts
+            signposts: dependencies.signposts,
+            files: dependencies.files
         )
         capture = CaptureCoordinator(history: history, index: index, settings: settings, ocr: (dependencies.recognizer, history.removals))
         notifications = NotificationService(settings: settings, center: dependencies.notifications, history: history)
