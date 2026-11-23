@@ -1629,7 +1629,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - Map `SQLITE_FULL`, `ENOSPC` and `EDQUOT`, from the database and from blob writes, to one store error. The monitor emits a new event for it. Other record failures are still only logged.
   - The notice is a transient banner in the popup (reuse T-084's notice if it fits; T-093 uses the same one), plus a notification if F-59 is on. It says the copy is not saved and that ⌘V still works, and quotes no content.
   - One notice per run of failures, and again only after a later copy has been saved.
-  - Nothing is deleted to make room. Automatic cleanup or a total disk limit is a separate, undecided question.
+  - Nothing is deleted to make room. Automatic cleanup is out of scope, and there is no total disk limit for now (human decision of 2026-11-24).
 - **Definition of Done:**
   - [ ] Tests inject the errors. They never fill a real disk and never call the real `UNUserNotificationCenter`.
   - [ ] Tests:
