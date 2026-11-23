@@ -512,6 +512,8 @@ Maccy 2.8 uses the tabs General, Storage, Appearance, Ignore and Advanced. Its P
 | EC-30 | Copy arrives while the popup is open | ASSUMPTION | The list updates live and the selection stays on the same item (not the same index). |
 | EC-31 | Screen sharing / recording while the popup is open | Maccy hid the popup from screen sharing in 2.4.0, then reverted it in 2.4.1 because windows vanished on DisplayPort monitors ([R1](https://github.com/p0deje/Maccy/releases)) | v1 does not exclude the popup from capture (P2 opt-in setting, off by default, after testing on external displays). |
 | EC-32 | App copies data lazily (promised data) or the pasteboard changes during read | ASSUMPTION | Read all types in one pass and retry once if changeCount changes mid-read. Abandon after 2 tries without crashing. |
+| EC-33 | Several images in one copy, sharing a first image with an earlier copy | Human decision of 2026-11-24 (found by reading clipAny's code) | Image copies are equal only when every image matches, in order. A + B, then A + C gives two items, and nothing is lost. A copy with one image matches as before (EC-12). |
+| EC-34 | The disk is full when a copy is recorded | Human decision of 2026-11-24 (found by reading clipAny's code) | The copy is not saved and the existing history is unchanged (NFR-18). A notice says so once, and again only after a later copy has been saved. The system clipboard is untouched. |
 
 ---
 

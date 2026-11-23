@@ -106,7 +106,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. It links `docs/01-requirements.md` �
 
 **Check:** 19 of 19 NFR-IDs are present, and each has at least one T-ID. **Bold** marks the dedicated task for that NFR. Every performance budget (NFR-01 to NFR-07, NFR-19) has its own performance-test task: T-074 to T-080.
 
-## 3. Edge cases (EC-01 … EC-32), for information
+## 3. Edge cases (EC-01 … EC-34), for information
 
 | EC | T-IDs | EC | T-IDs |
 |---|---|---|---|
@@ -126,6 +126,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. It links `docs/01-requirements.md` �
 | EC-14 | T-031, T-055 (`PopupPlacementTests.testDisconnectedDisplayFallsBackToActive` ✔) | EC-30 | T-032, T-084 |
 | EC-15 | T-030, T-031, T-055 | EC-31 | No task. The v1 default is "not excluded from capture", per requirements. The opt-in setting is deferred past v1. |
 | EC-16 | T-028, T-030 | EC-32 | T-017 |
+| EC-33 | T-101 (planned) | EC-34 | T-102 (planned) |
 
 ## 4. Task → requirement map (no orphan tasks)
 
@@ -217,6 +218,8 @@ Stage 2 (architect), attempt 1, 2026-11-14. It links `docs/01-requirements.md` �
 | T-082 | M3 | F-57, NFR-14 |
 | T-083 | M3 | F-56, NFR-15 |
 | T-084 | M3 | F-05 (EC-03, EC-30) |
+| T-101 | M3 | F-37 (EC-33) |
+| T-102 | M3 | NFR-18, F-59 (EC-34) |
 | T-085 | M4 | NFR-12, NFR-17 |
 | T-086 | M4 | NFR-17, NFR-16 |
 | T-087 | M4 | NFR-17 |
@@ -234,7 +237,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. It links `docs/01-requirements.md` �
 | T-099 | M5 | F-06 |
 | T-100 | M5 | F-68 |
 
-**Check:** 100 of 100 T-IDs map to at least one F-ID, NFR-ID or INFRA. No orphan tasks.
+**Check:** 102 of 102 T-IDs map to at least one F-ID, NFR-ID or INFRA. No orphan tasks.
 
 ### 4.1 INFRA tasks: checks and tests (real names, filled in by the executor)
 
@@ -288,12 +291,12 @@ Stage 2 (architect), attempt 1, 2026-11-14. It links `docs/01-requirements.md` �
 
 1. **F-ID coverage:** F-01 … F-68 all present in §1, each with ≥1 T-ID. ✔
 2. **NFR coverage:** NFR-01 … NFR-19 all present in §2, each with ≥1 T-ID. ✔
-3. **No orphan tasks:** T-001 … T-100 all present in §4 with a reason. ✔
+3. **No orphan tasks:** T-001 … T-102 all present in §4 with a reason. ✔
 4. **Dependency graph:**
-   - Every `Depends on` in `docs/03-tasks.md` names a strictly lower T-ID, so the order T-001 → T-100 is topological and acyclic.
+   - Every `Depends on` in `docs/03-tasks.md` names a strictly lower T-ID, so the order T-001 → T-102 is topological and acyclic.
    - M0 has no prerequisites outside M0, and T-001 has none.
    - Cross-milestone edges only point to earlier milestones.
-   - Checked order: M0 (T-001–T-008) → M1 (T-009–T-044) → M2 (T-045–T-072) → M3 (T-073–T-084) → M4 (T-085–T-090) → M5 (T-091–T-100). ✔
+   - Checked order: M0 (T-001–T-008) → M1 (T-009–T-044) → M2 (T-045–T-072) → M3 (T-073–T-084, T-101, T-102) → M4 (T-085–T-090) → M5 (T-091–T-100). ✔
 5. **Swift 6 boundaries:** architecture §5. Every value crossing an actor or main-actor boundary is `Sendable`. Non-Sendable framework objects are confined to one isolation domain. No `@unchecked Sendable` is planned. ✔
 6. **Coordinator checks:**
    - Storage ADR weighs F-65 / NFR-13 (ADR-0001). ✔

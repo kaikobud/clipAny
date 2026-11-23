@@ -1,7 +1,7 @@
 # clipAny: Architecture
 
 Stage 2 (architect), attempt 1, 2026-11-14. Input: `docs/01-requirements.md` (Gate 1 PASS: F-01…F-68, NFR-01…NFR-19, EC-01…EC-32).
-Companion documents: `docs/adr/0001…0014`, `docs/03-tasks.md` (backlog T-001…T-100), `docs/traceability.md`.
+Companion documents: `docs/adr/0001…0014`, `docs/03-tasks.md` (backlog T-001…T-102), `docs/traceability.md`.
 
 | ADR | Decision |
 |---|---|

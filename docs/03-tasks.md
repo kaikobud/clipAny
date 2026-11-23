@@ -4,7 +4,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 
 ## Conventions
 
-- **IDs:** T-001…T-100 in execution order. **Every dependency points to a lower ID**, so the numeric order is a valid topological order (see §Dependency check at the end).
+- **IDs:** T-001…T-102. T-001…T-100 are in execution order; T-101 and T-102 were added on 2026-11-24 and run in M3, after T-084 and before T-085. **Every dependency points to a lower ID**, so the numeric order is a valid topological order (see §Dependency check at the end).
 - **Paths:**
   - `Kit/` = `Packages/ClipAnyKit/`
   - `Kit/S/<T>` = `Packages/ClipAnyKit/Sources/<T>/`
@@ -29,10 +29,10 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 | M0 Scaffold and CI | T-001 – T-008 | 8 |
 | M1 P0 core | T-009 – T-044 | 36 |
 | M2 P1 parity | T-045 – T-072 | 28 |
-| M3 Polish, perf, a11y, l10n | T-073 – T-084 | 12 |
+| M3 Polish, perf, a11y, l10n | T-073 – T-084, T-101, T-102 | 14 |
 | M4 Release pipeline | T-085 – T-090 | 6 |
 | M5 P2 extras | T-091 – T-100 | 10 |
-| **Total** | | **100** |
+| **Total** | | **102** |
 
 ---
 
@@ -1600,6 +1600,49 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `PopupViewModelTests.testCopiesArrivingWhileOpenKeepSelection` (EC-30)
   - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
+### - [ ] T-101 · Multi-image copies de-duplicate on every image
+- **Module:** ClipboardMonitor + Shared · **Covers:** F-37 (EC-33) · **Depends on:** T-013, T-020 · **Size:** S
+- **Added:** 2026-11-24, human decision (storage guide gap 3). Runs after T-084 and before the M3 gate, because it loses data.
+- **Files:** `Kit/S/ClipShared/ContentHash.swift`, `Kit/S/ClipMonitor/{ContentHasher,ClipBuilder}.swift`, `docs/02-architecture.md` (§4.3, Images row), `docs/storage-guide.md` (gap 3), `Kit/T/ClipSharedTests/ContentHashTests.swift`, `Kit/T/ClipMonitorTests/{ClipBuilderTests,CaptureIntegrationTests}.swift`
+- **Outline:**
+  - Today an image clip is hashed from the first image representation only, so A + C after A + B merges into A + B and C is lost.
+  - The canonical form covers the preferred image representation (PNG > TIFF > JPEG > HEIC) of every `pasteboardItemIndex` that has one, in order. Several formats of one image on one pasteboard item still count as one image.
+  - A copy with one image keeps exactly today's hash, so stored single-image items still match. The thumbnail and preview still use the first image.
+  - The key is written once, at capture. A multi-image item stored before this task keeps its old first-image hash. No migration is planned because nothing has been released; if this task lands after a release, stop and raise it.
+- **Definition of Done:**
+  - [ ] Each test below that covers the bug fails on the code before the fix.
+  - [ ] Tests:
+    - `ContentHashTests.testSingleImageHashUnchanged` (a fixed expected digest)
+    - `ClipBuilderTests.testMultiImageHashCoversEveryImage` (EC-33)
+    - `ClipBuilderTests.testMultiImageHashDependsOnOrder`
+    - `ClipBuilderTests.testSeveralFormatsOfOneImageHashAsOne`
+    - `CaptureIntegrationTests.testImagesSharingFirstImageStaySeparate` (EC-33: A + B, then A + C, then A alone give three items, and each keeps all its images)
+    - `CaptureIntegrationTests.testSameMultiImageCopyMerges` (EC-11)
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-102 · Tell the user when a copy is not saved because the disk is full
+- **Module:** HistoryStore + ClipboardMonitor + App + PopupUI · **Covers:** NFR-18, F-59 (EC-34) · **Depends on:** T-021, T-070, T-084 · **Size:** M
+- **Added:** 2026-11-24, human decision (storage guide gap 2). Runs after T-101 and before the M3 gate.
+- **Files:** `Kit/S/ClipHistory/{HistoryStoreError,BlobStore,HistoryStore+Record}.swift`, `Kit/S/ClipMonitor/{MonitorEvent,ClipboardMonitor}.swift`, `App/Sources/CaptureCoordinator.swift`, `Kit/S/ClipPopupUI/` (notice), String Catalogs (English and German), `docs/storage-guide.md` (gap 2), `Kit/T/ClipHistoryTests/HistoryStoreRecordTests.swift`, `Kit/T/ClipMonitorTests/ClipboardMonitorTests.swift`, `Tests/ClipAnyAppTests/CaptureCoordinatorTests.swift`
+- **Outline:**
+  - Today a failed record is only logged (`ClipboardMonitor.logFailure`).
+  - Map `SQLITE_FULL`, `ENOSPC` and `EDQUOT`, from the database and from blob writes, to one store error. The monitor emits a new event for it. Other record failures are still only logged.
+  - The notice is a transient banner in the popup (reuse T-084's notice if it fits; T-093 uses the same one), plus a notification if F-59 is on. It says the copy is not saved and that ⌘V still works, and quotes no content.
+  - One notice per run of failures, and again only after a later copy has been saved.
+  - Nothing is deleted to make room. Automatic cleanup or a total disk limit is a separate, undecided question.
+- **Definition of Done:**
+  - [ ] Tests inject the errors. They never fill a real disk and never call the real `UNUserNotificationCenter`.
+  - [ ] Tests:
+    - `HistoryStoreRecordTests.testDiskFullFromDatabaseReported` (EC-34)
+    - `HistoryStoreRecordTests.testDiskFullFromBlobWriteLeavesNoPartialItem` (EC-34, NFR-18)
+    - `HistoryStoreRecordTests.testDiskFullKeepsExistingHistory` (NFR-18)
+    - `ClipboardMonitorTests.testDiskFullEmitsEventAndMonitorContinues` (EC-34)
+    - `ClipboardMonitorTests.testOtherRecordFailureIsLoggedOnly`
+    - `CaptureCoordinatorTests.testDiskFullShowsOneNoticeUntilNextSave` (EC-34)
+    - `CaptureCoordinatorTests.testDiskFullNotifiesOnlyWhenNotificationsOn` (F-59)
+  - [ ] The notice passes the T-082 audits and has German text (not reviewed by a native speaker, as T-083).
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
 ---
 
 ## M4: Release pipeline
@@ -1833,9 +1876,9 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 
 ## Dependency check (self-check)
 
-**Method:** every task's dependencies were checked to be strictly smaller IDs. The numeric order T-001 → T-100 is therefore a valid topological order, and no cycle is possible.
+**Method:** every task's dependencies were checked to be strictly smaller IDs. The numeric order T-001 → T-102 is therefore a valid topological order, and no cycle is possible.
 
-**Checked order:** T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008 (M0) → T-009 … T-044 (M1) → T-045 … T-072 (M2) → T-073 … T-084 (M3) → T-085 … T-090 (M4) → T-091 … T-100 (M5).
+**Checked order:** T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008 (M0) → T-009 … T-044 (M1) → T-045 … T-072 (M2) → T-073 … T-084, T-101, T-102 (M3) → T-085 … T-090 (M4) → T-091 … T-100 (M5). No task in M4 or M5 is a dependency of T-101 or T-102.
 
 The edges that cross milestones all point backwards:
 
