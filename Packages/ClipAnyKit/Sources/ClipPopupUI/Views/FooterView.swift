@@ -19,6 +19,12 @@ struct FooterView: View {
     let perform: (PopupFooterAction) -> Void
 
     var body: some View {
+        controls
+            .frame(height: PopupLayout.footerHeight)
+    }
+
+    /// The footer without its fixed height, which would hide a wrapped label from a test.
+    var controls: some View {
         HStack(spacing: 12) {
             clearControls
             Spacer()
@@ -42,10 +48,7 @@ struct FooterView: View {
             )
         }
         .font(.callout)
-        // Longer translations are cut in a narrow popup, never wrapped (F-56).
-        .lineLimit(1)
         .padding(.horizontal, 12)
-        .frame(height: PopupLayout.footerHeight)
     }
 
     /// A click clears the unpinned history; the small menu beside it offers Clear All,
@@ -88,17 +91,21 @@ struct FooterView: View {
     }
 
     private func button(_ title: String, help: String?, identifier: String, action: PopupFooterAction) -> some View {
-        Button(title) { perform(action) }
-            .buttonStyle(.borderless)
-            .help(help ?? title)
-            // Tab reaches the footer whatever "Keyboard navigation" is set to (NFR-14):
-            // About and Quit have no shortcut of their own in the popup.
-            .focusable(interactions: .edit)
-            .onKeyPress(keys: [.space, .return]) { _ in
-                perform(action)
-                return .handled
-            }
-            .accessibilityLabel(title)
-            .accessibilityIdentifier(identifier)
+        Button { perform(action) } label: {
+            // Labels are cut in a narrow popup, never wrapped (F-56). The limit must be on
+            // the text itself: one around the buttons has no effect on them.
+            Text(title).lineLimit(1).truncationMode(.tail)
+        }
+        .buttonStyle(.borderless)
+        .help(help ?? title)
+        // Tab reaches the footer whatever "Keyboard navigation" is set to (NFR-14):
+        // About and Quit have no shortcut of their own in the popup.
+        .focusable(interactions: .edit)
+        .onKeyPress(keys: [.space, .return]) { _ in
+            perform(action)
+            return .handled
+        }
+        .accessibilityLabel(title)
+        .accessibilityIdentifier(identifier)
     }
 }

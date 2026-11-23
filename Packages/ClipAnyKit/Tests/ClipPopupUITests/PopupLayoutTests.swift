@@ -38,6 +38,17 @@ struct PopupLayoutTests {
         #expect(entries.compactMap(\.row).map(\.isPinned) == [false, false, false, true, true])
     }
 
+    /// F-56: in the narrowest popup a footer label that doesn't fit is cut, never wrapped
+    /// (even the English ones don't all fit).
+    @Test @MainActor func testFooterLabelsNeverWrapAtMinimumWidth() {
+        let footer = NSHostingController(rootView: FooterView(productName: "clipAny", perform: { _ in }).controls)
+        let roomy = footer.sizeThatFits(in: CGSize(width: 1000, height: 1000))
+        let narrow = footer.sizeThatFits(in: CGSize(width: PopupLayout.minimumWidth, height: 1000))
+        #expect(roomy.width > PopupLayout.minimumWidth, "the labels need more than the minimum width")
+        #expect(narrow.height == roomy.height)
+        #expect(narrow.width <= PopupLayout.minimumWidth)
+    }
+
     /// F-27: changing "Pinned items" in Settings regroups an open popup at once, with
     /// the separator moving along and the selection staying on the same item.
     @Test @MainActor func testPlacementChangeAppliesLive() async {

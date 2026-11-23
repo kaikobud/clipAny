@@ -23,9 +23,9 @@ The work runs as a pipeline with quality gates, with the main session as Coordin
 
 ## 2. Where things stand, and the exact next step
 
-Counts (102 tasks): **81 Done and verified · 1 Done but not verified (T-082) · 1 In progress (T-083) · 19 Not started · 0 Blocked.**
+Counts (102 tasks): **82 Done and verified · 1 Done but not verified (T-083) · 0 In progress · 19 Not started · 0 Blocked.**
 
-**Exact next step (updated 2026-11-24 after the green `make ci` at 02:21):** with the user's OK for each run and an idle Mac, run `make perf`, then the UI suite twice, the diff scan and the light/dark window-only screenshots (T-082 gate). If they pass, mark T-082 verified, tick T-083 (section 4) and commit. Then T-084, watch items 2-5, T-101, T-102, T-085 to T-100. Commit to `wip/handoff` only; never `main`, never push (user, 2026-11-24). Ask for the user's OK before every `make ci` or UI test run. Never mark a manual check as passed; 18 tasks have open ones (†). Stop after every 5 tasks for a fresh session.
+**Exact next step (updated 2026-11-24 after the T-082 gate):** with the user's OK and an idle Mac, run `make ci` and `make perf` on the T-083 footer fix. If both pass, tick T-083 (section 4) and commit. Then T-084, watch items 2-5, T-101, T-102, T-085 to T-100. Commit to `wip/handoff` only; never `main`, never push (user, 2026-11-24). Ask for the user's OK before every `make ci` or UI test run. Never mark a manual check as passed; 18 tasks have open ones (†). Stop after every 5 tasks for a fresh session (the first five: T-082, T-083, T-084, T-101, T-102).
 
 ## 3. Task table
 
@@ -131,8 +131,8 @@ Counts (102 tasks): **81 Done and verified · 1 Done but not verified (T-082) ·
 | T-079 | Robustness test NFR-07: long fuzzy queries | Done and verified | a08fad2 | `Kit/Tests/ClipPerfKitTests/FuzzyRobustnessTests.swift` | T-048, T-073 |
 | T-080 † | Performance test NFR-19: cold start with 9,999 items and 100 images | Done and verified | 5757a9e, 758bb70, a1eb92d | `Tests/ClipAnyPerfTests/StartupPerformanceTests.swift`, `Tests/ClipAnyUITests/LaunchPerformanceUITests.swift` | T-073 |
 | T-081 † | Reliability NFR-18: crash, kill -9 and sleep/wake | Done and verified | 13d64ab | `Kit/Package.swift` | T-021, T-015 |
-| T-082 † | Accessibility: VoiceOver labels, keyboard-only use, Reduce Motion, Increase Contrast, audits | Done but not verified | 20d3deb | `Tests/ClipAnyUITests/AccessibilityAuditUITests.swift`, `Kit/S/ClipPopupUI/Views/` | T-059, T-066, T-067, T-068, T-072, T-058 |
-| T-083 † | Localization: String Catalogs, German, fallback, pseudo-localisation | In progress | WIP commit | `App/Resources/Localizable.xcstrings`, `.swiftlint.yml`, `Kit/T/ClipSharedTests/LocalizationCatalogTests.swift`, `Tests/ClipAnyUITests/PseudoLocalizationUITests.swift` | T-082 |
+| T-082 † | Accessibility: VoiceOver labels, keyboard-only use, Reduce Motion, Increase Contrast, audits | Done and verified | 20d3deb, b7b78b6 | `Tests/ClipAnyUITests/AccessibilityAuditUITests.swift`, `Kit/S/ClipPopupUI/Views/` | T-059, T-066, T-067, T-068, T-072, T-058 |
+| T-083 † | Localization: String Catalogs, German, fallback, pseudo-localisation | Done but not verified | b346ecd and the footer commit | `App/Resources/Localizable.xcstrings`, `.swiftlint.yml`, `Kit/T/ClipSharedTests/LocalizationCatalogTests.swift`, `Tests/ClipAnyUITests/PseudoLocalizationUITests.swift` | T-082 |
 | T-084 | Edge-case polish: missing files, live updates | Not started | — | `Kit/S/ClipPopupUI/RowModel.swift`, `Kit/S/ClipPaster/Paster.swift` | T-059, T-032 |
 | T-101 | Multi-image copies de-duplicate on every image | Not started | — | `Kit/S/ClipShared/ContentHash.swift`, `Kit/S/ClipMonitor/{ContentHasher,ClipBuilder}.swift` | T-013, T-020 |
 | T-102 | Tell the user when a copy is not saved because the disk is full | Not started | — | `Kit/S/ClipHistory/{HistoryStoreError,BlobStore,HistoryStore+Record}.swift`, `Kit/S/ClipMonitor/{MonitorEvent,ClipboardMonitor}.swift` | T-021, T-070, T-084 |
@@ -167,7 +167,7 @@ Counts (102 tasks): **81 Done and verified · 1 Done but not verified (T-082) ·
 
 Batch 3 is T-082, T-083, T-084 plus five watch items. No gate attempt has been used yet. One executor did the work. It is stopped and can't be resumed from a new session.
 
-### T-082: accessibility (committed in 20d3deb, not gated)
+### T-082: accessibility (gate PASSED 2026-11-24 on b7b78b6, see docs/STATUS.md; the list below is history)
 
 Executor-reported: `make ci` exit 0, 9/9 steps, Unit plan 118 passed / 0 failed / 2 skipped. I checked that the log says exit 0 and 9/9; I did not re-run it. `check-dod` passes for it.
 
@@ -196,7 +196,7 @@ Finished (no half-done edits):
 | `Packages/ClipAnyKit/Tests/ClipSharedTests/LocalizationCatalogTests.swift` | New: 3 tests |
 | `Tests/ClipAnyUITests/PseudoLocalizationUITests.swift` | New: 2 tests and `SettingsLanguage` |
 | `Tests/ClipAnyUITests/AccessibilityAuditUITests.swift` | `testGermanPassesAudit` (popup; Settings in light only) |
-| `Packages/ClipAnyKit/Sources/ClipPopupUI/Views/FooterView.swift` | `lineLimit(1)`; not checked visually at 300 pt |
+| `Packages/ClipAnyKit/Sources/ClipPopupUI/Views/FooterView.swift` | The 300 pt screenshot showed wrapped labels; fixed with a test (2026-11-24). Not looked at again since |
 | `docs/02-architecture.md`, `docs/03-tasks.md`, `docs/traceability.md` | Notes and test names |
 
 Last results:
@@ -315,7 +315,7 @@ Known problems:
 - `SettingsUITests.testGeneralTabShowsShortcutRecorders` failed once (2026-11-24 01:24 run, section 4) and passed in the idle run at 02:21. The cause of the failure is not proven.
 - Four open watch items (section 4). `make perf` runs have also left 91 `com.clipany.app.perftests.*.plist` files in `~/Library/Preferences` (not removed).
 - Storage gaps: copies over 50 MB are skipped silently (T-093); no disk-full message (T-102); multi-image de-dup loses data (T-101); no total disk limit (accepted).
-- 2 `LaunchUITests` status-item tests skip on macOS 26+ by design.
+- 2 `LaunchUITests` status-item tests skip on macOS 26+ by design. UI suite baseline: 18/0/2.
 - ⌃Space (default preview shortcut, F-31) never reached the app in the UI tests on this host. Early audit runs synthesized ⌃Space, which may have switched the user's keyboard layout. Tests now use ⌥Y.
 - Not verified: Xcode 16 build (including use of `mach_task_self_`), macOS 14, EC-02 on an optimized build; T-079's pre-filters were compared only on macOS 27.
 - Small: the `ThumbnailCache` comment claims "least recently used" eviction, which NSCache doesn't promise; F-50 AC2 is only complete with T-091; search index rebuild costs about 9 ms per 1,000 items per recorded copy.
