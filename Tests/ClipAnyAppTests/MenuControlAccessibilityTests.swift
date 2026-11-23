@@ -10,7 +10,7 @@ import Testing
 @Suite(.serialized)
 struct MenuControlAccessibilityTests {
     /// Every pop-up and menu button has a press action, which opens its menu. The audits
-    /// (`AccessibilityAuditUITests`) also ask for AXShowMenu, which SwiftUI's pickers and
+    /// (`AccessibilityAuditUITests`) also ask, it seems, for AXShowMenu, which SwiftUI's pickers and
     /// menus don't offer; they filter that one finding for exactly these controls.
     @Test func testMenuControlsHaveAPressAction() async throws {
         let harness = EnvironmentHarness()

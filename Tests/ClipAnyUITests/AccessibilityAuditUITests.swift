@@ -194,8 +194,8 @@ private struct AuditFilter {
     }
 
     /// SwiftUI's pickers and menus are pop-up or menu buttons whose only action is
-    /// AXPress, which opens the menu; the audit also wants AXShowMenu, which SwiftUI
-    /// doesn't offer. `MenuControlAccessibilityTests.testMenuControlsHaveAPressAction`
+    /// AXPress, which opens the menu. Inferred, not documented: the audit also wants
+    /// AXShowMenu, which SwiftUI doesn't offer. `MenuControlAccessibilityTests.testMenuControlsHaveAPressAction`
     /// checks the press action of these controls.
     private static let menuControls: Set<String> = [
         "searchModePicker", "sortOrderPicker", "popupPositionPicker", "popupScreenPicker", "pinPlacementPicker",
@@ -207,10 +207,10 @@ private struct AuditFilter {
         return [.popUpButton, .menuButton].contains(element.elementType) && Self.menuControls.contains(element.identifier)
     }
 
-    /// While any text field has key focus, AppKit's text-cursor UI (`TUINSWindow`, drawn
-    /// by the system's CursorUIViewService) is in the process but not in the app's
-    /// accessibility children. It isn't an element of the app's tree, so the issue's
-    /// element doesn't exist there; it appears for any plain text field.
+    /// A finding whose element isn't in the app's tree, while a text field has key focus;
+    /// it appears for any plain text field. Inferred, not proven: the element is AppKit's
+    /// text-cursor UI (`TUINSWindow`, drawn by the system's CursorUIViewService), which is
+    /// in the process but not among the app's accessibility children.
     private func isTextCursor(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
         if let element = issue.element, element.exists {
             return false
@@ -234,7 +234,7 @@ private struct AuditFilter {
             .contains { list in list.minX <= frame.minX && frame.maxX <= list.maxX && list.intersects(frame) && !list.contains(frame) }
     }
 
-    /// The audit's contrast estimate misses for some strings: it flags black text on
+    /// The audit's contrast estimate seems to miss for some strings: it flags black text on
     /// white ("Delete item", 12:1) but not its neighbours in the same colours. So a
     /// finding counts unless the element's own pixels show at least 4.5:1 (WCAG AA for
     /// normal text) between its background and its ink.
