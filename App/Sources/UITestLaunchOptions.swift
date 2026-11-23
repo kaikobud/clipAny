@@ -1,4 +1,5 @@
 #if DEBUG
+    import ClipSettings
     import ClipShared
     import Foundation
 
@@ -11,6 +12,9 @@
     /// - `-ClipAnyOpenPopupOnLaunch YES`: open the popup at launch, as a hotkey pressed
     ///   as soon as the hotkeys exist would (NFR-19, `StartupPerformanceTests`).
     /// - `-ClipAnyUITestOpenSettings YES`: open Settings at launch.
+    /// - `-ClipAnyUITestHistorySize N`: start with "History size" N (clamped as
+    ///   Settings clamps it), e.g. so a pre-seeded 1,000-item history isn't evicted to
+    ///   the default 200 by the next copy (the T-077 memory test).
     /// - `CLIPANY_PASTEBOARD_NAME` (environment): monitor and write this named
     ///   pasteboard instead of the general one, so UI tests never touch the user's clipboard.
     /// - `CLIPANY_DATA_DIR` (environment): the data directory (`AppPaths`).
@@ -22,6 +26,7 @@
         static let openPopupFlag = "-ClipAnyUITestOpenPopup"
         static let openSettingsFlag = "-ClipAnyUITestOpenSettings"
         static let openPopupOnLaunchFlag = "-ClipAnyOpenPopupOnLaunch"
+        static let historySizeFlag = "-ClipAnyUITestHistorySize"
         static let fakeAccessibilityFlag = "-ClipAnyFakeAccessibility"
         static let pasteboardEnvironmentKey = "CLIPANY_PASTEBOARD_NAME"
         /// The settings suite UI tests use instead of the app's preferences domain.
@@ -34,6 +39,8 @@
         let opensPopup: Bool
         let opensPopupOnLaunch: Bool
         let opensSettings: Bool
+        /// `-ClipAnyUITestHistorySize`: `nil` when absent or not a number.
+        let historySize: Int?
         let pasteboardName: String?
         /// `-ClipAnyFakeAccessibility`: `nil` when absent or not `untrusted`/`trusted`.
         let fakeAccessibility: FakeAccessibility?
@@ -55,16 +62,20 @@
             opensPopup = isYes(Self.openPopupFlag)
             opensPopupOnLaunch = isYes(Self.openPopupOnLaunchFlag)
             opensSettings = isYes(Self.openSettingsFlag)
+            historySize = value(after: Self.historySizeFlag).flatMap { Int($0) }
             pasteboardName = environment[Self.pasteboardEnvironmentKey].flatMap { $0.isEmpty ? nil : $0 }
             fakeAccessibility = value(after: Self.fakeAccessibilityFlag).flatMap { FakeAccessibility(rawValue: $0.lowercased()) }
         }
 
-        /// A wiped settings suite, so UI tests start from the defaults and never
-        /// change the app's own preferences.
-        func makeSettingsDefaults() -> UserDefaults {
-            let name = Self.settingsSuiteName
+        /// A wiped settings suite, so UI tests start from the defaults (apart from the
+        /// options above) and never change the app's own preferences.
+        @MainActor
+        func makeSettingsDefaults(suiteName name: String = UITestLaunchOptions.settingsSuiteName) -> UserDefaults {
             let defaults = UserDefaults(suiteName: name) ?? UserDefaults()
             defaults.removePersistentDomain(forName: name)
+            if let historySize {
+                SettingsStore(defaults: defaults).historySize = historySize
+            }
             return defaults
         }
 

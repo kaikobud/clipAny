@@ -11,8 +11,9 @@ enum PerfBudget {
     static let idleCPUPercent = 1.0
     /// NFR-04: the footprint stays under 80 MB with 1,000 text items.
     static let footprintMegabytes = 80.0
-    /// EC-02: after a large image's preview closes, at most this much above NFR-04.
-    static let largeImageExtraMegabytes = 20.0
+    /// EC-02 (human decision of 2026-11-23): NFR-04 + 30 MB after an 8K image's preview
+    /// closed and a later copy replaced the image on the pasteboard.
+    static let largeImageFootprintMegabytes = footprintMegabytes + 30
     /// NFR-05 / NFR-06: no main-thread gap of 250 ms or more.
     static let hangMilliseconds = 250.0
     /// NFR-19 (human decision of 2026-11-23): with 9,999 items and 100 images and a

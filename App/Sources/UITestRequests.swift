@@ -5,7 +5,8 @@
     import Foundation
 
     /// DEBUG UI-test mode only: lets the running UI test ask the app to show the
-    /// popup or Settings again (ADR-0012 §9).
+    /// popup or Settings again (ADR-0012 §9), and the memory test (T-077) to close the
+    /// popup and toggle its preview in an app process of its own.
     ///
     /// The popup opens once at launch (`-ClipAnyUITestOpenPopup`), but a person using
     /// the Mac can still take the screen while the app starts, and XCUITest can't
@@ -17,6 +18,10 @@
     final class UITestRequests {
         static let openPopup = Notification.Name("com.clipany.uitests.openPopup")
         static let openSettings = Notification.Name("com.clipany.uitests.openSettings")
+        /// Closes the popup as Esc would (NFR-04's "popup closed after one open").
+        static let closePopup = Notification.Name("com.clipany.uitests.closePopup")
+        /// Toggles the preview of the selected row (⌃Space, F-31), for EC-02.
+        static let togglePreview = Notification.Name("com.clipany.uitests.togglePreview")
         /// Settings on `tab`.
         static func openSettings(on tab: SettingsTab) -> Notification.Name {
             Notification.Name("com.clipany.uitests.openSettings.\(tab.rawValue)")
@@ -26,13 +31,35 @@
         private var observers: [any NSObjectProtocol] = []
         private let logger = Log.logger(.app)
 
-        /// Starts listening for requests addressed to `token`.
-        init(token: String, environment: AppEnvironment) {
+        /// Starts listening for requests addressed to `token`. `log`: what the popup
+        /// and its preview then showed, and that the popup closed, for `MemoryFootprintTests`.
+        init(token: String, environment: AppEnvironment, log: LaunchSignpostLog? = LaunchSignpostLog.current()) {
             observers.append(center.addObserver(forName: Self.openPopup, object: token, queue: .main) { [weak environment] _ in
                 MainActor.assumeIsolated {
                     guard let environment, !environment.popup.isOpen else { return }
                     Log.logger(.app).notice("UI test asked to open the popup again")
                     environment.popup.open(from: .hotkey)
+                    environment.markPopupCommit(mark: { log?.mark($0) }, value: { log?.value($0, $1) })
+                }
+            })
+            observers.append(center.addObserver(forName: Self.closePopup, object: token, queue: .main) { [weak environment] _ in
+                MainActor.assumeIsolated {
+                    guard let environment, environment.popup.isOpen else { return }
+                    Log.logger(.app).notice("test asked to close the popup")
+                    environment.popup.close(reason: .escape)
+                    if !environment.popup.isOpen {
+                        log?.mark("popupClosed")
+                    }
+                }
+            })
+            observers.append(center.addObserver(forName: Self.togglePreview, object: token, queue: .main) { [weak environment] _ in
+                MainActor.assumeIsolated {
+                    guard let environment, environment.popup.isOpen else { return }
+                    Log.logger(.app).notice("test asked to toggle the preview")
+                    environment.viewModel.preview.toggle()
+                    if let log {
+                        environment.markPreviewCommit(mark: { log.mark($0) }, value: { log.value($0, $1) })
+                    }
                 }
             })
             observers.append(center.addObserver(forName: Self.openSettings, object: token, queue: .main) { [weak environment] _ in

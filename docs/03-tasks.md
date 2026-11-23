@@ -1449,17 +1449,27 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - [x] Test `IdleCPUTests.testIdleCPUBelowOnePercent` passes (60 s in the CI perf job, 600 s nightly). (T-076: 60 s locally through `make perf` at 1.0; the `perf` and `nightly` jobs run it at 1.5 once a GitHub remote exists. Deviation: the monitor polls a uniquely named private pasteboard, not the general one, so the user's own copies are never read; the cost per tick is the same `changeCount` read.)
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-077 · Performance test NFR-04: RSS <80 MB with 1,000 text items
+### - [x] T-077 · Performance test NFR-04: RSS <80 MB with 1,000 text items
 - **Module:** App (perf) · **Covers:** NFR-04, EC-02 · **Depends on:** T-073 · **Size:** M
 - **Files:** `Tests/ClipAnyPerfTests/MemoryFootprintTests.swift`, `Kit/S/ClipPopupUI/ThumbnailCache.swift` (cost limit, purge on close)
 - **Outline:**
   - Load 1,000 text items, open and close the popup, wait 2 s, and read `task_vm_info.phys_footprint`.
-  - EC-02: record an 8K image, open its preview, close it, and assert the footprint ≤ budget + 20 MB.
+  - EC-02: record an 8K image, open its preview, close the popup, let a later copy replace the image on the pasteboard, and assert 2 s later that the footprint is ≤ 110 MB (the NFR-04 budget + 30 MB).
+- **Human decisions (EC-02):** 2026-11-22, measure after a later copy has replaced the 8K image on the pasteboard (it followed a result of 104.7–105.0 MB with the image still there; the stated reason was CoreFoundation's pasteboard client cache, which clipAny can't release). 2026-11-23, raise the budget from 80 + 20 to 80 + 30 MB after four attempts missed 100 MB. NFR-04 stays at 80 MB. Since 2026-11-22 the method, the 2 s wait and the fixture are unchanged.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `MemoryFootprintTests.testRSSUnder80MBWith1000TextItems` (NFR-04)
-    - `MemoryFootprintTests.testLargeImageFootprintReturnsAfterClose` (EC-02)
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - `MemoryFootprintTests.testLargeImageFootprintReturnsAfterClose` (EC-02, ≤ 110 MB after a later copy replaced the image)
+    - Also: `UITestRequestsTests.testRequestsMarkListPreviewAndClose`, `UITestLaunchOptionsTests.testHistorySizeOptionSeedsWipedSuite`, `PopupControllerTests.testCloseDropsDecodedThumbnails`, `ThumbnailCacheTests.testCostIsDecodedSizeAndDecodedOnce`, `ThumbnailCacheTests.testCostLimitBoundsDecodedBytes`, `ThumbnailCacheTests.testPurgeEmptiesCache`
+    (T-077: the app as a process of its own, Debug build, DEBUG UI-test mode, a temporary history and a private pasteboard. The tests assert from the app's own launch log and its store that it runs with history size 9,999, keeps every item and lists them all, and for EC-02 that the 8K image was recorded, its preview shown, the popup closed, the later copy recorded, and that the pasteboard no longer holds the image. `ThumbnailCache` charges decoded bytes against its 20 MB limit and is purged on close. The launch-log marks, `closePopup` / `togglePreview` requests and `-ClipAnyUITestHistorySize` exist in DEBUG builds only.)
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+- **Record of the attempts (Debug build, multiplier 1.0).**
+  - **Attempt 1 (blocked):** EC-02 measured with the image still on the pasteboard, 104.7–105.0 MB against 100. Reverted, no gain: malloc pressure relief, dropping the adapter's pasteboard items, dropping the preview's view tree on hide.
+  - **Attempt 2:** measured after the later copy: 105.5–106.0 MB in 5 readings (one with `vmmap`, `heap` and `footprint` run shortly before it).
+  - **Attempt 3:** 105.2–106.7 MB in 5 more readings on the same code. Attribution (`vmmap`, `footprint`, `heap`, stack-logged `malloc_history`; +51 MB over the start in a probed run): 29.7 MB of freed but still dirty malloc blocks, then two live or owned parts (7.5 MB in the purgeable zone, about 6 MB owned unmapped) and about 8 MB more dirty small-block memory. The pasteboard cache alone, the reason given on 2026-11-22, was therefore not the whole cause. Two fixes gained nothing and were reverted: ImageIO without caching plus autorelease pools (105.4 MB, 1 run), and `malloc_zone_pressure_relief` after a large copy (105.6 and 105.5 MB; it ran and returned 0 bytes, as it does in a bare process on this macOS).
+  - **Attempt 4 (not landed):** large pasteboard reads without Foundation's 11.1 MB bridging copy. The copy was gone from the stacks, but `BlobStore.read` (`Data(contentsOf:)`) left a block of the same size instead: 105.7–105.8 MB in 5 readings. The estimate made before it, 94–95 MB, was wrong. Before it, the blob read had apparently reused the block the bridging copy had freed.
+  - **15 readings in all** (10 on the landed app code, 5 with attempt 4's read): 105.2–106.7 MB. Headroom to 110 MB: about 3.3 MB over the worst (106.72 MB). NFR-04: 55.5–55.9 MB in 14 runs of attempts 2–4, 5 of them with attempt 4's read (budget 80).
+  - **Open:** the owner of the 7.5 MB purgeable block; the +8 MB of `Malloc Small` dirty memory; the owned unmapped memory, which looks like the preview bitmap by size only; and OCR as the reader of the blob, known by elimination only. EC-02 was not measured on an optimised build.
 
 ### - [x] T-078 · Performance tests NFR-05 and NFR-06: no main-thread hangs, 10 MB copy
 - **Module:** ClipboardMonitor + App (perf) · **Covers:** NFR-05, NFR-06, EC-01 · **Depends on:** T-073 · **Size:** M
@@ -1581,6 +1591,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 - **Outline:**
   - `FileManager.fileExists` is checked lazily for visible file rows and at paste time.
   - An all-missing item pastes nothing and shows a notice.
+  - **Polish noted by T-077:** `CaptureCoordinator.recognize` (`App/Sources/CaptureCoordinator+OCR.swift:93-96`) loads the whole original with `history.content(for:)` before it checks the 20-megapixel limit from the header, so an oversized image is read in full and then skipped. Check the size first (the summary has it). No claim about its effect on the footprint is made.
 - **Definition of Done:**
   - [ ] Tests:
     - `RowModelTests.testMissingFileBadge` (EC-03)

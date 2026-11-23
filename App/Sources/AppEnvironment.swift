@@ -244,6 +244,9 @@ final class AppEnvironment {
             // Let the first summaries reach the view model.
             try? await Task.sleep(for: .milliseconds(200))
             popup.open(from: .hotkey)
+            #if DEBUG
+                markPopupCommit(mark: dependencies.launchMark, value: dependencies.launchValue)
+            #endif
         }
     }
 

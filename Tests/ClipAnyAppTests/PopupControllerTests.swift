@@ -1,6 +1,7 @@
 import AppKit
 import ClipPopupUI
 import ClipSettings
+import ClipShared
 import Testing
 @testable import ClipAnyApp
 
@@ -64,6 +65,27 @@ struct PopupControllerTests {
         #expect(panel.frame.size == PopupSizing.openingSize(saved: CGSize(width: 600, height: 400), maxVisibleRows: 5, chrome: chrome))
         #expect(panel.frame.height == PopupLayout.chromeHeight(showHeader: true, showSearchField: true, showFooter: true) + 5 * PopupLayout
             .rowHeight)
+        await harness.tearDown()
+    }
+
+    /// NFR-04, EC-02: thumbnails drawn while the popup is open are decoded into the
+    /// popup's cost-limited cache, and closing the popup purges them.
+    @Test func testCloseDropsDecodedThumbnails() async throws {
+        let harness = EnvironmentHarness()
+        await harness.start()
+        let png = try #require(PerfFixtures.png(size: PixelSize(width: 1920, height: 1080), seed: 77))
+        let id = await harness.copyImage(png)
+        #expect(id != nil)
+        await harness.openPopup()
+        let thumbnails = harness.popup.thumbnails
+        #expect(thumbnails.costLimit == 20 * 1_048_576)
+        await harness.waitUntil { thumbnails.storedCount == 1 }
+        #expect(thumbnails.storedCount == 1, "the image row's thumbnail was decoded")
+        #expect(thumbnails.storedCost > 0)
+
+        harness.popup.close(reason: .escape)
+        #expect(thumbnails.storedCount == 0)
+        #expect(thumbnails.storedCost == 0)
         await harness.tearDown()
     }
 }

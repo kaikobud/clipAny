@@ -69,7 +69,8 @@ public final class PopupController {
     private let tracker: PreviousAppTracker
     private let statusItemFrame: @MainActor () -> CGRect?
     private let keys: PopupKeyHandler
-    private let thumbnails = ThumbnailCache()
+    /// Decoded row thumbnails, within their cost limit, purged on close (NFR-04).
+    public let thumbnails: ThumbnailCache
     /// The `popupOpen` interval (architecture §6, §8).
     private let signposts: PerfSignposter
     /// Source-app icons for the rows and the preview (F-32 AC2).
@@ -98,8 +99,10 @@ public final class PopupController {
         pasteboardText: @escaping @MainActor () -> String? = { nil },
         panel: PopupPanel = PopupPanel(),
         previewPanel: PreviewPanel = PreviewPanel(),
+        thumbnails: ThumbnailCache = ThumbnailCache(),
         signposts: PerfSignposter = PerfSignposter()
     ) {
+        self.thumbnails = thumbnails
         self.signposts = signposts
         self.viewModel = viewModel
         self.settings = settings
