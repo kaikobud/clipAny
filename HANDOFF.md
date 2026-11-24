@@ -25,7 +25,9 @@ The work runs as a pipeline with quality gates, with the main session as Coordin
 
 Counts (102 tasks): **85 Done and verified · 1 Done but not verified (T-102) · 0 In progress · 16 Not started · 0 Blocked.**
 
-**Exact next step (updated 2026-11-24):** gate T-102 (`make ci`, `make perf`, the UI suite once more, a look at the notice), tick it and stop: it is the fifth task. Then, in a fresh session, T-085 to T-100. Commit to `wip/handoff` only; never `main`, never push (user, 2026-11-24). Ask for the user's OK and an idle Mac before every `make ci` or UI test run (and `make perf`). Compare the real preferences with the backup after each run and log the HID idle time. Never mark a manual check as passed; 18 tasks have open ones (†). Stop after every 5 tasks for a fresh session.
+**Exact next step (updated 2026-11-24, at the second session handoff):** gate T-102 (d3e4f56 is its code; nothing has run on it except the offline checks). With the user's OK and an idle Mac, stopping at the first failure: `make ci`, `make perf`, the UI suite once more, and window-only screenshots of the notice in light and dark (start the Debug app as in section 8 with the popup open, then post the distributed notification `com.clipany.uitests.reportDiskFull` with the app's pasteboard name as the object). If all pass, tick T-102 (`docs/03-tasks.md`, `docs/traceability.md`, the table below, a STATUS row) and commit. It is the fifth task of the last session; the count of five starts again at T-085.
+
+Rules from the user (2026-11-24): commit to `wip/handoff` only, never `main`, never push. Ask for the OK before **every** `make ci`, `make perf` or UI run (one OK may cover a listed set). After each run compare the real preferences with the backup: `cmp ~/Library/Preferences/com.clipany.app.plist ~/ClipAny-prefs-backup-20261124/com.clipany.app.file-copy.plist` (never change or restore them without asking). Log the HID idle time in every UI run. Don't weaken or skip tests; don't assume a failure was the desktop in use. Never mark a manual check as passed; **18** tasks have open ones (†), and all stay listed. A task is done only after its gate; otherwise "Done but not verified". Update this file and commit after each task. If blocked, record why and go on. Work without sub-agents unless the user asks.
 
 ## 3. Task table
 
@@ -228,6 +230,8 @@ See docs/STATUS.md and the T-084 note in `docs/03-tasks.md`. `PopupNotice` on th
 
 ## 5. Remaining work in order
 
+**Current (2026-11-24, second handoff):** gate T-102, then T-085 → T-086 → T-087 → T-088 → T-089, T-090, then M5 as below. Item 1 and T-101 below are done.
+
 1. **T-083** → **T-084** → watch items → batch 3 gate (with T-082).
 2. **T-101** (needs T-013, T-020) → **T-102** (needs T-021, T-070, T-084). New executor batch, own gate.
 3. **M3 milestone gate** (T-073–T-084, T-101, T-102).
@@ -300,6 +304,8 @@ Swift 6 strict concurrency with code limited to Swift 6.0 features (CI target is
 
 ## 7. Known bugs, failing tests, failed approaches
 
+**Current (2026-11-24, second handoff):** last full gate on 1811517: CI 9/9, 0 warnings, Unit plan 126/0/2, UI suite 19/0/2, perf 12/0/0 (EC-02 106.20 MB of 110, NFR-04 56.27 of 80, popup window 249/252 ms of 300). T-102 adds tests, so counts rise (package 592; one more UI test). **Unexplained:** in the T-084 gate a UI suite failed `testSettingsPassesAudit` and `testFullFlowWithoutMouse` at 11:26–11:27 and the two status-item launch tests passed instead of skipping; it did not come back in two later runs. The user hasn't said what happened on the Mac then.
+
 **Checked at this handoff (T-083 tree):** SwiftLint and SwiftFormat clean; `test-lint-rules.sh` ok (8 rules); package build ok; `swift test` **562 passed, 0 failed**; `xcodebuild build-for-testing` 0 warnings; `check-module-deps` ok. **Not run:** app tests, UI tests, `make ci`, `make perf`, coverage (UI tests take over the desktop and the full run takes over 10 minutes).
 
 Known problems:
@@ -351,6 +357,8 @@ Environment variables (names only): `DEVELOPER_DIR` (required here), `CLIPANY_AL
 To see the app safely, launch the Debug build from a directory outside the repo with `CLIPANY_DATA_DIR` and `CLIPANY_PASTEBOARD_NAME` set and `-ClipAnyUITestMode YES`. Other DEBUG arguments: `-ClipAnyFakeAccessibility untrusted|trusted`, `-ClipAnyUITestSeed "a|b|c"`, `-ClipAnyUITestOpenPopup YES`, `-ClipAnyOpenPopupOnLaunch YES`, `-ClipAnyUITestOpenSettings YES`, `-ClipAnyUITestHistorySize N`, `-ClipAnyUITestAppearance light|dark`, `-NSRequiresAquaSystemAppearance YES`, `-AppleLanguages (de)`.
 
 ## 9. Git state
+
+**Current (2026-11-24, second handoff):** branch `wip/handoff`, clean tree, not pushed; `main` is still at 20d3deb. The text below describes the first handoff. Debug builds (and all tests) are `com.clipany.app.debug`; Release is `com.clipany.app` (ADR-0002). Scratch data of the second session: `<scratchpad>` (gate logs, result bundles, screenshots; not needed, may vanish). `~/Library/Preferences` holds leftover `com.clipany.app.perftests.*.plist` files from `make perf` (95 after the runs of 02:34; more since), not removed.
 
 - Folder: `~/Documents/ClipAny`. One worktree. Branch before the handoff commit: `main`, last commit `20d3deb` (T-082).
 - No remote, so no PRs and nothing pushed. No stashes.
