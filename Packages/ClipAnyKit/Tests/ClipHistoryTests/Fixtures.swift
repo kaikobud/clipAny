@@ -74,6 +74,23 @@ enum Fixtures {
         }
     }
 
+    /// Sets the v2 columns directly in the database (independent of the APIs under test).
+    static func protect(_ store: HistoryStore, _ ids: [ItemID]) async throws {
+        try await store.writer.write { database in
+            for id in ids {
+                try database.execute(sql: "UPDATE item SET isProtected = 1 WHERE id = ?", arguments: [id.rawValue])
+            }
+        }
+    }
+
+    static func makeSnippets(_ store: HistoryStore, _ ids: [ItemID]) async throws {
+        try await store.writer.write { database in
+            for id in ids {
+                try database.execute(sql: "UPDATE item SET collection = 'snippet' WHERE id = ?", arguments: [id.rawValue])
+            }
+        }
+    }
+
     static func itemCount(_ store: HistoryStore) async throws -> Int {
         try await store.writer.read { database in
             try Int.fetchOne(database, sql: "SELECT COUNT(*) FROM item") ?? -1

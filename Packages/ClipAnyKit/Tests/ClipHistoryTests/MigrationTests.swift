@@ -92,6 +92,139 @@ struct MigrationTests {
         }
     }
 
+    // MARK: Schema v2 (T-091, architecture §4.2)
+
+    /// A copy of the v1 fixture, opened by the current store (which migrates it).
+    private func migratedFixture(_ temp: TempDataDirectory) async throws -> HistoryStore {
+        try FileManager.default.copyItem(at: Self.v1Fixture, to: temp.paths.databaseURL)
+        return try await HistoryStore.openOnDisk(paths: temp.paths, clock: ManualClock())
+    }
+
+    /// The rows of a table by id, every value as an SQL literal.
+    private static func dump(_ database: Database, _ table: String, _ columns: [String]) throws -> [String] {
+        let values = columns.map { "quote(\($0))" }.joined(separator: " || '|' || ")
+        return try String.fetchAll(database, sql: "SELECT \(values) FROM \(table) ORDER BY id")
+    }
+
+    /// Every v1 column of every row has the value it had, and the v1 indexes and the
+    /// cascade are still there.
+    @Test func testV1FixtureMigratesToV2PreservingData() async throws {
+        var configuration = Configuration()
+        configuration.readonly = true
+        let queue = try DatabaseQueue(path: Self.v1Fixture.path, configuration: configuration)
+        let itemColumns = try await queue.read { database in try database.columns(in: "item").map(\.name) }
+        let representationColumns = try await queue.read { database in try database.columns(in: "representation").map(\.name) }
+        let itemsBefore = try await queue.read { database in try Self.dump(database, "item", itemColumns) }
+        let representationsBefore = try await queue.read { database in try Self.dump(database, "representation", representationColumns) }
+        let indexesBefore = try await queue.read { database in
+            try String.fetchSet(database, sql: "SELECT name FROM sqlite_master WHERE type = 'index'")
+        }
+        try queue.close()
+        #expect(itemsBefore.count == 20)
+
+        let temp = try TempDataDirectory()
+        defer { temp.remove() }
+        let store = try await migratedFixture(temp)
+        try await store.writer.read { database in
+            #expect(try DatabaseFactory.migrator().appliedIdentifiers(database) == [Migrations.v1Initial, Migrations.v2P2Extras])
+            #expect(try Self.dump(database, "item", itemColumns) == itemsBefore)
+            #expect(try Self.dump(database, "representation", representationColumns) == representationsBefore)
+            let indexes = try String.fetchSet(database, sql: "SELECT name FROM sqlite_master WHERE type = 'index'")
+            #expect(indexes.isSuperset(of: indexesBefore.union(["item_expiresAt", "item_evictable"])))
+            #expect(try Row.fetchAll(database, sql: "PRAGMA foreign_key_check").isEmpty)
+            #expect(try Int.fetchOne(database, sql: "PRAGMA foreign_keys") == 1)
+        }
+        #expect(try await store.integrityCheck())
+
+        // Deleting a migrated item still takes its representation with it.
+        let before = try await Fixtures.representationCount(store)
+        try await store.delete([ItemID(1)])
+        #expect(try await Fixtures.representationCount(store) == before - 1)
+        try await store.close()
+
+        // Opening it again changes nothing more.
+        let again = try await HistoryStore.openOnDisk(paths: temp.paths, clock: ManualClock())
+        #expect(try await again.summaries(sort: .lastCopied).count == 19)
+        try await again.close()
+    }
+
+    /// Existing rows get the v2 defaults; only the two collections are accepted.
+    @Test func testV2DefaultsForExistingRows() async throws {
+        let temp = try TempDataDirectory()
+        defer { temp.remove() }
+        let store = try await migratedFixture(temp)
+        let rows = try await store.writer.read { database in
+            try Self.dump(database, "item", ["expiresAt", "isProtected", "collection", "hasMoreLines"])
+        }
+        #expect(rows == Array(repeating: "NULL|0|'history'|0", count: 20))
+        let summaries = try await store.summaries(sort: .lastCopied)
+        #expect(summaries.allSatisfy { !$0.isProtected && $0.collection == .history && $0.expiresAt == nil && !$0.hasMoreLines })
+
+        // The values of a row reach its summary.
+        try await store.writer.write { database in
+            try database.execute(sql: "UPDATE item SET expiresAt = 1800000500, isProtected = 1, collection = 'snippet' WHERE id = 4")
+        }
+        let changed = try #require(try await store.summaries(sort: .lastCopied).first { $0.id == ItemID(4) })
+        #expect(changed.expiresAt == Date(timeIntervalSince1970: 1_800_000_500))
+        #expect(changed.isProtected)
+        #expect(changed.collection == .snippet)
+
+        await #expect(throws: DatabaseError.self) {
+            try await store.writer.write { database in try database.execute(sql: "UPDATE item SET collection = 'other'") }
+        }
+        // Copying a migrated item again keeps its flags.
+        _ = try await store.record(Fixtures.text("Fixture item 4", at: 9000), policy: Fixtures.policy200)
+        let merged = try #require(try await store.summaries(sort: .lastCopied).first { $0.id == ItemID(4) })
+        #expect(merged.copyCount == 2)
+        #expect(merged.isProtected && merged.collection == .snippet && merged.expiresAt != nil)
+        try await store.close()
+    }
+
+    /// F-65: every connection of a migrated database has `secure_delete` on, and a text
+    /// deleted from it is in no file afterwards.
+    @Test func testSecureDeleteStillOnAfterMigration() async throws {
+        let temp = try TempDataDirectory()
+        defer { temp.remove() }
+        let store = try await migratedFixture(temp)
+        #expect(try await store.writer.write { database in try Int.fetchOne(database, sql: "PRAGMA secure_delete") } == 1)
+        for _ in 0 ..< 8 {
+            #expect(try await store.writer.read { database in try Int.fetchOne(database, sql: "PRAGMA secure_delete") } == 1)
+        }
+        let needle = Data("Fixture item 5".utf8)
+        #expect(try !temp.filesContaining(needle).isEmpty, "the probe works")
+        try await store.delete([ItemID(5)])
+        try await store.close()
+        #expect(try temp.filesContaining(needle).isEmpty)
+    }
+
+    /// F-50 AC2 for items copied before v2: the flag comes from the stored text. File
+    /// lists are never multi-line items (their search text has one path per line).
+    @Test func testV2MarksExistingMultiLineItems() async throws {
+        let temp = try TempDataDirectory()
+        defer { temp.remove() }
+        let queue = try DatabaseQueue(path: temp.paths.databaseURL.path, configuration: DatabaseFactory.configuration())
+        try DatabaseFactory.migrator().migrate(queue, upTo: Migrations.v1Initial)
+        let multiLine = [("text", "two\nlines"), ("text", "ends\n"), ("text", "\n\nstarts blank"), ("richText", "rich\r\ntext")]
+        let others = [("text", "one line"), ("richText", "rich"), ("file", "/a/b\n/a/c"), ("text", "")]
+        let texts = multiLine + others
+        try await queue.write { database in
+            for (index, (kind, text)) in texts.enumerated() {
+                try database.execute(
+                    sql: """
+                    INSERT INTO item (id, kind, title, searchText, contentHash, firstCopiedAt, lastCopiedAt, byteSize)
+                    VALUES (?, ?, ?, ?, ?, 1, 1, 1)
+                    """,
+                    arguments: [index + 1, kind, TitleSanitizer.title(from: text), text, Data([UInt8(index)])]
+                )
+            }
+        }
+        try queue.close()
+        let store = try await HistoryStore.openOnDisk(paths: temp.paths, clock: ManualClock())
+        let marked = try await store.summaries(sort: .lastCopied).filter(\.hasMoreLines).map(\.id.rawValue)
+        #expect(Set(marked) == Set(1 ... Int64(multiLine.count)))
+        try await store.close()
+    }
+
     /// Regenerates the committed fixture. Runs only with `CLIPANY_WRITE_FIXTURES=1`:
     /// `CLIPANY_WRITE_FIXTURES=1 swift test --package-path Packages/ClipAnyKit --filter testWriteV1Fixture`.
     /// A released fixture is never regenerated: the next schema gets its own fixture.

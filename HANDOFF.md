@@ -23,7 +23,7 @@ The work runs as a pipeline with quality gates, with the main session as Coordin
 
 ## 2. Where things stand, and the exact next step
 
-Counts (102 tasks): **92 Done and verified · 0 Done but not verified · 0 In progress · 10 Not started · 0 Blocked.**
+Counts (102 tasks): **92 Done and verified · 1 Done but not verified (T-091) · 0 In progress · 9 Not started · 0 Blocked.**
 
 **Exact next step (updated 2026-11-24, fourth session):** T-090 passed its gate on the first attempt, the first of five (T-090, T-091, T-092, T-094, T-095). **Next: T-091**, including the "more lines" flag the user added (F-50 AC2); test it only on fixtures and temporary folders. The v1 fixture is `Packages/ClipAnyKit/Tests/Fixtures/history-v1.sqlite`. After T-095, make sure this file is current and stop for a fresh session. M5 changes product code: gate with `make ci`, `make perf` when performance could change, and the UI suite.
 
@@ -154,7 +154,7 @@ Rules from the user (2026-11-24): commit to `wip/handoff` only, never `main`, ne
 
 | Task | Name | Status | Commit | Main files | Depends on |
 |---|---|---|---|---|---|
-| T-091 | Schema migration v2 (expiry, protected, collection) | Not started | — | `Kit/S/ClipHistory/Migrations.swift` | T-044, T-016 |
+| T-091 | Schema migration v2 (expiry, protected, collection, more lines) | Done but not verified | — | `Kit/S/ClipHistory/Migrations.swift` | T-044, T-016 |
 | T-092 | Secure deletion end to end on every deletion path | Not started | — | `Tests/ClipAnyAppTests/SecureDeletionEndToEndTests.swift`, `Kit/T/ClipHistoryTests/SecureDeletionTests.swift` | T-091, T-040 |
 | T-093 | Maximum item size (skip or truncate, with a notice) | Not started | — | `Kit/S/ClipMonitor/{PasteboardService,CaptureFilter}.swift`, `App/Sources/CaptureCoordinator.swift` | T-021, T-036 |
 | T-094 | Per-item expiry and the global "older than N days" rule | Not started | — | `Kit/S/ClipHistory/ExpirySweeper.swift`, `App/Sources/LifecycleCoordinator.swift` | T-092 |

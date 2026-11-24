@@ -33,10 +33,10 @@ public struct RowModel: Sendable, Equatable, Identifiable {
         return String(title[..<newline])
     }
 
-    /// The (custom) title goes on after the line the row shows (F-50 AC2). A captured
-    /// title is already its first line, so only a custom title can.
+    /// There are lines the row doesn't show (F-50 AC2): of the custom title if there is
+    /// one, else of the captured text, whose title is only its first line.
     public var hasMoreLines: Bool {
-        summary.displayTitle.contains(where: \.isNewline)
+        summary.displayTitle.contains(where: \.isNewline) || (summary.customTitle == nil && summary.hasMoreLines)
     }
 
     /// The text the row draws: ``title``, or with "Show special symbols" on (F-52)

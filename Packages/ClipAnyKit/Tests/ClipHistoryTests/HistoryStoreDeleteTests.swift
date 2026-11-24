@@ -63,4 +63,19 @@ struct HistoryStoreDeleteTests {
         #expect(try await store.blobs.storedNames().isEmpty)
         #expect(try await store.clear(.all) == 0)
     }
+
+    /// v2 (T-091): "Clear" spares pins, protected items and snippets; "Clear all" spares
+    /// only snippets (F-67 AC2, F-64 AC1).
+    @Test func testClearScopesWithProtectedAndSnippets() async throws {
+        let store = try HistoryStore.inMemory()
+        let ids = try await Fixtures.recordTexts(store, count: 5)
+        try await Fixtures.pin(store, [ids[0]])
+        try await Fixtures.protect(store, [ids[1]])
+        try await Fixtures.makeSnippets(store, [ids[2]])
+
+        #expect(try await store.clear(.unpinned) == 2)
+        #expect(try await Set(store.summaries(sort: .lastCopied).map(\.id)) == Set(ids[0 ... 2]))
+        #expect(try await store.clear(.all) == 2)
+        #expect(try await store.summaries(sort: .lastCopied).map(\.id) == [ids[2]])
+    }
 }

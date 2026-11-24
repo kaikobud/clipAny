@@ -30,7 +30,9 @@ public extension HistoryStore {
             let blobs: [Int: String] = [:]
             try Self.insertRepresentations([representation], blobNames: blobs, itemID: id.rawValue, in: database)
             item.kind = ItemKind.text.rawValue
-            item.title = TitleSanitizer.title(from: text)
+            let line = TitleSanitizer.firstLine(of: text)
+            item.title = line.title
+            item.hasMoreLines = line.hasMoreLines
             item.searchText = String(text.prefix(NewClip.searchTextLimit))
             item.contentHash = hash.bytes
             item.byteSize = Int64(data.count)
@@ -77,9 +79,11 @@ public extension HistoryStore {
 
     /// A plain-text clip of `text`, as a copy of it would be built (search text capped).
     static func manualClip(_ text: String, at date: Date) -> NewClip {
-        NewClip(
+        let line = TitleSanitizer.firstLine(of: text)
+        return NewClip(
             kind: .text,
-            title: TitleSanitizer.title(from: text),
+            title: line.title,
+            hasMoreLines: line.hasMoreLines,
             searchText: String(text.prefix(NewClip.searchTextLimit)),
             contentHash: .text(text),
             representations: [Representation(pasteboardItemIndex: 0, type: PasteboardType.plainText, data: Data(text.utf8))],

@@ -316,7 +316,7 @@ private extension ClipSummary {
             id: id, kind: kind, title: title, customTitle: customTitle, isPinned: isPinned, pinKey: pinKey, pinOrder: pinOrder,
             copyCount: copyCount ?? self.copyCount, firstCopiedAt: firstCopiedAt, lastCopiedAt: lastCopiedAt, source: source,
             thumbnailPNG: thumbnailPNG, pixelSize: pixelSize, byteSize: byteSize, colorHex: colorHex, fileCount: fileCount,
-            isProtected: isProtected, collection: collection, expiresAt: expiresAt
+            isProtected: isProtected, collection: collection, expiresAt: expiresAt, hasMoreLines: hasMoreLines
         )
     }
 }

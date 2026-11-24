@@ -11,18 +11,25 @@ public enum TitleSanitizer {
     public static let maxLength = 1000
     static let objectReplacement: Character = "\u{FFFC}"
 
-    public static func title(from text: String) -> String {
+    /// The title, and whether the text has lines it doesn't show (F-50 AC2).
+    public static func firstLine(of text: String) -> (title: String, hasMoreLines: Bool) {
         var index = text.startIndex
+        var skippedLine = false
         while index < text.endIndex {
             let lineEnd = text[index...].firstIndex(where: \.isNewline) ?? text.endIndex
             var line = String(text[index ..< lineEnd])
             line.removeAll { $0 == objectReplacement }
             if line.contains(where: { !$0.isWhitespace }) {
-                return String(line.prefix(maxLength))
+                return (String(line.prefix(maxLength)), skippedLine || lineEnd < text.endIndex)
             }
             guard lineEnd < text.endIndex else { break }
+            skippedLine = true
             index = text.index(after: lineEnd)
         }
-        return ""
+        return ("", skippedLine)
+    }
+
+    public static func title(from text: String) -> String {
+        firstLine(of: text).title
     }
 }

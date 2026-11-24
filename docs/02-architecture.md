@@ -175,7 +175,7 @@ public struct Representation: Sendable, Equatable {
     public let pasteboardItemIndex: Int; public let type: String; public let data: Data
 }
 public struct NewClip: Sendable, Equatable {
-    public var kind: ItemKind; public var title: String; public var searchText: String   // ≤ 100_000 chars
+    public var kind: ItemKind; public var title: String; public var hasMoreLines: Bool; public var searchText: String   // ≤ 100_000 chars
     public var contentHash: ContentHash; public var representations: [Representation]
     public var source: AppIdentity?; public var thumbnailPNG: Data?; public var pixelSize: PixelSize?
     public var colorHex: String?; public var fileCount: Int; public var byteSize: Int64; public var capturedAt: Date
@@ -187,6 +187,7 @@ public struct ClipSummary: Sendable, Equatable, Identifiable {                  
     public let source: AppIdentity?; public let thumbnailPNG: Data?; public let pixelSize: PixelSize?
     public let byteSize: Int64; public let colorHex: String?; public let fileCount: Int
     public let isProtected: Bool; public let collection: ItemCollection; public let expiresAt: Date?   // v2 (M5)
+    public let hasMoreLines: Bool                                                   // v2; F-50 AC2
 }
 public struct ClipContent: Sendable, Equatable {
     public let id: ItemID; public let kind: ItemKind; public let representations: [Representation]
@@ -196,7 +197,7 @@ public struct ClipContent: Sendable, Equatable {
 public struct SearchDocument: Sendable, Equatable { public let id: ItemID; public let title: String; public let text: String; public let ocrText: String? }
 public enum SortOrder: String, Sendable, Codable, CaseIterable { case lastCopied, firstCopied, copyCount }
 public enum PinPlacement: String, Sendable, Codable, CaseIterable { case top, bottom }
-public enum ClearScope: Sendable { case unpinned, all }       // F-43; v2: unpinned spares protected (F-67)
+public enum ClearScope: Sendable { case unpinned, all }       // F-43; both spare snippets (F-64), unpinned also spares protected (F-67)
 public enum ItemCollection: String, Sendable, Codable { case history, snippet }   // F-64 (v2)
 public struct RetentionPolicy: Sendable, Equatable { public var historyLimit: Int; public var sort: SortOrder }
 public enum RecordOutcome: Sendable, Equatable { case inserted(ItemID, evicted: [ItemID]), merged(ItemID, evicted: [ItemID]) }
@@ -630,10 +631,14 @@ ALTER TABLE item ADD COLUMN expiresAt   REAL;                                  -
 ALTER TABLE item ADD COLUMN isProtected INTEGER NOT NULL DEFAULT 0;            -- F-67
 ALTER TABLE item ADD COLUMN collection  TEXT NOT NULL DEFAULT 'history'
       CHECK (collection IN ('history','snippet'));                             -- F-64
+ALTER TABLE item ADD COLUMN hasMoreLines INTEGER NOT NULL DEFAULT 0;           -- F-50 AC2 (the user's decision, 2026-11-24)
 CREATE INDEX item_expiresAt ON item(expiresAt) WHERE expiresAt IS NOT NULL;
+CREATE INDEX item_evictable ON item(collection, isProtected, isPinned, lastCopiedAt);
 ```
 
-In v1 code, the `ClipSummary` fields `isProtected`, `collection` and `expiresAt` are filled with defaults (`false`, `.history`, `nil`). This keeps the DTO stable across the migration.
+- `hasMoreLines`: the copied text has lines the title doesn't show, before or after it. The migration sets it for existing text and rich text from `searchText` (so from the first 100,000 characters). The summary query must not read `searchText`, so a row can't find out itself.
+- `item_evictable` answers the count of §4.4, which runs on every copy, without reading a row: the v2 columns come after the thumbnail and the search text. A partial index on the same terms isn't used as a covering one (checked with `EXPLAIN QUERY PLAN`, `EvictionTests.testEvictionCountReadsOnlyAnIndex`).
+- Migrating 9,999 items of 4 KB (100 of them 100 KB) took about 0.25 s with opening, once.
 
 ### 4.3 De-duplication key (F-37, EC-11, EC-12)
 
@@ -659,7 +664,7 @@ On a hash collision with an existing row, the store runs `UPDATE`:
 
 Eviction runs inside the same transaction as `record`, and also in `applyRetention` when the size limit is lowered (F-35 AC2: within 1 s).
 
-Candidates are the unpinned items. In v2 that also means `isProtected = 0 AND collection = 'history'`. The just-recorded item is never a candidate.
+Candidates are the unpinned items. In v2 that also means `isProtected = 0 AND collection = 'history'`. "Clear" removes the same items; "Clear all" removes everything but snippets. The just-recorded item is never a candidate.
 
 When the count of candidates exceeds the limit, the surplus is deleted from the **end of the active sort**:
 

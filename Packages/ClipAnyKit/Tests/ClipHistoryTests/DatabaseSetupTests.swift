@@ -61,9 +61,11 @@ struct DatabaseSetupTests {
         try await store.close()
     }
 
+    /// The released migration is never edited (§4.6): v1 alone still makes exactly this.
     @Test func testMigratorAppliesV1Schema() async throws {
-        let store = try HistoryStore.inMemory()
-        try await store.writer.read { database in
+        let queue = try DatabaseQueue(configuration: DatabaseFactory.configuration())
+        try DatabaseFactory.migrator().migrate(queue, upTo: Migrations.v1Initial)
+        try await queue.read { database in
             #expect(try DatabaseFactory.migrator().appliedIdentifiers(database) == ["v1_initial"])
             #expect(try database.columns(in: "item").map(\.name) == [
                 "id", "kind", "title", "searchText", "ocrText", "contentHash", "customTitle", "isPinned", "pinKey",
@@ -86,12 +88,28 @@ struct DatabaseSetupTests {
         }
         // The CHECK constraints hold.
         await #expect(throws: DatabaseError.self) {
-            try await store.writer.write { database in
+            try await queue.write { database in
                 try database.execute(sql: """
                 INSERT INTO item (kind, title, searchText, contentHash, firstCopiedAt, lastCopiedAt, byteSize)
                 VALUES ('sound', 't', 't', x'01', 0, 0, 1)
                 """)
             }
+        }
+    }
+
+    /// Schema v2 (T-091, §4.2) on top of v1, also for a new database.
+    @Test func testMigratorAppliesV2Schema() async throws {
+        let store = try HistoryStore.inMemory()
+        try await store.writer.read { database in
+            #expect(try DatabaseFactory.migrator().appliedIdentifiers(database) == ["v1_initial", "v2_p2Extras"])
+            let columns = try database.columns(in: "item").map(\.name)
+            #expect(columns.count == 26)
+            #expect(columns.suffix(4) == ["expiresAt", "isProtected", "collection", "hasMoreLines"])
+            let added = try Set(String.fetchAll(
+                database,
+                sql: "SELECT name FROM sqlite_master WHERE type = 'index' AND name IN ('item_expiresAt', 'item_evictable')"
+            ))
+            #expect(added == ["item_expiresAt", "item_evictable"])
         }
     }
 

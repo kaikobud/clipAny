@@ -81,6 +81,8 @@ public struct NewClip: Sendable, Equatable {
 
     public var kind: ItemKind
     public var title: String
+    /// The copied text has lines that ``title`` doesn't show (F-50 AC2).
+    public var hasMoreLines: Bool
     /// At most ``searchTextLimit`` characters.
     public var searchText: String
     public var contentHash: ContentHash
@@ -96,6 +98,7 @@ public struct NewClip: Sendable, Equatable {
     public init(
         kind: ItemKind,
         title: String,
+        hasMoreLines: Bool = false,
         searchText: String,
         contentHash: ContentHash,
         representations: [Representation],
@@ -109,6 +112,7 @@ public struct NewClip: Sendable, Equatable {
     ) {
         self.kind = kind
         self.title = title
+        self.hasMoreLines = hasMoreLines
         self.searchText = searchText
         self.contentHash = contentHash
         self.representations = representations
@@ -122,7 +126,7 @@ public struct NewClip: Sendable, Equatable {
     }
 }
 
-/// Snippets (F-64) are a v2 collection; v1 items are all `.history`.
+/// Snippets (F-64) are kept apart from the history: never evicted or cleared.
 public enum ItemCollection: String, Sendable, Codable {
     case history, snippet
 }
@@ -145,10 +149,12 @@ public struct ClipSummary: Sendable, Equatable, Identifiable {
     public let byteSize: Int64
     public let colorHex: String?
     public let fileCount: Int
-    // v2 (M5, T-091); v1 fills the defaults (architecture §4.2).
+    // Schema v2 (T-091, architecture §4.2).
     public let isProtected: Bool
     public let collection: ItemCollection
     public let expiresAt: Date?
+    /// The captured text has lines that ``title`` doesn't show (F-50 AC2).
+    public let hasMoreLines: Bool
 
     public init(
         id: ItemID,
@@ -169,7 +175,8 @@ public struct ClipSummary: Sendable, Equatable, Identifiable {
         fileCount: Int = 0,
         isProtected: Bool = false,
         collection: ItemCollection = .history,
-        expiresAt: Date? = nil
+        expiresAt: Date? = nil,
+        hasMoreLines: Bool = false
     ) {
         self.id = id
         self.kind = kind
@@ -190,6 +197,7 @@ public struct ClipSummary: Sendable, Equatable, Identifiable {
         self.isProtected = isProtected
         self.collection = collection
         self.expiresAt = expiresAt
+        self.hasMoreLines = hasMoreLines
     }
 
     /// The title the row shows: the custom title (F-29) if set, else the captured one.
@@ -239,7 +247,8 @@ public enum PinPlacement: String, Sendable, Codable, CaseIterable {
     case top, bottom
 }
 
-/// F-43: "Clear" keeps pins; "Clear all" removes everything. (v2: unpinned spares protected, F-67.)
+/// F-43: "Clear" keeps pins and protected items (F-67); "Clear all" removes both. Neither
+/// removes snippets (F-64).
 public enum ClearScope: Sendable, Equatable {
     case unpinned, all
 }

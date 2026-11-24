@@ -188,6 +188,17 @@ struct HistoryStorePinTests {
         await #expect(throws: HistoryStoreError.duplicateContent(other)) { try await store.replaceText("taken", for: rich) }
         await #expect(throws: HistoryStoreError.notFound(ItemID(999))) { try await store.replaceText("x", for: ItemID(999)) }
 
+        // F-50 AC2: the flag follows the edited text.
+        func hasMoreLines(_ id: ItemID) async throws -> Bool {
+            try await store.summaries(sort: .lastCopied).contains { $0.id == id && $0.hasMoreLines }
+        }
+        try await store.replaceText("two\nlines", for: rich)
+        #expect(try await hasMoreLines(rich))
+        try await store.replaceText("one line", for: rich)
+        #expect(try await !hasMoreLines(rich))
+        let typed = try await store.insertManualText("typed\ntext", at: Fixtures.time(5))
+        #expect(try await hasMoreLines(typed))
+
         let note = try await store.insertManualText("new note", at: Fixtures.time(10))
         #expect(try await Fixtures.titles(store).first == "new note")
         #expect(try await store.insertManualText("new note", at: Fixtures.time(11)) == note)

@@ -40,6 +40,15 @@ struct ClipBuilderTests {
         #expect(clip.thumbnailPNG == nil)
     }
 
+    /// F-50 AC2: only text with line breaks has more lines; a file list has not.
+    @Test func testMultiLineTextIsMarked() throws {
+        #expect(try build([[typed(PasteboardType.plainText, "one\ntwo")]], source: safari).hasMoreLines)
+        #expect(try !build([[typed(PasteboardType.plainText, "one")]], source: safari).hasMoreLines)
+        #expect(try build([[typed(PasteboardType.html, "<p>one</p><p>two</p>")]], source: safari).hasMoreLines)
+        let files = ["file:///tmp/a.txt", "file:///tmp/b.txt"].map { [typed(PasteboardType.fileURL, $0)] }
+        #expect(try !build(files, source: safari).hasMoreLines)
+    }
+
     @Test func testRTFKeepsRTFAndPlain() throws {
         let rtf = try fixture("bold", "rtf")
         let clip = try build([[TypedData(type: PasteboardType.rtf, data: rtf), typed(PasteboardType.plainText, "Make this bold please")]])

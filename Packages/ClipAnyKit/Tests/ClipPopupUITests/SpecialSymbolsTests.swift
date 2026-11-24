@@ -1,3 +1,5 @@
+import ClipHistory
+import ClipMonitor
 import ClipSettings
 import ClipShared
 import ClipTestSupport
@@ -45,6 +47,32 @@ struct SpecialSymbolsTests {
         #expect(custom.displayTitle(showSpecialSymbols: true) == "Home\u{23CE}")
         #expect(custom.displayTitle(showSpecialSymbols: false) == "Home")
         #expect(!Self.row("single line").hasMoreLines)
+    }
+
+    /// F-50 AC2 for a copied item: "Dear all,\nsee below" copied through the real builder
+    /// into a real store shows its first line plus a newline symbol, only with the option
+    /// on. A custom title replaces the captured text, so its own line breaks count then.
+    @Test func testCopiedMultiLineItemGetsNewlineSymbol() async throws {
+        func copiedRow(_ text: String, customTitle: String? = nil) async throws -> RowModel {
+            let store = try HistoryStore.inMemory()
+            let snapshot = PasteboardSnapshot(
+                changeCount: 1,
+                items: [[TypedData(type: PasteboardType.plainText, data: Data(text.utf8))]],
+                types: [PasteboardType.plainText]
+            )
+            let clip = try #require(try ClipBuilder().build(snapshot, source: nil, now: Date(timeIntervalSince1970: 1_800_000_000)))
+            let id = try await store.record(clip, policy: RetentionPolicy(historyLimit: 10, sort: .lastCopied)).id
+            if let customTitle {
+                try await store.setCustomTitle(customTitle, for: id)
+            }
+            return try await RowModel(summary: #require(store.summaries(sort: .lastCopied).first), position: 1)
+        }
+        let row = try await copiedRow("Dear all,\nsee below")
+        #expect(row.title == "Dear all,")
+        #expect(row.displayTitle(showSpecialSymbols: true) == "Dear all,\u{23CE}")
+        #expect(row.displayTitle(showSpecialSymbols: false) == "Dear all,")
+        #expect(try await copiedRow("one line").displayTitle(showSpecialSymbols: true) == "one line")
+        #expect(try await copiedRow("Dear all,\nsee below", customTitle: "Mail").displayTitle(showSpecialSymbols: true) == "Mail")
     }
 
     /// F-52 AC2: the setting changes how existing items are drawn, not what is stored.

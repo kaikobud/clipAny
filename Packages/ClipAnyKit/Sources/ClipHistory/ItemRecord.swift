@@ -30,6 +30,15 @@ struct ItemRecord: Codable, Sendable, FetchableRecord, MutablePersistableRecord 
     var thumbnail: Data?
     var colorHex: String?
     var fileCount: Int
+    // Schema v2 (§4.2).
+    /// Seconds since 1970 (F-63).
+    var expiresAt: Double?
+    /// F-67.
+    var isProtected: Bool
+    /// An `ItemCollection` raw value (F-64).
+    var collection: String
+    /// F-50 AC2.
+    var hasMoreLines: Bool
 
     enum Columns {
         static let id = Column(CodingKeys.id)
@@ -72,7 +81,11 @@ extension ItemRecord {
             imageHeight: clip.pixelSize?.height,
             thumbnail: clip.thumbnailPNG,
             colorHex: clip.colorHex,
-            fileCount: clip.fileCount
+            fileCount: clip.fileCount,
+            expiresAt: nil,
+            isProtected: false,
+            collection: ItemCollection.history.rawValue,
+            hasMoreLines: clip.hasMoreLines
         )
     }
 }

@@ -60,9 +60,11 @@ public struct ClipBuilder: Sendable {
 
     private func textClip(kind: ItemKind, _ representations: [Representation], source: AppIdentity?, now: Date) -> NewClip {
         let text = Self.plainText(of: representations) ?? ""
+        let line = TitleSanitizer.firstLine(of: text)
         return NewClip(
             kind: kind,
-            title: TitleSanitizer.title(from: text),
+            title: line.title,
+            hasMoreLines: line.hasMoreLines,
             searchText: Self.searchText(text),
             contentHash: ContentHasher.text(text),
             representations: representations,

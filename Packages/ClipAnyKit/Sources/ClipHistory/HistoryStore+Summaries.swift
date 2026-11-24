@@ -17,7 +17,8 @@ enum SummaryQuery {
     /// Only what a row needs; no `searchText`, `ocrText` or representation columns.
     static let columns = """
     id, kind, title, customTitle, isPinned, pinKey, pinOrder, copyCount, firstCopiedAt, lastCopiedAt,
-    sourceBundleID, sourceName, sourceIsRemote, byteSize, imageWidth, imageHeight, thumbnail, colorHex, fileCount
+    sourceBundleID, sourceName, sourceIsRemote, byteSize, imageWidth, imageHeight, thumbnail, colorHex, fileCount,
+    expiresAt, isProtected, collection, hasMoreLines
     """
 
     static func displayOrder(_ sort: ClipShared.SortOrder) -> String {
@@ -58,6 +59,7 @@ enum SummaryQuery {
         let width: Int? = row["imageWidth"]
         let height: Int? = row["imageHeight"]
         let pinKey: String? = row["pinKey"]
+        let expiresAt: Double? = row["expiresAt"]
         return ClipSummary(
             id: ItemID(row["id"]),
             kind: ItemKind(rawValue: row["kind"]) ?? .text,
@@ -74,7 +76,11 @@ enum SummaryQuery {
             pixelSize: width.flatMap { width in height.map { PixelSize(width: width, height: $0) } },
             byteSize: row["byteSize"],
             colorHex: row["colorHex"],
-            fileCount: row["fileCount"]
+            fileCount: row["fileCount"],
+            isProtected: row["isProtected"],
+            collection: ItemCollection(rawValue: row["collection"]) ?? .history,
+            expiresAt: expiresAt.map(Date.init(timeIntervalSince1970:)),
+            hasMoreLines: row["hasMoreLines"]
         )
     }
 }

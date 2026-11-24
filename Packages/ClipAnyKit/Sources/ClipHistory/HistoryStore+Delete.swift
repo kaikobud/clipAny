@@ -11,13 +11,14 @@ public extension HistoryStore {
         try await removeItems(ids.map(\.rawValue))
     }
 
-    /// F-43: `.unpinned` keeps pins (F-30 AC1); `.all` removes everything and then
-    /// sweeps any orphan blob. Returns the number of items removed.
+    /// F-43: `.unpinned` keeps pins (F-30 AC1), protected items (F-67 AC2) and snippets;
+    /// `.all` removes everything but snippets (F-64 AC1) and then sweeps any orphan blob.
+    /// Returns the number of items removed.
     func clear(_ scope: ClearScope) async throws -> Int {
         let deletion = try await writer.write { database in
             let sql = switch scope {
-            case .unpinned: "SELECT id FROM item WHERE isPinned = 0"
-            case .all: "SELECT id FROM item"
+            case .unpinned: "SELECT id FROM item WHERE \(Eviction.candidates)"
+            case .all: "SELECT id FROM item WHERE collection = 'history'"
             }
             return try ItemDeletion.delete(Int64.fetchAll(database, sql: sql), in: database)
         }
