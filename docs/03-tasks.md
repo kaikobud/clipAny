@@ -1620,7 +1620,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - **Not verified:** that checking a file in Desktop, Documents or Downloads never shows a macOS privacy prompt (the check reads no file or folder contents), and an unreachable network volume.)
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-101 · Multi-image copies de-duplicate on every image
+### - [x] T-101 · Multi-image copies de-duplicate on every image
 - **Module:** ClipboardMonitor + Shared · **Covers:** F-37 (EC-33) · **Depends on:** T-013, T-020 · **Size:** S
 - **Added:** 2026-11-24, human decision (storage guide gap 3). Runs after T-084 and before the M3 gate, because it loses data.
 - **Files:** `Kit/S/ClipShared/ContentHash.swift`, `Kit/S/ClipMonitor/{ContentHasher,ClipBuilder}.swift`, `docs/02-architecture.md` (§4.3, Images row), `docs/storage-guide.md` (gap 3), `Kit/T/ClipSharedTests/ContentHashTests.swift`, `Kit/T/ClipMonitorTests/{ClipBuilderTests,CaptureIntegrationTests}.swift`
@@ -1630,8 +1630,8 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - A copy with one image keeps exactly today's hash, so stored single-image items still match. The thumbnail and preview still use the first image.
   - The key is written once, at capture. A multi-image item stored before this task keeps its old first-image hash. No migration is planned because nothing has been released; if this task lands after a release, stop and raise it.
 - **Definition of Done:**
-  - [ ] Each test below that covers the bug fails on the code before the fix.
-  - [ ] Tests:
+  - [x] Each test below that covers the bug fails on the code before the fix.
+  - [x] Tests:
     - `ContentHashTests.testSingleImageHashUnchanged` (a fixed expected digest)
     - `ClipBuilderTests.testMultiImageHashCoversEveryImage` (EC-33)
     - `ClipBuilderTests.testMultiImageHashDependsOnOrder`
@@ -1639,7 +1639,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `CaptureIntegrationTests.testImagesSharingFirstImageStaySeparate` (EC-33: A + B, then A + C, then A alone give three items, and each keeps all its images)
     - `CaptureIntegrationTests.testSameMultiImageCopyMerges` (EC-11)
     (T-101: before the fix, `testMultiImageHashCoversEveryImage`, `testMultiImageHashDependsOnOrder` and `testImagesSharingFirstImageStaySeparate` failed; the other three hold before and after. No migration: nothing has been released.)
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-102 · Tell the user when a copy is not saved because the disk is full
 - **Module:** HistoryStore + ClipboardMonitor + App + PopupUI · **Covers:** NFR-18, F-59 (EC-34) · **Depends on:** T-021, T-070, T-084 · **Size:** M

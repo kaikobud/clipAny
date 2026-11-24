@@ -23,9 +23,9 @@ The work runs as a pipeline with quality gates, with the main session as Coordin
 
 ## 2. Where things stand, and the exact next step
 
-Counts (102 tasks): **84 Done and verified · 1 Done but not verified (T-101) · 0 In progress · 17 Not started · 0 Blocked.**
+Counts (102 tasks): **85 Done and verified · 0 Done but not verified · 0 In progress · 17 Not started · 0 Blocked.**
 
-**Exact next step (updated 2026-11-24):** gate T-101 together with watch item 2 (section 4): `make ci`, `make perf`, the UI suite once more. Then T-102 (then stop: it is the fifth task), then T-085 to T-100. Commit to `wip/handoff` only; never `main`, never push (user, 2026-11-24). Ask for the user's OK and an idle Mac before every `make ci` or UI test run (and `make perf`). Compare the real preferences with the backup after each run and log the HID idle time. Never mark a manual check as passed; 18 tasks have open ones (†). Stop after every 5 tasks for a fresh session (the first five: T-082, T-083, T-084, T-101, T-102).
+**Exact next step (updated 2026-11-24):** T-102, then stop (fifth task). Then T-085 to T-100. Commit to `wip/handoff` only; never `main`, never push (user, 2026-11-24). Ask for the user's OK and an idle Mac before every `make ci` or UI test run (and `make perf`). Compare the real preferences with the backup after each run and log the HID idle time. Never mark a manual check as passed; 18 tasks have open ones (†). Stop after every 5 tasks for a fresh session (the first five: T-082, T-083, T-084, T-101, T-102).
 
 ## 3. Task table
 
@@ -134,7 +134,7 @@ Counts (102 tasks): **84 Done and verified · 1 Done but not verified (T-101) ·
 | T-082 † | Accessibility: VoiceOver labels, keyboard-only use, Reduce Motion, Increase Contrast, audits | Done and verified | 20d3deb, b7b78b6 | `Tests/ClipAnyUITests/AccessibilityAuditUITests.swift`, `Kit/S/ClipPopupUI/Views/` | T-059, T-066, T-067, T-068, T-072, T-058 |
 | T-083 † | Localization: String Catalogs, German, fallback, pseudo-localisation | Done and verified | b346ecd, 8ed8f4a | `App/Resources/Localizable.xcstrings`, `.swiftlint.yml`, `Kit/T/ClipSharedTests/LocalizationCatalogTests.swift`, `Tests/ClipAnyUITests/PseudoLocalizationUITests.swift` | T-082 |
 | T-084 | Edge-case polish: missing files, live updates | Done and verified | f4a7ae0, a40355a | `Kit/S/ClipShared/FileAvailability.swift`, `Kit/S/ClipPaster/Paster.swift`, `Kit/S/ClipPopupUI/{MissingFilesModel,PopupNotice}.swift` | T-059, T-032 |
-| T-101 | Multi-image copies de-duplicate on every image | Done but not verified | see `git log` (T-101) | `Kit/S/ClipShared/ContentHash.swift`, `Kit/S/ClipMonitor/{ContentHasher,ClipBuilder}.swift` | T-013, T-020 |
+| T-101 | Multi-image copies de-duplicate on every image | Done and verified | 1811517 | `Kit/S/ClipShared/ContentHash.swift`, `Kit/S/ClipMonitor/{ContentHasher,ClipBuilder}.swift` | T-013, T-020 |
 | T-102 | Tell the user when a copy is not saved because the disk is full | Not started | — | `Kit/S/ClipHistory/{HistoryStoreError,BlobStore,HistoryStore+Record}.swift`, `Kit/S/ClipMonitor/{MonitorEvent,ClipboardMonitor}.swift` | T-021, T-070, T-084 |
 
 ### M4: Release pipeline
@@ -221,7 +221,7 @@ See docs/STATUS.md and the T-084 note in `docs/03-tasks.md`. `PopupNotice` on th
 ### Watch items of batch 3 (2 fixed, 1 explained, 2 open and not blocking)
 
 1. **Fixed 2026-11-24: tests rewrote the real `com.clipany.app` preferences file.** Cause (confirmed with a throwaway app): hiding a status item makes AppKit save `NSStatusItem VisibleCC Item-0` in `UserDefaults.standard`, and removing the item deletes it, so the file was rewritten with the same contents. `AppDelegateTests.testReopenOpensSettings` and `AppEnvironmentTests.testHiddenMenuBarIconHotkeyStillOpensPopup` do that. The shortcut value itself was most likely never rewritten. Fix: Debug builds have their own bundle id (`APP_BUNDLE_ID_SUFFIX`, `com.clipany.app.debug`; Release is unchanged; ADR-0002), Settings reads shortcuts through the injected registry, and test modes leave ⇧⌘C unregistered. After a full `make ci` the real file was byte-identical (same inode and date). Backup: `~/ClipAny-prefs-backup-20261124/`.
-2. **Fixed 2026-11-24, gate not run: popup stuck on "Loading history…"** when the summary observation fails. It now says "The history can’t be read. Trying again…" and retries after 1 s, then twice as long each time up to a minute, and at once when the popup opens; a later failure keeps the list and reconnects. Three tests in `PopupLoadingStateTests` (they fail without the change). Needs `make ci` and `make perf`; the message isn't in the accessibility audits (like the loading state) and its German isn't reviewed.
+2. **Fixed and gated 2026-11-24: popup stuck on "Loading history…"** when the summary observation fails. It now says "The history can’t be read. Trying again…" and retries after 1 s, then twice as long each time up to a minute, and at once when the popup opens; a later failure keeps the list and reconnects. Three tests in `PopupLoadingStateTests` (they fail without the change). The message isn't in the accessibility audits (like the loading state) and its German isn't reviewed.
 3. **Explained 2026-11-24, no change: "Invalid view geometry: width is negative".** Six lines per launch, when the Settings window is created. Built offscreen, a bare SwiftUI `TabView` with one text tab prints the same warning; the popup and the preview print none. Framework behaviour, harmless.
 4. **Open: a torn-down AppEnvironment keeps about 33 MB.** Not started. The product never tears its environment down, so only tests are affected.
 5. **Open: `PreviewPanelTests.testPreviewNeverTakesKeyFocus` is flaky.** Not reproduced: it passed in every `make ci` on 2026-11-24 (five runs). Nothing tried.
