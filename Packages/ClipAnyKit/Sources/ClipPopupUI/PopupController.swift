@@ -191,7 +191,8 @@ public final class PopupController {
             signposts.end(interval)
             guard let self else { return }
             onOpenCommitted?()
-            if viewModel.listState == .loading, let message = PopupListState.loading.message {
+            let state = viewModel.listState
+            if state == .loading || state == .unavailable, let message = state.message {
                 announce(message)
             }
         }

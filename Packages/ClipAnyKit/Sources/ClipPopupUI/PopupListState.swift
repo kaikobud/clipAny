@@ -5,6 +5,8 @@ public enum PopupListState: String, Sendable, Equatable, CaseIterable {
     /// The history hasn't arrived yet (the store is still opening or being checked),
     /// or a query typed meanwhile hasn't been searched yet (NFR-19).
     case loading
+    /// The history can't be read; the popup keeps trying.
+    case unavailable
     /// The history is loaded and has no item.
     case emptyHistory
     /// The history is loaded and the query matches no item.
@@ -17,6 +19,11 @@ public enum PopupListState: String, Sendable, Equatable, CaseIterable {
         switch self {
         case .loading:
             String(localized: "Loading history…", comment: "Popup: the history is still being opened after launch. Also read by VoiceOver.")
+        case .unavailable:
+            String(
+                localized: "The history can’t be read. Trying again…",
+                comment: "Popup: reading the history failed; it is tried again by itself. Also read by VoiceOver."
+            )
         case .emptyHistory:
             String(localized: "No history yet. Copy something to see it here.", comment: "Popup: the history is empty.")
         case .noResults:

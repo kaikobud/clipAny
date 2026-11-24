@@ -4357,6 +4357,24 @@
         }
       }
     },
+    "The history can’t be read. Trying again…" : {
+      "comment" : "Popup: reading the history failed; it is tried again by itself. Also read by VoiceOver.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Verlauf kann nicht gelesen werden. Neuer Versuch …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The history can’t be read. Trying again…"
+          }
+        }
+      }
+    },
     "The history database is damaged. Reset History erases it securely and starts empty; Quit changes nothing." : {
       "comment" : "Alert detail when the history database is damaged and can be reset.",
       "extractionState" : "manual",

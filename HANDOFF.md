@@ -218,10 +218,10 @@ Left to do:
 
 See docs/STATUS.md and the T-084 note in `docs/03-tasks.md`. `PopupNotice` on the view model is there for T-102 and T-093. In attempt 2 a separate UI suite failed two tests at 11:26–11:27; it passed on the next run; **the cause is not proven**. If `testSettingsPassesAudit` or `testFullFlowWithoutMouse` fails again, treat it as a real problem. Log the HID idle time in every UI run.
 
-### Watch items of batch 3 (1 fixed, 4 open)
+### Watch items of batch 3 (2 fixed, 3 open)
 
 1. **Fixed 2026-11-24: tests rewrote the real `com.clipany.app` preferences file.** Cause (confirmed with a throwaway app): hiding a status item makes AppKit save `NSStatusItem VisibleCC Item-0` in `UserDefaults.standard`, and removing the item deletes it, so the file was rewritten with the same contents. `AppDelegateTests.testReopenOpensSettings` and `AppEnvironmentTests.testHiddenMenuBarIconHotkeyStillOpensPopup` do that. The shortcut value itself was most likely never rewritten. Fix: Debug builds have their own bundle id (`APP_BUNDLE_ID_SUFFIX`, `com.clipany.app.debug`; Release is unchanged; ADR-0002), Settings reads shortcuts through the injected registry, and test modes leave ⇧⌘C unregistered. After a full `make ci` the real file was byte-identical (same inode and date). Backup: `~/ClipAny-prefs-backup-20261124/`.
-2. **Popup stuck on "Loading history…"** if the summary observation fails. Root cause by reading: `PopupViewModel.subscribe()` only logs the error, so `hasLoadedHistory` stays false. Not reproduced.
+2. **Fixed 2026-11-24, gate not run: popup stuck on "Loading history…"** when the summary observation fails. It now says "The history can’t be read. Trying again…" and retries after 1 s, then twice as long each time up to a minute, and at once when the popup opens; a later failure keeps the list and reconnects. Three tests in `PopupLoadingStateTests` (they fail without the change). Needs `make ci` and `make perf`; the message isn't in the accessibility audits (like the loading state) and its German isn't reviewed.
 3. **"Invalid view geometry: width is negative"** in `AppEnvironmentTests.testBuildsGraphWithFakes()`. Not started.
 4. **A torn-down AppEnvironment keeps about 33 MB.** Not started.
 5. **`PreviewPanelTests.testPreviewNeverTakesKeyFocus` is flaky.** Test read, nothing tried.

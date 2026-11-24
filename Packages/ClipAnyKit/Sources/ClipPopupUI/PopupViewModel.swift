@@ -54,6 +54,8 @@ public final class PopupViewModel {
 
     /// The first summaries have arrived from the store (NFR-19).
     private(set) var hasLoadedHistory = false
+    /// Following the summaries failed; it is being tried again (``subscribe()``).
+    var observationFailed = false
     /// The shown query waits for the search index to be built.
     var queryAwaitsIndex = false
     /// Whether ``search`` can answer; `false` only between ``searchIndexWillBuild()``
@@ -70,7 +72,7 @@ public final class PopupViewModel {
         settings.searchFieldVisibility == .always || !query.isEmpty || isComposing
     }
 
-    @ObservationIgnored private let reader: any HistoryReading
+    @ObservationIgnored let reader: any HistoryReading
     @ObservationIgnored let editor: any HistoryEditing
     @ObservationIgnored let search: any SearchServing
     @ObservationIgnored let settings: SettingsStore
@@ -80,7 +82,7 @@ public final class PopupViewModel {
     @ObservationIgnored private var summaries: [ClipSummary] = []
     /// The current query's hits; `nil` while the query is empty.
     @ObservationIgnored var hits: [ItemID: SearchHit]?
-    @ObservationIgnored private var observation: Task<Void, Never>?
+    @ObservationIgnored var observation: Task<Void, Never>?
     @ObservationIgnored var pendingSearch: Task<Void, Never>?
     /// Bumped by `start()` and `stop()`; a settings observation from an older
     /// generation stops re-registering.
@@ -132,24 +134,6 @@ public final class PopupViewModel {
         subscribe()
     }
 
-    /// Follows the summaries in the current sort order (F-36), replacing any
-    /// previous subscription.
-    private func subscribe() {
-        observation?.cancel()
-        let stream = reader.summaryChanges(sort: settings.sortOrder)
-        observation = Task { [weak self] in
-            do {
-                for try await summaries in stream {
-                    self?.apply(summaries)
-                }
-            } catch is CancellationError {
-                return
-            } catch {
-                self?.logger.error("summary observation failed: \(String(describing: error), privacy: .public)")
-            }
-        }
-    }
-
     /// F-36: a new sort order in Settings re-subscribes, so the list (and a shown
     /// search's rows) reorder live; the selection stays on the same item (EC-30).
     private func observeSortOrder(generation: Int) {
@@ -176,6 +160,9 @@ public final class PopupViewModel {
     /// preview's auto-open timer starts (§8, I-09).
     public func willOpen() {
         start()
+        if observationFailed {
+            subscribe()
+        }
         if query.isEmpty {
             rebuild(selecting: .first)
         } else {
@@ -350,10 +337,11 @@ public final class PopupViewModel {
 
 extension PopupViewModel {
     /// A new summary list from the store (EC-30). A running query is searched again.
-    private func apply(_ newSummaries: [ClipSummary]) {
+    func apply(_ newSummaries: [ClipSummary]) {
         summaries = newSummaries
         missingFiles.prune(keeping: Set(newSummaries.lazy.filter { $0.kind == .file }.map(\.id)))
         hasLoadedHistory = true
+        observationFailed = false
         rebuild(selecting: .keep)
         preview.summaryDidUpdate(selectedSummary)
         if !query.isEmpty {

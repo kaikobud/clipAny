@@ -36,6 +36,66 @@ struct PopupLoadingStateTests {
         #expect(harness.viewModel.listState == .items)
     }
 
+    /// A failed summary observation isn't "loading" for ever: the popup says the history
+    /// can't be read, history commands still do nothing, and it tries again (1 s, then
+    /// twice as long each time) until it works.
+    @Test func testFailedObservationSaysSoAndRetries() async {
+        let harness = LoadingHarness(items("alpha"))
+        await harness.history.failObservations(2)
+        harness.viewModel.willOpen()
+        await harness.deliverHistory()
+        await harness.waitForRetry()
+        #expect(harness.viewModel.listState == .unavailable)
+        #expect(!harness.viewModel.noResults)
+        #expect(harness.viewModel.handleImmediately(.select(.primary)))
+        #expect(harness.actions.selections.isEmpty)
+
+        harness.clock.advance(by: .seconds(1))
+        await harness.waitForRetry()
+        #expect(harness.viewModel.listState == .unavailable, "failed again")
+        harness.clock.advance(by: .milliseconds(1999))
+        await harness.settle()
+        #expect(harness.viewModel.listState == .unavailable)
+        harness.clock.advance(by: .milliseconds(1))
+        await harness.settle()
+        #expect(harness.viewModel.listState == .items)
+        #expect(await harness.history.requestedSorts.count == 3)
+    }
+
+    /// Opening the popup tries again at once.
+    @Test func testOpeningRetriesAFailedObservation() async {
+        let harness = LoadingHarness(items("alpha"))
+        await harness.history.failObservations(1)
+        harness.viewModel.start()
+        await harness.deliverHistory()
+        await harness.waitForRetry()
+
+        harness.viewModel.willOpen()
+        await harness.settle()
+
+        #expect(harness.viewModel.listState == .items)
+    }
+
+    /// A failure after the history loaded keeps the list and reconnects it.
+    @Test func testLaterFailureKeepsTheListAndReconnects() async {
+        let harness = LoadingHarness(items("alpha"))
+        harness.viewModel.willOpen()
+        await harness.deliverHistory()
+        #expect(harness.viewModel.listState == .items)
+        // Closed, so the preview's auto-open timer doesn't sleep on the same clock.
+        harness.viewModel.didClose()
+        #expect(harness.clock.sleeperCount == 0)
+
+        await harness.history.breakObservations()
+        await harness.waitForRetry()
+        #expect(harness.viewModel.listState == .items)
+        await harness.history.setSummaries(items("alpha", "beta"))
+        harness.clock.advance(by: .seconds(1))
+        await harness.settle()
+
+        #expect(harness.viewModel.rows.map(\.title) == ["alpha", "beta"])
+    }
+
     /// A genuinely empty history says so, but only once loaded.
     @Test func testEmptyHistoryOnlyOnceLoaded() async {
         let harness = LoadingHarness([])
@@ -178,164 +238,5 @@ struct PopupLoadingStateTests {
         #expect(appearance == .darkAqua ? background < 0.4 : background > 0.6, "rendered in \(appearance.rawValue)")
         let text = luminances.filter { abs($0 - background) > 0.3 }
         #expect(text.count > 50, "\(text.count) text pixels stand out from the background")
-    }
-}
-
-/// A view model over a history that isn't available until ``deliverHistory()``, as
-/// `HistoryGateway` is before the store opens.
-@MainActor
-private final class LoadingHarness {
-    let history: FakeHistory
-    let gated: GatedHistory
-    let index = SearchIndex()
-    let actions = SpyActions()
-    let viewModel: PopupViewModel
-    private let indexed: Bool
-    private let suiteName = "test-\(UUID().uuidString)"
-
-    init(_ summaries: [ClipSummary], indexed: Bool = true) {
-        history = FakeHistory(summaries)
-        gated = GatedHistory(history)
-        self.indexed = indexed
-        viewModel = PopupViewModel(
-            reader: gated,
-            editor: gated,
-            search: index,
-            settings: SettingsStore(defaults: UserDefaults(suiteName: suiteName) ?? UserDefaults()),
-            actions: actions,
-            clock: ManualClock()
-        )
-    }
-
-    deinit {
-        UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName)
-    }
-
-    /// The store opens: the history reaches the view model.
-    func deliverHistory() async {
-        if indexed {
-            await index.replaceAll(history.searchDocuments())
-        }
-        gated.open()
-        await settle()
-    }
-
-    /// Lets the observation, searches and any waiting command run.
-    func settle() async {
-        for _ in 0 ..< 10 {
-            try? await Task.sleep(for: .milliseconds(5))
-        }
-    }
-}
-
-/// Every call waits until ``open()``, then goes to the real fake.
-private final class GatedHistory: HistoryReading, HistoryEditing, Sendable {
-    private let base: FakeHistory
-    private let state = OSAllocatedUnfairLock<(isOpen: Bool, waiters: [CheckedContinuation<Void, Never>])>(initialState: (false, []))
-
-    init(_ base: FakeHistory) {
-        self.base = base
-    }
-
-    func open() {
-        let waiters = state.withLock { state -> [CheckedContinuation<Void, Never>] in
-            state.isOpen = true
-            defer { state.waiters = [] }
-            return state.waiters
-        }
-        waiters.forEach { $0.resume() }
-    }
-
-    private func ready() async -> FakeHistory {
-        await withCheckedContinuation { continuation in
-            let isOpen = state.withLock { state -> Bool in
-                if !state.isOpen {
-                    state.waiters.append(continuation)
-                }
-                return state.isOpen
-            }
-            if isOpen {
-                continuation.resume()
-            }
-        }
-        return base
-    }
-
-    func summaryChanges(sort: ClipShared.SortOrder) -> AsyncThrowingStream<[ClipSummary], any Error> {
-        let (stream, continuation) = AsyncThrowingStream.makeStream(of: [ClipSummary].self, throwing: (any Error).self)
-        let task = Task {
-            for try await summaries in await ready().summaryChanges(sort: sort) {
-                continuation.yield(summaries)
-            }
-        }
-        continuation.onTermination = { _ in task.cancel() }
-        return stream
-    }
-
-    func summaries(sort: ClipShared.SortOrder) async throws -> [ClipSummary] {
-        await ready().summaries(sort: sort)
-    }
-
-    func content(for id: ItemID) async throws -> ClipContent {
-        try await ready().content(for: id)
-    }
-
-    func searchDocuments() async throws -> [SearchDocument] {
-        await ready().searchDocuments()
-    }
-
-    func summary(
-        at position: Int,
-        sort: ClipShared.SortOrder
-    ) async throws -> ClipSummary? {
-        await ready().summary(at: position, sort: sort)
-    }
-
-    func databaseSizeBytes() async throws -> Int64 {
-        await ready().databaseSizeBytes()
-    }
-
-    func delete(_ ids: [ItemID]) async throws {
-        await ready().delete(ids)
-    }
-
-    func clear(_ scope: ClearScope) async throws -> Int {
-        await ready().clear(scope)
-    }
-
-    func setPinned(_ pinned: Bool, for id: ItemID, key: PinKey?) async throws {
-        try await ready().setPinned(pinned, for: id, key: key)
-    }
-
-    func pin(_ id: ItemID) async throws -> PinKey? {
-        try await ready().pin(id)
-    }
-
-    func setPinKey(_ key: PinKey?, for id: ItemID) async throws {
-        try await ready().setPinKey(key, for: id)
-    }
-
-    func setCustomTitle(_ title: String?, for id: ItemID) async throws {
-        try await ready().setCustomTitle(title, for: id)
-    }
-
-    func movePin(_ id: ItemID, to index: Int) async throws {
-        try await ready().movePin(id, to: index)
-    }
-
-    func replaceText(_ text: String, for id: ItemID) async throws {
-        try await ready().replaceText(text, for: id)
-    }
-
-    func insertManualText(_ text: String, at date: Date) async throws -> ItemID {
-        await ready().insertManualText(text, at: date)
-    }
-
-    func insertManualText(_ text: String, at date: Date, policy: RetentionPolicy) async throws -> RecordOutcome {
-        await ready().insertManualText(text, at: date, policy: policy)
-    }
-
-    func applyRetention(_ policy: RetentionPolicy) async throws -> [ItemID] {
-        await ready().applyRetention(policy)
     }
 }

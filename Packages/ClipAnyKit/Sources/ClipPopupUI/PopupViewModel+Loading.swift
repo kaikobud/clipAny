@@ -1,12 +1,14 @@
 import ClipHotkeys
+import ClipSettings
 import ClipShared
+import os
 
 /// The popup before the history has loaded (NFR-19): it opens at once and says that
 /// the history is loading, never that there is none.
 public extension PopupViewModel {
     var listState: PopupListState {
         if isLoading {
-            return .loading
+            return observationFailed ? .unavailable : .loading
         }
         if !rows.isEmpty {
             return .items
@@ -42,6 +44,45 @@ public extension PopupViewModel {
 }
 
 extension PopupViewModel {
+    /// Follows the summaries in the current sort order (F-36), replacing any previous
+    /// subscription. When that fails it is tried again after 1 s, then after twice as
+    /// long each time, up to a minute; opening the popup tries at once.
+    func subscribe() {
+        observation?.cancel()
+        let sort = settings.sortOrder
+        let first = reader.summaryChanges(sort: sort)
+        let clock = clock
+        observation = Task { [weak self] in
+            var stream = first
+            var delay = Duration.seconds(1)
+            while true {
+                do {
+                    for try await summaries in stream {
+                        self?.apply(summaries)
+                        delay = .seconds(1)
+                    }
+                    return
+                } catch {
+                    guard !Task.isCancelled, !(error is CancellationError) else { return }
+                    self?.observationDidFail(error)
+                }
+                do {
+                    try await clock.sleep(for: delay)
+                } catch {
+                    return
+                }
+                guard let next = self?.reader.summaryChanges(sort: sort) else { return }
+                stream = next
+                delay = min(delay * 2, .seconds(60))
+            }
+        }
+    }
+
+    private func observationDidFail(_ error: any Error) {
+        observationFailed = true
+        logger.error("summary observation failed, trying again: \(String(describing: error), privacy: .public)")
+    }
+
     /// Whether `command` acts on the history. While it is loading these do nothing,
     /// decided when the key is pressed: nothing is queued for when the history arrives.
     static func actsOnHistory(_ command: PopupCommand) -> Bool {

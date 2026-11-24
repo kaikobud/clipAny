@@ -14,6 +14,8 @@ public actor FakeHistory: HistoryReading, HistoryEditing {
         case notFound(ItemID)
         /// ``replaceText(_:for:)``: another item already has that text (F-29 AC2).
         case duplicateContent(ItemID)
+        /// See ``failObservations(_:)``.
+        case observationFailed
 
         public var duplicateItem: ItemID? {
             if case let .duplicateContent(id) = self {
@@ -51,6 +53,7 @@ public actor FakeHistory: HistoryReading, HistoryEditing {
     public private(set) var clearCalls: [ClearScope] = []
     /// The sort of every `summaryChanges` subscription, in order.
     public private(set) var requestedSorts: [ClipShared.SortOrder] = []
+    private var failingObservations = 0
 
     /// - Parameter pinKeyChooser: the key ``pin(_:)`` gives a new pin, from the keys in
     ///   use; by default a random unused allowed key (I-07), like the store.
@@ -78,6 +81,20 @@ public actor FakeHistory: HistoryReading, HistoryEditing {
     public func setSummaries(_ summaries: [ClipSummary]) {
         items = summaries
         publish()
+    }
+
+    /// The next `count` `summaryChanges` streams fail at once, as a database error would
+    /// make them.
+    public func failObservations(_ count: Int) {
+        failingObservations = count
+    }
+
+    /// Every open `summaryChanges` stream fails now.
+    public func breakObservations() {
+        for entry in continuations.values {
+            entry.continuation.finish(throwing: FakeError.observationFailed)
+        }
+        continuations = [:]
     }
 
     public func setContent(_ content: ClipContent) {
@@ -250,6 +267,11 @@ public actor FakeHistory: HistoryReading, HistoryEditing {
         sort: ClipShared.SortOrder
     ) {
         requestedSorts.append(sort)
+        if failingObservations > 0 {
+            failingObservations -= 1
+            continuation.finish(throwing: FakeError.observationFailed)
+            return
+        }
         continuations[id] = (sort, continuation)
         continuation.yield(ordered(by: sort))
     }
