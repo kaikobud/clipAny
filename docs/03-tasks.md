@@ -1867,22 +1867,22 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
       - Three faults put in by hand (global rule on every sweep, no wake-up for a single item, no wait after a failure) each made tests fail.)
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-095 · Protected (non-evictable) items
+### - [x] T-095 · Protected (non-evictable) items
 - **Module:** HistoryStore + Hotkeys + PopupUI · **Covers:** F-67 · **Depends on:** T-091, T-032 · **Size:** S
 - **Files:** `Kit/S/ClipHistory/HistoryStore+Protect.swift`, `Kit/S/ClipHotkeys/{ShortcutNames,LocalShortcutMatcher}.swift` (⌥L), `Kit/S/ClipPopupUI/Views/HistoryRowView.swift` (lock glyph), `Kit/T/ClipHistoryTests/HistoryStoreProtectTests.swift`, `Kit/T/ClipHotkeysTests/LocalShortcutMatcherTests.swift`
 - **Outline:** `isProtected` is excluded from eviction and from `clear(.unpinned)`, and removed by `clear(.all)`.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `HistoryStoreProtectTests.testProtectedSurvivesEviction` (F-67 AC1)
     - `HistoryStoreProtectTests.testClearKeepsProtected` (F-67 AC2)
     - `HistoryStoreProtectTests.testClearAllRemovesProtected` (F-67 AC2)
     - `LocalShortcutMatcherTests.testOptionLTogglesProtect`
     - Also: `LocalShortcutMatcherTests.testDefaultProtectGivesWayToText`, `LocalShortcutMatcherTests.testKeyPressIgnoresCapsLockInWhatItTypes`, `ProtectTests.testOptionLProtectsTheSelectedItem`, `ProtectTests.testOptionLThatTypesTextIsLeftToTheSearchField`
-    - (T-095, done but not verified:
+    - (T-095:
       - The predicates are T-091's. `setProtected`, ⌥L, the lock in the row, "Protected" for VoiceOver, and the texts about what Clear, the limit and the maximum age keep.
       - **Deviation:** the default ⌥L gives way where it types text ("@" on German and Austrian, "ł" on Polish and Czech keyboards, checked with the installed layouts), so it can still be searched for. There, ⌥L does nothing until a shortcut is recorded in Settings › General. A first version treated every letter as text, which would have broken ⌥L with Caps Lock on a US keyboard ("Ò", EC-23).
       - A "Protect item" recorder in Settings › General isn't in requirements §5.)
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-096 · Snippets group
 - **Module:** HistoryStore + PopupUI + Settings (UI) + Hotkeys · **Covers:** F-64 · **Depends on:** T-091, T-033 · **Size:** L

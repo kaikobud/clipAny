@@ -16,16 +16,22 @@ The work runs as a pipeline with quality gates, with the main session as Coordin
 |---|---|---|
 | 1 | Requirements (`docs/01-requirements.md`) | PASS (attempt 2) |
 | 2 | Architecture, 14 ADRs, backlog, traceability | PASS (attempt 2) |
-| 3 | Implementation, milestones M0–M5 | M0, M1, M2 PASS; every M3 task verified; every M4 task (T-085 to T-090) verified; M5 not started |
+| 3 | Implementation, milestones M0–M5 | M0, M1, M2 PASS; every M3 task verified; every M4 task (T-085 to T-090) verified; M5: T-091, T-092, T-094 and T-095 verified |
 | 4 | Final verification by the Coordinator, `docs/04-final-report.md` | Not started |
 
 **The original prompt is in [Appendix A](#appendix-a-the-original-prompt-word-for-word), word for word.** It was recovered from the session transcript and nothing is missing. It contains no numbered task list: the 102 numbered tasks (T-001…T-102) come from the architect's backlog plus two the user added (T-101, T-102). Full task texts, with Definitions of Done, are in `docs/03-tasks.md`.
 
 ## 2. Where things stand, and the exact next step
 
-Counts (102 tasks): **95 Done and verified · 1 Done but not verified (T-095) · 0 In progress · 6 Not started · 0 Blocked.**
+Counts (102 tasks): **96 Done and verified · 0 Done but not verified · 0 In progress · 6 Not started (T-093, T-096 to T-100) · 0 Blocked.**
 
-**Exact next step (updated 2026-11-24, fourth session):** T-090, T-091, T-092 and T-094 passed their gates on the first attempt, four of five (T-090, T-091, T-092, T-094, T-095). **Next: T-095**, then make sure this file is current and stop for a fresh session. M5 changes product code: gate with `make ci`, `make perf` when performance could change, the UI suite, and window-only screenshots for UI changes.
+**Exact next step (updated 2026-11-24, end of the fourth session):** T-090, T-091, T-092, T-094 and T-095 all passed their gates on the first attempt, and the session stopped after these five as agreed. **Next: T-096**, the first of the next five (T-096, T-097, T-093, T-098, T-099); T-100 is left after them. Notes:
+- **T-096 (snippets):** schema, eviction and both clear scopes already handle `collection = 'snippet'` (T-091), and "Clear all" spares snippets. Still showing them among the unpinned items: `SummaryQuery.fetchUnpinned`, `HistoryStore.summary(at:)` (F-60 positions) and the search documents; `FakeHistory.clear` ignores the collection. ⌘0 is reserved in `LocalShortcutMatcher`.
+- **T-097 (export):** `hasMoreLines` must be worked out again on import (`TitleSanitizer.firstLine`), and the export format has no expiry.
+- **T-093:** the TODO is in `ClipboardMonitor.swift` (`TODO(T-093)`), which its file list doesn't name; `PopupNotice` is there for the notice.
+- SwiftLint's 400-line limit: `AppEnvironment.swift` and `EnvironmentHarness.swift` have exactly 400 lines, `PopupViewModel.swift` 393, `PreviewModel.swift` 386. New code goes into extensions in their own files.
+- A new menu in the preview or in Settings: use an AppKit button (`ExpiryMenu`), which passes the audit without another filter entry.
+- M5 changes product code: gate with `make ci`, `make perf` when performance could change, the UI suite, and window-only screenshots for UI changes. Settings can't be scrolled in a screenshot: render the tab offscreen, but not General (its recorders would register ⇧⌘C).
 
 Rules from the user (2026-11-24): commit to `wip/handoff` only, never `main`, never push. Ask for the OK before **every** `make ci`, `make perf` or UI run (one OK may cover a listed set). After each run compare the real preferences with the backup: `cmp ~/Library/Preferences/com.clipany.app.plist ~/ClipAny-prefs-backup-20261124/com.clipany.app.file-copy.plist` (never change or restore them without asking). Log the HID idle time in every UI run. Don't weaken or skip tests; don't assume a failure was the desktop in use. Never mark a manual check as passed; **20** tasks have open ones (†; T-087 and T-089 were added in the third session); all are in `docs/release-checklist.md`, and all stay listed. A task is done only after its gate; otherwise "Done but not verified". Update this file and commit after each task. If blocked, record why and go on. Work without sub-agents unless the user asks.
 
@@ -158,7 +164,7 @@ Rules from the user (2026-11-24): commit to `wip/handoff` only, never `main`, ne
 | T-092 | Secure deletion end to end on every deletion path | Done and verified | 9cd4e59 | `Tests/ClipAnyAppTests/SecureDeletionEndToEndTests.swift`, `Kit/T/ClipHistoryTests/SecureDeletionTests.swift` | T-091, T-040 |
 | T-093 | Maximum item size (skip or truncate, with a notice) | Not started | — | `Kit/S/ClipMonitor/{PasteboardService,CaptureFilter}.swift`, `App/Sources/CaptureCoordinator.swift` | T-021, T-036 |
 | T-094 | Per-item expiry and the global "older than N days" rule | Done and verified | 5f40be4 | `Kit/S/ClipHistory/ExpirySweeper.swift`, `App/Sources/LifecycleCoordinator.swift` | T-092 |
-| T-095 | Protected (non-evictable) items | Done but not verified | — | `Kit/S/ClipHistory/HistoryStore+Protect.swift`, `Kit/S/ClipHotkeys/{ShortcutNames,LocalShortcutMatcher}.swift` | T-091, T-032 |
+| T-095 | Protected (non-evictable) items | Done and verified | 130a91c | `Kit/S/ClipHistory/HistoryStore+Protect.swift`, `Kit/S/ClipHotkeys/{ShortcutNames,LocalShortcutMatcher}.swift` | T-091, T-032 |
 | T-096 | Snippets group | Not started | — | `Kit/S/ClipHistory/HistoryStore+Snippets.swift`, `Kit/S/ClipPopupUI/{PopupViewModel,Views/SnippetsSection}.swift` | T-091, T-033 |
 | T-097 | JSON export and import | Not started | — | `Kit/S/ClipHistory/{HistoryExporter,HistoryImporter,ExportSchema}.swift`, `Kit/S/ClipSettingsUI/StorageTab.swift` | T-091 |
 | T-098 | "Paste previous item" hotkey | Not started | — | `Kit/S/ClipHotkeys/HotkeyService.swift` | T-039, T-027 |
@@ -230,7 +236,7 @@ See docs/STATUS.md and the T-084 note in `docs/03-tasks.md`. `PopupNotice` on th
 
 ## 5. Remaining work in order
 
-**Current (2026-11-24, fourth session):** (T-085 to T-092 and T-094 done) T-092 → T-094 → T-095 → T-096 → T-097 → T-093 → T-098 → T-099 → T-100 (the user's order; it fits every dependency). Items 1 to 3 below are done; item 3 had no run of its own, the T-102 gate covered the whole tree. The manual checks are rows of `docs/release-checklist.md`.
+**Current (2026-11-24, fourth session):** (T-085 to T-092, T-094 and T-095 done) T-096 → T-097 → T-093 → T-098 → T-099 → T-100 (the user's order; it fits every dependency). Items 1 to 3 below are done; item 3 had no run of its own, the T-102 gate covered the whole tree. The manual checks are rows of `docs/release-checklist.md`.
 
 1. **T-083** → **T-084** → watch items → batch 3 gate (with T-082).
 2. **T-101** (needs T-013, T-020) → **T-102** (needs T-021, T-070, T-084). New executor batch, own gate.
@@ -305,14 +311,14 @@ Swift 6 strict concurrency with code limited to Swift 6.0 features (CI target is
 
 ## 7. Known bugs, failing tests, failed approaches
 
-**Current (2026-11-24, fourth session):** last full gate on 5f40be4 (T-094): CI 11/11, 0 warnings, package tests 618, Unit plan 146/0/2, UI suite 21/0/2, perf 12/0/0 (EC-02 106.63 MB of 110, NFR-04 56.17 of 80, popup open 13.0 ms, history listed cold 807/820 ms of 1,000, **first popup window 272/286 ms of 300**). **Watch:** the first popup was 251/256 in the gate before. The status item, which comes before any T-094 code, rose by about 12 ms in the same run and the fifth launch was 249 ms, so it was probably the machine; not proven. History listed was 736/744 before T-091: about 20 ms is the startup integrity check of the new index, the rest probably four more columns per row. **Unexplained:** in the T-084 gate a UI suite failed `testSettingsPassesAudit` and `testFullFlowWithoutMouse` at 11:26–11:27 and the two status-item launch tests passed instead of skipping; it did not come back in two later runs. The user hasn't said what happened on the Mac then.
+**Current (2026-11-24, fourth session):** last full gate on 130a91c (T-095): CI 11/11, 0 warnings, package tests 624, Unit plan 148/0/2, UI suite 21/0/2, perf 12/0/0 (**EC-02 107.09 MB of 110**, NFR-04 56.39 of 80, popup window 256/261 ms of 300, popup open 13.5 ms, history listed cold 791/802 ms of 1,000). **Watch EC-02:** 106.17 at T-102, then 106.42, 106.45, 106.63 and 107.09 MB, so 2.9 MB are left; nothing in M5 was measured on its own. History listed cold was 736/744 before T-091: about 20 ms is the startup integrity check of the new index, the rest probably four more columns per row. The 272/286 ms of the first popup at the T-094 gate did not come back. **Unexplained:** in the T-084 gate a UI suite failed `testSettingsPassesAudit` and `testFullFlowWithoutMouse` at 11:26–11:27 and the two status-item launch tests passed instead of skipping; it did not come back in two later runs. The user hasn't said what happened on the Mac then.
 
 **Checked at this handoff (T-083 tree):** SwiftLint and SwiftFormat clean; `test-lint-rules.sh` ok (8 rules); package build ok; `swift test` **562 passed, 0 failed**; `xcodebuild build-for-testing` 0 warnings; `check-module-deps` ok. **Not run:** app tests, UI tests, `make ci`, `make perf`, coverage (UI tests take over the desktop and the full run takes over 10 minutes).
 
 Known problems:
 
 - `SettingsUITests.testGeneralTabShowsShortcutRecorders` failed once (2026-11-24 01:24 run, section 4) and passed in the idle run at 02:21. The cause of the failure is not proven.
-- Two open watch items, 4 and 5 (section 4). `make perf` runs have also left `com.clipany.app.perftests.*.plist` files in `~/Library/Preferences`: 123 after the T-094 gate, four more per run (not removed).
+- Two open watch items, 4 and 5 (section 4). `make perf` runs have also left `com.clipany.app.perftests.*.plist` files in `~/Library/Preferences`: 127 after the T-095 gate, four more per run (not removed).
 - Storage gaps: copies over 50 MB are skipped silently (T-093); no total disk limit (accepted). T-101 and T-102 are fixed.
 - 2 `LaunchUITests` status-item tests skip on macOS 26+ by design. UI suite baseline: 21/0/2 (since T-094).
 - ⌃Space (default preview shortcut, F-31) never reached the app in the UI tests on this host. Early audit runs synthesized ⌃Space, which may have switched the user's keyboard layout. Tests now use ⌥Y.
@@ -359,7 +365,7 @@ To see the app safely, launch the Debug build from a directory outside the repo 
 
 ## 9. Git state
 
-**Current (2026-11-24):** fourth session's scratch data (gate logs): `<scratchpad>`. Branch `wip/handoff`, clean tree, not pushed; `main` is still at 20d3deb. The text below describes the first handoff. Debug builds (and all tests) are `com.clipany.app.debug`; Release is `com.clipany.app` (ADR-0002). Scratch data of the third session (`gate.sh` runs a step with HID log and preferences check, `check.sh` reads the result; gate logs in `gate*/`): `<scratchpad>`. Of the second session: `<scratchpad>` (gate logs, result bundles, screenshots; not needed, may vanish). `~/Library/Preferences` holds leftover `com.clipany.app.perftests.*.plist` files from `make perf` (95 after the runs of 02:34; more since), not removed.
+**Current (2026-11-24):** fourth session's scratch data (gate logs in `gate09*/`; `gate.sh <folder> ci|perf|ui` runs one step with the HID log and the preferences check, `check.sh <folder>` reads a finished gate; `shot.sh` and `shotset.sh` capture popup and Settings windows, `rendertab.sh` renders a Settings tab offscreen; `done.py` edits the documents): `<scratchpad>`. Branch `wip/handoff`, clean tree, not pushed; `main` is still at 20d3deb. The text below describes the first handoff. Debug builds (and all tests) are `com.clipany.app.debug`; Release is `com.clipany.app` (ADR-0002). Scratch data of the third session (`gate.sh` runs a step with HID log and preferences check, `check.sh` reads the result; gate logs in `gate*/`): `<scratchpad>`. Of the second session: `<scratchpad>` (gate logs, result bundles, screenshots; not needed, may vanish). `~/Library/Preferences` holds leftover `com.clipany.app.perftests.*.plist` files from `make perf` (95 after the runs of 02:34; more since), not removed.
 
 - Folder: `~/Documents/ClipAny`. One worktree. Branch before the handoff commit: `main`, last commit `20d3deb` (T-082).
 - No remote, so no PRs and nothing pushed. No stashes.
@@ -385,9 +391,12 @@ To see the app safely, launch the Debug build from a directory outside the repo 
 5. **Who reviews the German text?** Not blocking; on the T-089 checklist.
 6. **Which licence** for the LICENSE file? Needed before Stage 4.
 7. **Add a task for README, LICENSE, CHANGELOG, CONTRIBUTING and the app icon?** Recommended: yes, before Stage 4.
-8. **Leftover `com.clipany.app.perftests.*.plist` files:** remove them, and make `make perf` clean up? Recommended: yes to both; nothing is removed without an OK.
+8. **Leftover `com.clipany.app.perftests.*.plist` files (127 now):** remove them, and make `make perf` clean up? Recommended: yes to both; nothing is removed without an OK.
 9. **Watch items 4 and 5:** fix or leave? Recommended: leave.
-10. **Signing credentials** (Developer ID, Team ID, notary profile, Sparkle key) for a real release. Not needed for M4 with placeholders.
+10. **May the T-102 gate stand for the M3 milestone gate?** Not confirmed by the user. (M4 had no gate of its own either; `make ci` of T-090 and the full gates since ran on the whole M4 tree.)
+11. **T-094: the age rule spares protected items and snippets** as well as pins; a per-item expiry applies to any item. My interpretation; told to the user on 2026-11-24, no answer yet.
+12. **T-095: the default ⌥L gives way where it types text** ("@" on German, "ł" on Polish keyboards), and Settings › General has a "Protect item" recorder that isn't in requirements §5. Told to the user on 2026-11-24, no answer yet.
+13. **Signing credentials** (Developer ID, Team ID, notary profile, Sparkle key) for a real release. Not needed for M4 with placeholders.
 
 ## Appendix A: The original prompt, word for word
 
