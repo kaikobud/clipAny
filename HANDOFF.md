@@ -23,11 +23,11 @@ The work runs as a pipeline with quality gates, with the main session as Coordin
 
 ## 2. Where things stand, and the exact next step
 
-Counts (102 tasks): **90 Done and verified · 0 Done but not verified · 0 In progress · 12 Not started · 0 Blocked.**
+Counts (102 tasks): **90 Done and verified · 1 Done but not verified (T-089) · 0 In progress · 11 Not started · 0 Blocked.**
 
-**Exact next step (updated 2026-11-24, third session):** T-102 passed its gate on the first attempt. T-085 to T-088 passed on the first attempt. Next: T-089. The next five tasks are T-085 to T-089; after T-089, make sure this file is current and stop for a fresh session.
+**Exact next step (updated 2026-11-24, third session):** T-102 passed its gate on the first attempt. T-085 to T-088 passed on the first attempt. T-089 is written and committed: gate it with `make ci`. The next five tasks are T-085 to T-089; after T-089, make sure this file is current and stop for a fresh session.
 
-Rules from the user (2026-11-24): commit to `wip/handoff` only, never `main`, never push. Ask for the OK before **every** `make ci`, `make perf` or UI run (one OK may cover a listed set). After each run compare the real preferences with the backup: `cmp ~/Library/Preferences/com.clipany.app.plist ~/ClipAny-prefs-backup-20261124/com.clipany.app.file-copy.plist` (never change or restore them without asking). Log the HID idle time in every UI run. Don't weaken or skip tests; don't assume a failure was the desktop in use. Never mark a manual check as passed; **19** tasks have open ones (†; the 19th is T-087, added in the third session), and all stay listed. A task is done only after its gate; otherwise "Done but not verified". Update this file and commit after each task. If blocked, record why and go on. Work without sub-agents unless the user asks.
+Rules from the user (2026-11-24): commit to `wip/handoff` only, never `main`, never push. Ask for the OK before **every** `make ci`, `make perf` or UI run (one OK may cover a listed set). After each run compare the real preferences with the backup: `cmp ~/Library/Preferences/com.clipany.app.plist ~/ClipAny-prefs-backup-20261124/com.clipany.app.file-copy.plist` (never change or restore them without asking). Log the HID idle time in every UI run. Don't weaken or skip tests; don't assume a failure was the desktop in use. Never mark a manual check as passed; **20** tasks have open ones (†; T-087 and T-089 were added in the third session); all are in `docs/release-checklist.md`, and all stay listed. A task is done only after its gate; otherwise "Done but not verified". Update this file and commit after each task. If blocked, record why and go on. Work without sub-agents unless the user asks.
 
 ## 3. Task table
 
@@ -147,7 +147,7 @@ Rules from the user (2026-11-24): commit to `wip/handoff` only, never `main`, ne
 | T-086 | Release build: archive, export, ZIP and DMG | Done and verified | 510eb65 | `scripts/build-release.sh`, `scripts/ExportOptions.plist` | T-085 |
 | T-087 † | Notarization and stapling | Done and verified | be79011 | `scripts/notarize.sh` | T-086 |
 | T-088 | Sparkle appcast and EdDSA signing pipeline | Done and verified | efeaa30 | `scripts/make-appcast.sh`, `Tests/ClipAnyAppTests/AppcastSignatureTests.swift` | T-087, T-072 |
-| T-089 | Release workflow and release checklist | Not started | — | `.github/workflows/release.yml`, `docs/release-checklist.md` | T-088 |
+| T-089 † | Release workflow and release checklist | Done but not verified | see `git log` (T-089) | `.github/workflows/release.yml`, `docs/release-checklist.md` | T-088 |
 | T-090 | Compatibility checks for macOS 14 and arm64 | Not started | — | `.github/workflows/ci.yml` | T-007 |
 
 ### M5: P2 extras
@@ -247,7 +247,7 @@ Notes for later tasks:
 - **T-101 (done; code as it was before):** code reading is done. `ClipBuilder.imageClip` hashes only `ContentHasher.primaryImage(in:)` as `SHA256("i\0" + SHA256(bytes))`; `HistoryStore.upsert` merges on `contentHash` and replaces representations only when the new clip has more. Single-image hashes must stay identical. No migration unless something has been released. Bug tests must fail before the fix.
 - **T-102 (done; code as it was before):** `ClipboardMonitor.capture` catches record errors and only calls `logFailure`; `MonitorEvent` has no disk-full case; `HistoryStoreError` has `blobIO(String)`; a `recordFaultHook` exists. Tests inject errors, never fill a disk.
 - TODOs in code, each linked to a task: T-093, T-098, T-100.
-- **T-089 manual checklist (open †):** T-002 Xcode 16 build; T-004 status-item UI tests on macOS 14; T-007 first CI run on GitHub; T-008 coverage upload; T-037 signed login item; T-038 hotkey over a full-screen app; T-039 real Accessibility permission flow; T-042 network watch for 24 h; T-043 fs_usage; T-047 Universal Clipboard; T-053 Japanese IME; T-055 two displays; T-071 Shortcuts.app; T-072 Check now with a test appcast; T-080 VoiceOver loading announcement; T-081 overnight lock; T-082 VoiceOver script; T-083 German review; T-087 real signature, notarization and stapling; perf runs on an M1.
+- **T-089 manual checklist (open †):** T-002 Xcode 16 build; T-004 status-item UI tests on macOS 14; T-007 first CI run on GitHub; T-008 coverage upload; T-037 signed login item; T-038 hotkey over a full-screen app; T-039 real Accessibility permission flow; T-042 network watch for 24 h; T-043 fs_usage; T-047 Universal Clipboard; T-053 Japanese IME; T-055 two displays; T-071 Shortcuts.app; T-072 Check now with a test appcast; T-080 VoiceOver loading announcement; T-081 overnight lock; T-082 VoiceOver script; T-083 German review; T-087 real signature, notarization and stapling; T-089 dry run on GitHub; perf runs on an M1. All are rows of `docs/release-checklist.md`, checked by `scripts/check-release-checklist.py`.
 
 ## 6. Decisions and rules
 

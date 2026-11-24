@@ -101,7 +101,7 @@ step_module_deps() {
     scripts/check-module-deps.sh
 }
 
-# The release scripts with everything that needs no credentials (T-085 to T-088): an
+# The release scripts with everything that needs no credentials (T-085 to T-089): an
 # ad-hoc signed Release build (never started), checked as a release would be except for
 # the Developer ID, team and timestamp, then packaged as ZIP and DMG and checked again.
 step_release_dry_run() {
@@ -109,8 +109,11 @@ step_release_dry_run() {
     scripts/verify-signature.sh --self-test
     scripts/build-release.sh --self-test
     scripts/notarize.sh --self-test
-    scripts/make-appcast.sh --self-test
-    CLIPANY_DERIVED_DATA="$DERIVED_DATA" CLIPANY_DIST_DIR="$DERIVED_DATA/dist" scripts/build-release.sh --dry-run 0.0.0
+    scripts/check-release-checklist.py --self-test
+    scripts/check-release-checklist.py
+    CLIPANY_DERIVED_DATA="$DERIVED_DATA" CLIPANY_DIST_DIR="$DERIVED_DATA/dist" scripts/build-release.sh --dry-run "${RELEASE_DRY_RUN_VERSION:-0.0.0}"
+    # After the build: it needs Sparkle's tools, which come with the resolved packages.
+    CLIPANY_DERIVED_DATA="$DERIVED_DATA" scripts/make-appcast.sh --self-test
 }
 
 run_step() {

@@ -1760,8 +1760,14 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - **VoiceOver script from T-082 (F-57 AC1, NFR-14)**, on the signed build: turn on VoiceOver (⌘F5) and copy a text, an image and a file; pin the text. (1) Press ⇧⌘C: VoiceOver announces the search field ("Search clipboard history"). (2) Press ↓ three times: each row's title, its type (Text, Image, File) and "Pinned" or "Unpinned" are spoken. (3) Press ⌃Space: "Item preview" can be reached, and its metadata is read as pairs ("Source, Safari"). (4) Tab to the footer: Clear, Settings, About and Quit are announced. (5) ⌘,: every control of every Settings tab has a spoken name. (6) Click ⌥ on the menu bar icon: "Recording paused" is the icon's value.
   - **Manual CI item from T-007:** "After a GitHub remote is created (a human decision), the first push to `main` runs `ci.yml` green on `macos-14` with Xcode 16 / Swift 6.0.x, as shown in the job log. A throwaway PR with a seeded lint violation turns it red."
 - **Definition of Done:**
-  - [ ] A `workflow_dispatch` dry run with `dry_run: true` succeeds without secrets (it skips signing and notarization).
+  - [ ] A `workflow_dispatch` dry run with `dry_run: true` succeeds without secrets (it skips signing and notarization). **Deferred:** it needs a GitHub remote (S-5 of the checklist). **Partly verified:** `actionlint` accepts `release.yml`, and its one build step (`scripts/ci-local.sh --step release-dry-run`) passes in a clean clone without any of the secrets.
   - [ ] The checklist exists and every manual item has an owner field. It includes the "CI green on the first push to a GitHub remote" item.
+    (T-089:
+    - `scripts/check-release-checklist.py` (in the `release-dry-run` CI step, with a self-test) fails when a done task with an open manual check has no row, or a row has no owner or result. It covers more than the outline: also T-002, T-004, T-008, T-080's VoiceOver check, T-083 and T-087.
+    - **The tag only makes a draft.** The manual checks need the signed files, and an appcast reaches installed copies at once. So `gh release create --draft`, then a `publish` job that waits for the reviewers of the `release` environment, makes the release public and then pushes the appcast to `gh-pages`.
+    - **Bug found:** stapling changes the DMG after `build-release.sh --package` wrote its SHA-256 sum. `--sums` writes them again at the end; its three self-test cases failed before.
+    - `make-appcast.sh --self-test` now runs after the build in the CI step: it needs Sparkle's tools, which a fresh runner doesn't have before.
+    - **Never run:** the workflow itself, on GitHub. No owner is assigned yet.)
   - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-090 · Compatibility checks for macOS 14 and arm64

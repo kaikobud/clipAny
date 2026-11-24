@@ -973,8 +973,11 @@ flowchart LR
 6. `scripts/make-appcast.sh`:
    - Sparkle's `generate_appcast --ed-key-file -` signs the ZIP and writes the appcast, with the key on standard input and HTTPS enclosure URLs (`CLIPANY_DOWNLOAD_URL_PREFIX`) pointing at the GitHub Release assets
    - CryptoKit checks the signature with the public key inside the app
-   - Publish `appcast.xml` to the `gh-pages` branch (its URL is `CLIPANY_APPCAST_URL`; the placeholder in `project.yml` is `https://updates.example.invalid/appcast.xml`)
-7. Create the GitHub Release with the DMG, ZIP, SHA-256 sums and release notes.
+   - `appcast.xml` goes to the `gh-pages` branch in step 8 (its URL is `CLIPANY_APPCAST_URL`; the placeholder in `project.yml` is `https://updates.example.invalid/appcast.xml`)
+7. `scripts/build-release.sh --sums` (stapling changed the DMG), then a **draft** GitHub Release with the DMG, ZIP, SHA-256 sums and release notes. `docs/release-checklist.md` is done on these files.
+8. The `publish` job waits for the reviewers of the `release` environment, makes the release public, then publishes the appcast.
+
+`workflow_dispatch` with `dry_run: true` runs only the `release-dry-run` step and needs no secrets.
 
 Secrets (placeholders only in the repository): `CLIPANY_TEAM_ID`, `DEVELOPER_ID_CERT_P12_BASE64`, `DEVELOPER_ID_CERT_PASSWORD`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8_BASE64`, `SPARKLE_ED_PRIVATE_KEY`. The public key goes into `project.yml` as `CLIPANY_SPARKLE_PUBLIC_KEY: SPARKLE_PUBLIC_ED_KEY_PLACEHOLDER`.
 

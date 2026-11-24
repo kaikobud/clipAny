@@ -4,6 +4,7 @@
 #   scripts/build-release.sh [--dry-run] <version>            both phases
 #   scripts/build-release.sh [--dry-run] --app <version>      archive, export, verify → clipAny.app
 #   scripts/build-release.sh [--dry-run] --package <version>  clipAny.app → ZIP, DMG, SHA-256 sums
+#   scripts/build-release.sh --sums <version>                 SHA-256 sums again, after the DMG was stapled
 #   scripts/build-release.sh --check-env                      are the release variables set?
 #   scripts/build-release.sh --self-test                      versions and variables are checked
 #
@@ -154,8 +155,18 @@ package() {
     hdiutil detach -quiet "$mounted"
     ((status == 0)) || fail "the contents of $dmg are not correct"
 
+    say "wrote $zip and $dmg"
+    write_sums "$version"
+}
+
+# Stapling changes the DMG, so a release writes the sums again when nothing changes any more.
+write_sums() {
+    local name="$PRODUCT-$1" file
+    for file in "$DIST/$name.zip" "$DIST/$name.dmg"; do
+        [[ -f "$file" ]] || fail "no $file" 2
+    done
     (cd "$DIST" && shasum -a 256 "$name.zip" "$name.dmg" >"$name.sha256")
-    say "wrote $zip, $dmg and $name.sha256"
+    say "wrote $DIST/$name.sha256"
 }
 
 failures=0
@@ -208,6 +219,21 @@ self_test() {
         "$team" CLIPANY_APPCAST_URL=https://updates.example.invalid/appcast.xml "CLIPANY_SPARKLE_PUBLIC_KEY=$key" -- --check-env
     expect "the placeholder key is refused" 1 "CLIPANY_SPARKLE_PUBLIC_KEY" \
         "$team" "$url" CLIPANY_SPARKLE_PUBLIC_KEY=SPARKLE_PUBLIC_ED_KEY_PLACEHOLDER -- --check-env
+    local dist
+    dist="$(mktemp -d)"
+    printf zip >"$dist/$PRODUCT-1.2.3.zip"
+    printf dmg >"$dist/$PRODUCT-1.2.3.dmg"
+    (cd "$dist" && shasum -a 256 "$PRODUCT-1.2.3.zip" "$PRODUCT-1.2.3.dmg" >"$PRODUCT-1.2.3.sha256")
+    printf stapled >>"$dist/$PRODUCT-1.2.3.dmg"
+    expect "--sums runs after stapling" 0 "wrote" "CLIPANY_DIST_DIR=$dist" -- --sums 1.2.3
+    if (cd "$dist" && shasum -s -a 256 -c "$PRODUCT-1.2.3.sha256" 2>/dev/null); then
+        echo "ok    the sums fit the stapled DMG"
+    else
+        echo "FAIL  the sums don't fit the stapled DMG"
+        failures=$((failures + 1))
+    fi
+    expect "--sums refuses a missing artefact" 2 "no $dist/$PRODUCT-1.2.4.zip" "CLIPANY_DIST_DIR=$dist" -- --sums 1.2.4
+    rm -rf "${dist:?}"
     expect "a real release without variables stops before building" 2 "or use --dry-run" -- --app 1.2.3
     if ((failures > 0)); then
         echo "build-release self-test: $failures check(s) failed" >&2
@@ -230,6 +256,7 @@ while (($# > 0)); do
         --dry-run) DRY_RUN=1 ;;
         --app) PHASE=app ;;
         --package) PHASE=package ;;
+        --sums) PHASE=sums ;;
         --check-env)
             check_env || exit 1
             say "the release variables are set"
@@ -244,8 +271,12 @@ while (($# > 0)); do
     esac
     shift
 done
-(($# == 1)) || fail "usage: $0 [--dry-run] [--app | --package] <version> | --check-env | --self-test" 2
+(($# == 1)) || fail "usage: $0 [--dry-run] [--app | --package | --sums] <version> | --check-env | --self-test" 2
 check_version "$1"
+if [[ "$PHASE" == sums ]]; then
+    write_sums "$1"
+    exit 0
+fi
 use_xcode
 [[ "$PHASE" == package ]] || archive_and_export "$1"
 [[ "$PHASE" == app ]] || package "$1"
