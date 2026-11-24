@@ -369,8 +369,10 @@ extension PopupCoordinatorTests {
 
         try Data("x".utf8).write(to: url)
         #expect(harness.pressKey(UInt16(kVK_Return), "\r"))
-        await harness.waitUntil { !harness.popup.isOpen && harness.pasteboard.writes.count == 1 }
+        // The popup closes and the pasteboard is written before the outcome is known.
+        await harness.waitUntil { harness.environment.popupCoordinator.lastOutcome == .copied }
         #expect(harness.environment.popupCoordinator.lastOutcome == .copied)
+        #expect(harness.pasteboard.writes.count == 1)
         #expect(!harness.popup.isOpen)
         await harness.tearDown()
     }
