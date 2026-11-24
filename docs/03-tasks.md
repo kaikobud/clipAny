@@ -1712,7 +1712,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - **Not checked:** the export with a Developer ID certificate and the signed DMG (no certificate). No `dmg-background.png`.)
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-087 · Notarization and stapling
+### - [x] T-087 · Notarization and stapling
 - **Module:** INFRA · **Covers:** NFR-17 · **Depends on:** T-086 · **Size:** M
 - **Files:** `scripts/notarize.sh`
 - **Outline:**
@@ -1722,13 +1722,13 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - `spctl -a -vv` (app) and `spctl -a -vv -t install` (DMG).
   - `--check-env` mode for validation without credentials.
 - **Definition of Done:**
-  - [ ] `scripts/notarize.sh --check-env` fails clearly when the variables are missing and passes when they're present (placeholders).
+  - [x] `scripts/notarize.sh --check-env` fails clearly when the variables are missing and passes when they're present (placeholders).
   - [ ] Release checklist: `spctl` reports "Notarized Developer ID" and `stapler validate` passes (NFR-17). **Deferred:** needs a Developer ID certificate and an App Store Connect key, which don't exist yet; the T-089 release checklist lists it.
     (T-087:
     - `scripts/notarize.sh --self-test` runs in the `release-dry-run` CI step with stubs for `xcrun` and `spctl` first on the PATH, so nothing is uploaded: credentials, submission, Apple's log on refusal, time-out, staple, validation, Gatekeeper. The stubs stand for Apple's answers as documented; the real service was never called.
     - The key is read from `ASC_KEY_P8_BASE64` into a file of mode 0600 in a private temporary folder that is removed at the end.
     - An app is submitted as a ZIP and stapled itself, before `build-release.sh --package`.)
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-088 · Sparkle appcast and EdDSA signing pipeline
 - **Module:** INFRA + Updates · **Covers:** NFR-17, F-55 · **Depends on:** T-087, T-072 · **Size:** M
