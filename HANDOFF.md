@@ -214,11 +214,11 @@ Left to do:
 4. Decide on the deviation: one app-wide catalog instead of one per module, `Package.swift` unchanged. Architecture §2.1 already says one catalog. My recommendation: accept.
 5. Commit, then run the gate for T-082 and T-083 together with T-084.
 
-### T-084: missing files, live updates (written 2026-11-24, gate attempt 1 FAILED on one test, fixed, not re-run)
+### T-084: missing files, live updates (gate attempt 2 FAILED in the second UI suite; attempt 3 is next)
 
-Attempt 1 on 4217723: `make ci` 125/1/2, only `testMissingFileKeepsPopupOpenWithNotice` failed, a race in the test (see docs/STATUS.md). Next: attempt 2, all four runs.
+Attempt 1 (4217723): one new test had a race; fixed in a40355a. Attempt 2 (a40355a): `make ci` 126/0/2, `make perf` 12/0/0 and 50 iterations of the fixed test passed; the separate UI suite was 19/2/0, cause not proven (docs/STATUS.md). Left: the UI suite again, **with the HID idle time logged**, and the badge screenshots. If it fails again, stop and ask the user (3 attempts).
 
-Package tests, lint, the app build and module-deps pass. **Not run:** `make ci` (app and UI tests, including the new `testMissingFileKeepsPopupOpenWithNotice`, `testOversizedImageIsSkippedWithoutLoadingIt` and `testMissingFileBadgeAndNoticePassAudit`), `make perf`, the second UI suite, screenshots. Details in the T-084 note in `docs/03-tasks.md`. `PopupNotice` on the view model is there for T-102 and T-093. The drafts folder is deleted.
+Package tests, lint, the app build and module-deps pass. **Not done:** a green second UI suite, screenshots. Details in the T-084 note in `docs/03-tasks.md`. `PopupNotice` on the view model is there for T-102 and T-093. The drafts folder is deleted.
 
 ### Watch items of batch 3 (1 fixed, 4 open)
 
