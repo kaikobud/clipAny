@@ -23,9 +23,9 @@ The work runs as a pipeline with quality gates, with the main session as Coordin
 
 ## 2. Where things stand, and the exact next step
 
-Counts (102 tasks): **86 Done and verified · 1 Done but not verified (T-085) · 0 In progress · 15 Not started · 0 Blocked.**
+Counts (102 tasks): **87 Done and verified · 0 Done but not verified · 0 In progress · 15 Not started · 0 Blocked.**
 
-**Exact next step (updated 2026-11-24, third session):** T-102 passed its gate on the first attempt. T-085 is written and committed: gate it with `make ci` (10 steps now; no product code changed, so no `make perf`). Then T-086. The next five tasks are T-085 to T-089; after T-089, make sure this file is current and stop for a fresh session.
+**Exact next step (updated 2026-11-24, third session):** T-102 passed its gate on the first attempt. T-085 passed on the first attempt. Next: T-086. The next five tasks are T-085 to T-089; after T-089, make sure this file is current and stop for a fresh session.
 
 Rules from the user (2026-11-24): commit to `wip/handoff` only, never `main`, never push. Ask for the OK before **every** `make ci`, `make perf` or UI run (one OK may cover a listed set). After each run compare the real preferences with the backup: `cmp ~/Library/Preferences/com.clipany.app.plist ~/ClipAny-prefs-backup-20261124/com.clipany.app.file-copy.plist` (never change or restore them without asking). Log the HID idle time in every UI run. Don't weaken or skip tests; don't assume a failure was the desktop in use. Never mark a manual check as passed; **18** tasks have open ones (†), and all stay listed. A task is done only after its gate; otherwise "Done but not verified". Update this file and commit after each task. If blocked, record why and go on. Work without sub-agents unless the user asks.
 
@@ -143,7 +143,7 @@ Rules from the user (2026-11-24): commit to `wip/handoff` only, never `main`, ne
 
 | Task | Name | Status | Commit | Main files | Depends on |
 |---|---|---|---|---|---|
-| T-085 | Signing configuration and Hardened Runtime verification | Done but not verified | see `git log` (T-085) | `scripts/verify-signature.sh`, `project.yml` | T-007, T-004 |
+| T-085 | Signing configuration and Hardened Runtime verification | Done and verified | f84a0ab | `scripts/verify-signature.sh`, `project.yml` | T-007, T-004 |
 | T-086 | Release build: archive, export, ZIP and DMG | Not started | — | `scripts/build-release.sh`, `scripts/ExportOptions.plist` | T-085 |
 | T-087 | Notarization and stapling | Not started | — | `scripts/notarize.sh` | T-086 |
 | T-088 | Sparkle appcast and EdDSA signing pipeline | Not started | — | `scripts/make-appcast.sh`, `Tests/ClipAnyAppTests/AppcastSignatureTests.swift` | T-087, T-072 |
@@ -304,7 +304,7 @@ Swift 6 strict concurrency with code limited to Swift 6.0 features (CI target is
 
 ## 7. Known bugs, failing tests, failed approaches
 
-**Current (2026-11-24, third session):** last full gate on 56c2a60 (T-102): CI 9/9, 0 warnings, package tests 592, Unit plan 129/0/2, UI suite 20/0/2, perf 12/0/0 (EC-02 106.17 MB of 110, NFR-04 55.74 of 80, popup window 248/253 ms of 300). **Unexplained:** in the T-084 gate a UI suite failed `testSettingsPassesAudit` and `testFullFlowWithoutMouse` at 11:26–11:27 and the two status-item launch tests passed instead of skipping; it did not come back in two later runs. The user hasn't said what happened on the Mac then.
+**Current (2026-11-24, third session):** last full gate on 56c2a60 (T-102; T-085 ran `make ci` only: 10/10, Unit plan 132/0/2): CI 9/9, 0 warnings, package tests 592, Unit plan 129/0/2, UI suite 20/0/2, perf 12/0/0 (EC-02 106.17 MB of 110, NFR-04 55.74 of 80, popup window 248/253 ms of 300). **Unexplained:** in the T-084 gate a UI suite failed `testSettingsPassesAudit` and `testFullFlowWithoutMouse` at 11:26–11:27 and the two status-item launch tests passed instead of skipping; it did not come back in two later runs. The user hasn't said what happened on the Mac then.
 
 **Checked at this handoff (T-083 tree):** SwiftLint and SwiftFormat clean; `test-lint-rules.sh` ok (8 rules); package build ok; `swift test` **562 passed, 0 failed**; `xcodebuild build-for-testing` 0 warnings; `check-module-deps` ok. **Not run:** app tests, UI tests, `make ci`, `make perf`, coverage (UI tests take over the desktop and the full run takes over 10 minutes).
 
