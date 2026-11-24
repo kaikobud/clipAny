@@ -1780,6 +1780,10 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 - **Definition of Done:**
   - [ ] Tests: `BuildSettingsTests.testDeploymentTargetIs14AndArm64Only`, `BuildSettingsTests.testRunningOnMacOS14OrLater`
   - [ ] The CI step `lipo -archs` prints exactly `arm64`.
+    (T-090, done but not verified:
+    - New CI step `lipo` after `build` (11 steps now): `scripts/check-architectures.sh`, which first runs its own self-test (universal, Intel and missing binaries are caught).
+    - **It checks every file in `Contents/MacOS`**, because in a Debug build the executable is a stub and the code is in `clipAny.debug.dylib`. The Release build is checked by `verify-signature.sh` in `release-dry-run`.
+    - `testDeploymentTargetIs14AndArm64Only` existed already (T-003). "Tests pass on macOS 14" has not been seen: it needs the first CI run (S-1 and B-1 of the checklist).)
   - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ---
@@ -1789,7 +1793,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 ### - [ ] T-091 · Schema migration v2 (expiry, protected, collection)
 - **Module:** HistoryStore + Shared · **Covers:** INFRA, F-63, F-64, F-67 (schema) · **Depends on:** T-044, T-016 · **Size:** S
 - **Files:** `Kit/S/ClipHistory/Migrations.swift` (`v2_p2Extras`), `Kit/S/ClipHistory/ItemRecord.swift`, `Kit/T/ClipHistoryTests/MigrationTests.swift`
-- **Outline:** Architecture §4.2. `ClipSummary` gets real values. Eviction and clear predicates are updated per §4.4.
+- **Outline:** Architecture §4.2. `ClipSummary` gets real values. Eviction and clear predicates are updated per §4.4. **Added by the user on 2026-11-24:** a "more lines" flag, so a copied multi-line item gets its newline symbol (F-50 AC2).
 - **Definition of Done:**
   - [ ] Tests:
     - `MigrationTests.testV1FixtureMigratesToV2PreservingData`

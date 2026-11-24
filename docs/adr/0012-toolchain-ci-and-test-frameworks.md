@@ -44,9 +44,11 @@ Forces and constraints:
      4. `lint` (`swiftlint --strict`)
      5. `format-lint` (`swiftformat --lint .`)
      6. `build` (`swift build` and `xcodebuild build`)
-     7. `test-unit` (`swift test --enable-code-coverage` and `xcodebuild test -testPlan Unit`)
-     8. `coverage` (`coverage-gate.sh`)
-     9. `module-deps` (`check-module-deps.sh`)
+     7. `lipo` (`check-architectures.sh`, T-090)
+     8. `test-unit` (`swift test --enable-code-coverage` and `xcodebuild test -testPlan Unit`)
+     9. `coverage` (`coverage-gate.sh`)
+     10. `module-deps` (`check-module-deps.sh`)
+     11. `release-dry-run` (`build-release.sh --dry-run`, T-085 to T-089)
    - `scripts/ci-local.sh --step <name>` runs one step. With no arguments it runs all of them in order. `--list-steps` prints the order.
    - **`.github/workflows/ci.yml` runs each step as `scripts/ci-local.sh --step <name>`**, in the same order. `make ci` runs `scripts/ci-local.sh`.
    - `scripts/ci-local.sh --check-parity` fails if the steps in `ci.yml` (in order) differ from `--list-steps`.
@@ -54,7 +56,7 @@ Forces and constraints:
    - `actionlint .github/workflows/*.yml` validates the workflow files statically.
 8. **CI jobs** (`.github/workflows/ci.yml`):
    1. `lint`: steps 1–2 and 4–5.
-   2. `build-test` (needs lint): steps 1–3 and 6–9. It uploads the `.xcresult` and the lcov report.
+   2. `build-test` (needs lint): steps 1–3 and 6–11. It uploads the `.xcresult` and the lcov report.
    3. `perf` (needs build-test): the `Performance` test plan with `PERF_BUDGET_MULTIPLIER=1.5`. GitHub's macOS VMs are noisier than a bare M1, so budgets are relaxed by 1.5× in CI only. **Gating** on `main` and on PRs labelled `perf`. Locally the multiplier is 1.0 (the real NFR budget).
    4. `nightly` (cron): the 10-minute idle-CPU test (NFR-03 full duration) and the 9,999-item startup test (NFR-19).
    - Until a GitHub remote exists, `actionlint` plus `make ci` are the verifiable checks. "CI is green on the first push to a GitHub remote" is a manual item in the release checklist (T-089).

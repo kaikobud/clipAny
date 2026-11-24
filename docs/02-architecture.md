@@ -123,7 +123,7 @@ ClipAny/
 │   ├── ClipAnyUITests/            # XCUITest
 │   └── TestPlans/{Unit,Performance,Manual}.xctestplan
 ├── scripts/                       # bootstrap.sh, tool-versions.env, select-xcode.sh, ci-local.sh, lint.sh,
-│                                  # coverage-gate.sh, check-module-deps.sh, verify-signature.sh,
+│                                  # coverage-gate.sh, check-module-deps.sh, check-architectures.sh, verify-signature.sh,
 │                                  # build-release.sh, notarize.sh, make-appcast.sh
 ├── .github/workflows/{ci.yml,release.yml}
 └── docs/
@@ -922,7 +922,8 @@ flowchart LR
     S3 --> S4[lint<br/>swiftlint --strict]
     S4 --> S5[format-lint<br/>swiftformat --lint]
     S5 --> S6[build<br/>swift build · xcodebuild build<br/>warnings-as-errors when CI=true]
-    S6 --> S7[test-unit<br/>swift test --enable-code-coverage<br/>xcodebuild test -testPlan Unit]
+    S6 --> S6a[lipo<br/>check-architectures.sh]
+    S6a --> S7[test-unit<br/>swift test --enable-code-coverage<br/>xcodebuild test -testPlan Unit]
     S7 --> S8[coverage<br/>coverage-gate.sh ≥80%]
     S8 --> S9[module-deps<br/>check-module-deps.sh]
     S9 --> S10[release-dry-run<br/>build-release.sh --dry-run<br/>verify-signature.sh --adhoc]
@@ -931,7 +932,7 @@ flowchart LR
 
 - **Jobs:**
   - `lint` runs `select-xcode`, `bootstrap`, `lint` and `format-lint`.
-  - `build-test` (needs lint) runs `select-xcode`, `bootstrap`, `generate`, `build`, `test-unit`, `coverage`, `module-deps` and `release-dry-run`, then uploads the artefacts.
+  - `build-test` (needs lint) runs `select-xcode`, `bootstrap`, `generate`, `build`, `lipo`, `test-unit`, `coverage`, `module-deps` and `release-dry-run`, then uploads the artefacts.
   - `perf` (needs build-test).
   - `nightly` (cron) runs NFR-03 for the full 10 minutes and NFR-19 at 9,999 items.
 - **Triggers:** `pull_request` and `push` to `main`. `concurrency` cancels superseded runs.

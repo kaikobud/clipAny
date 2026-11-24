@@ -19,7 +19,7 @@ SELF="$ROOT/scripts/ci-local.sh"
 cd "$ROOT"
 export PATH="$ROOT/.tools/bin:$PATH"
 
-STEPS=(select-xcode bootstrap generate lint format-lint build test-unit coverage module-deps release-dry-run)
+STEPS=(select-xcode bootstrap generate lint format-lint build lipo test-unit coverage module-deps release-dry-run)
 
 PACKAGE="Packages/ClipAnyKit"
 DESTINATION="platform=macOS,arch=arm64"
@@ -79,6 +79,13 @@ step_build() {
     xcodebuild_app build
 }
 
+# NFR-16 (T-090): the app just built is arm64 only.
+step_lipo() {
+    use_xcode
+    scripts/check-architectures.sh --self-test
+    scripts/check-architectures.sh "$DERIVED_DATA/Build/Products/Debug/clipAny.app"
+}
+
 step_test_unit() {
     use_xcode
     swift test --package-path "$PACKAGE" --enable-code-coverage
@@ -125,6 +132,7 @@ run_step() {
         lint) step_lint ;;
         format-lint) step_format_lint ;;
         build) step_build ;;
+        lipo) step_lipo ;;
         test-unit) step_test_unit ;;
         coverage) step_coverage ;;
         module-deps) step_module_deps ;;

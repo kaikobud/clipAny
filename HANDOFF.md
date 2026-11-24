@@ -23,7 +23,7 @@ The work runs as a pipeline with quality gates, with the main session as Coordin
 
 ## 2. Where things stand, and the exact next step
 
-Counts (102 tasks): **91 Done and verified · 0 Done but not verified · 0 In progress · 11 Not started · 0 Blocked.**
+Counts (102 tasks): **91 Done and verified · 1 Done but not verified (T-090) · 0 In progress · 10 Not started · 0 Blocked.**
 
 **Exact next step (updated 2026-11-24, third session):** T-102 and T-085 to T-089 all passed their gates on the first attempt. **Next: T-090, the first of the next five (T-090, T-091, T-092, T-094, T-095);** after T-095, make sure this file is current and stop for a fresh session. T-090: `testDeploymentTargetIs14AndArm64Only` exists already (T-003), `verify-signature.sh` already checks `lipo -archs` in the `release-dry-run` step, and the checklist has the macOS rows (B-1), so `testRunningOnMacOS14OrLater` and the named `lipo` step are what is left. M5 changes product code again: gate with `make ci`, `make perf` when performance could change, and the UI suite.
 
@@ -148,7 +148,7 @@ Rules from the user (2026-11-24): commit to `wip/handoff` only, never `main`, ne
 | T-087 † | Notarization and stapling | Done and verified | be79011 | `scripts/notarize.sh` | T-086 |
 | T-088 | Sparkle appcast and EdDSA signing pipeline | Done and verified | efeaa30 | `scripts/make-appcast.sh`, `Tests/ClipAnyAppTests/AppcastSignatureTests.swift` | T-087, T-072 |
 | T-089 † | Release workflow and release checklist | Done and verified | a945fa6 | `.github/workflows/release.yml`, `docs/release-checklist.md` | T-088 |
-| T-090 | Compatibility checks for macOS 14 and arm64 | Not started | — | `.github/workflows/ci.yml` | T-007 |
+| T-090 | Compatibility checks for macOS 14 and arm64 | Done but not verified | — | `scripts/check-architectures.sh`, `.github/workflows/ci.yml` | T-007 |
 
 ### M5: P2 extras
 
@@ -277,6 +277,7 @@ Baseline to compare with (T-077 gate, 51559f6): CI 9/9, 0 warnings, Unit plan 11
 | 2026-11-23 | T-077: one more targeted fix (missed), then EC-02 raised to 110 MB (80 + 30). NFR-04 stays at 80 MB |
 | 2026-11-24 | "yes add the fixes to the backlog": T-101 and T-102 |
 | 2026-11-24 | "no disk limit for now": accepted gap; no task |
+| 2026-11-24 | T-091 also adds a "more lines" flag (F-50 AC2) |
 
 The user also asked for [docs/storage-guide.md](docs/storage-guide.md) (written). Keep it in step: T-101 changes gap 3, T-102 gap 2, T-093 gap 4, T-084 the "missing" badge.
 
@@ -316,7 +317,7 @@ Known problems:
 - 2 `LaunchUITests` status-item tests skip on macOS 26+ by design. UI suite baseline: 20/0/2.
 - ⌃Space (default preview shortcut, F-31) never reached the app in the UI tests on this host. Early audit runs synthesized ⌃Space, which may have switched the user's keyboard layout. Tests now use ⌥Y.
 - Not verified: Xcode 16 build (including use of `mach_task_self_`), macOS 14, EC-02 on an optimized build; T-079's pre-filters were compared only on macOS 27.
-- Small: the `ThumbnailCache` comment claims "least recently used" eviction, which NSCache doesn't promise; F-50 AC2 is only complete with T-091; search index rebuild costs about 9 ms per 1,000 items per recorded copy.
+- Small: the `ThumbnailCache` comment claims "least recently used" eviction, which NSCache doesn't promise; F-50 AC2 (newline symbol for a copied multi-line item) needs a "more lines" flag in the schema, which the user added to T-091 on 2026-11-24; search index rebuild costs about 9 ms per 1,000 items per recorded copy.
 
 Approaches that failed:
 
@@ -338,7 +339,7 @@ export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 
 make bootstrap                              # pinned tools into .tools/bin (once)
 make generate                               # xcodegen
-CLIPANY_ALLOW_ANY_XCODE=1 make ci           # the CI gate: 9 steps, needs an idle desktop
+CLIPANY_ALLOW_ANY_XCODE=1 make ci           # the CI gate: 11 steps, needs an idle desktop
 CLIPANY_ALLOW_ANY_XCODE=1 make perf         # performance plan; report in DerivedData/clipAny/perf-report.txt
 swift test --package-path Packages/ClipAnyKit   # fast, no desktop use
 CLIPANY_ALLOW_ANY_XCODE=1 make lint
@@ -350,7 +351,7 @@ xcodebuild -scheme clipAny -destination 'platform=macOS,arch=arm64' \
   -testPlan Unit -only-testing:ClipAnyUITests -resultBundlePath /path/to/new.xcresult test
 ```
 
-Steps of `make ci` (10 since T-085): select-xcode, bootstrap, generate, lint, format-lint, build, test-unit, coverage, module-deps, release-dry-run (`release-signature` at the T-085 gate).
+Steps of `make ci` (11 since T-090): select-xcode, bootstrap, generate, lint, format-lint, build, lipo, test-unit, coverage, module-deps, release-dry-run (`release-signature` at the T-085 gate).
 
 Environment variables (names only): `DEVELOPER_DIR` (required here), `CLIPANY_ALLOW_ANY_XCODE` (required here, `=1`), `CLIPANY_DERIVED_DATA`, `CLIPANY_DATA_DIR`, `CLIPANY_PASTEBOARD_NAME`, `CLIPANY_LAUNCH_SIGNPOST_LOG`, `CLIPANY_PERF`, `CLIPANY_MANUAL`, `CLIPANY_WARNINGS_AS_ERRORS`, `CLIPANY_XCODE_SEARCH_DIR`, `COVERAGE_ENFORCE`, `PERF_BUDGET_MULTIPLIER`, `PERF_ONLY`, `PERF_REPORT_FILE`; for releases `CLIPANY_TEAM_ID` (none set). Build settings in `project.yml` (placeholders): `CLIPANY_APPCAST_URL`, `CLIPANY_SPARKLE_PUBLIC_KEY`.
 

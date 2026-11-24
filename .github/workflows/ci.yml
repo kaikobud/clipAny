@@ -74,6 +74,8 @@ jobs:
         run: scripts/ci-local.sh --step generate
       - name: build
         run: scripts/ci-local.sh --step build
+      - name: lipo
+        run: scripts/ci-local.sh --step lipo
       - name: test-unit
         run: scripts/ci-local.sh --step test-unit
       - name: coverage

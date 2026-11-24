@@ -16,6 +16,17 @@ struct BuildSettingsTests {
         #expect(architectures == [NSBundleExecutableArchitectureARM64])
     }
 
+    /// The oldest supported macOS, read from the running system rather than from a build
+    /// setting. CI runs this on macOS 14, a local `make ci` on the current macOS.
+    @Test func testRunningOnMacOS14OrLater() throws {
+        let minimum = try #require(Bundle.main.object(forInfoDictionaryKey: "LSMinimumSystemVersion") as? String)
+        let parts = minimum.split(separator: ".").compactMap { Int($0) }
+        try #require(parts.count == 2)
+        let oldest = OperatingSystemVersion(majorVersion: parts[0], minorVersion: parts[1], patchVersion: 0)
+        #expect(oldest.majorVersion == 14)
+        #expect(ProcessInfo.processInfo.isOperatingSystemAtLeast(oldest))
+    }
+
     @Test func testBundleIdentifierComesFromAppBundleID() throws {
         let bundleID = try RepositoryFiles.projectBaseSetting("APP_BUNDLE_ID")
         let productName = try RepositoryFiles.projectBaseSetting("APP_PRODUCT_NAME")
