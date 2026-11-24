@@ -95,7 +95,7 @@ public struct ClipBuilder: Sendable {
             kind: .image,
             title: TitleSanitizer.title(from: text),
             searchText: Self.searchText(text),
-            contentHash: ContentHasher.image(primary),
+            contentHash: ContentHasher.images(in: representations),
             representations: representations,
             source: source,
             thumbnailPNG: Thumbnailer.thumbnailPNG(of: primary.data),

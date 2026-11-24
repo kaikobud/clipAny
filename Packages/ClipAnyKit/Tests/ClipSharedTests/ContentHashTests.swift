@@ -35,4 +35,12 @@ struct ContentHashTests {
         #expect(RecordOutcome.inserted(ItemID(5), evicted: [ItemID(2)]).evicted == [ItemID(2)])
         #expect(ItemID(1) < ItemID(2))
     }
+
+    /// T-101: a copy with one image keeps the key it always had (a fixed digest), so
+    /// images stored earlier still match.
+    @Test func testSingleImageHashUnchanged() {
+        let hash = ContentHash.image(Data("clipAny image".utf8))
+        #expect(hash.bytes.map { String(format: "%02x", $0) }
+            .joined() == "8f3239dc9696ca382e3394059cd42efa3f3d5354f1ef5b52bfb4b0f9b963431f")
+    }
 }

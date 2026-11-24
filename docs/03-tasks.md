@@ -1638,6 +1638,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `ClipBuilderTests.testSeveralFormatsOfOneImageHashAsOne`
     - `CaptureIntegrationTests.testImagesSharingFirstImageStaySeparate` (EC-33: A + B, then A + C, then A alone give three items, and each keeps all its images)
     - `CaptureIntegrationTests.testSameMultiImageCopyMerges` (EC-11)
+    (T-101: before the fix, `testMultiImageHashCoversEveryImage`, `testMultiImageHashDependsOnOrder` and `testImagesSharingFirstImageStaySeparate` failed; the other three hold before and after. No migration: nothing has been released.)
   - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-102 · Tell the user when a copy is not saved because the disk is full

@@ -111,6 +111,39 @@ struct ClipBuilderTests {
         #expect(both.contentHash == ContentHash.image(png))
     }
 
+    /// One pasteboard item with an image in the given formats (bytes = "type:name").
+    private func image(_ name: String, _ types: [String] = [PasteboardType.png]) -> [TypedData] {
+        types.map { TypedData(type: $0, data: Data("\($0):\(name)".utf8)) }
+    }
+
+    /// EC-33: two multi-image copies that start with the same image are different items.
+    @Test func testMultiImageHashCoversEveryImage() throws {
+        let first = try build([image("a"), image("b")])
+        let second = try build([image("a"), image("c")])
+        let alone = try build([image("a")])
+        #expect(Set([first.contentHash, second.contentHash, alone.contentHash]).count == 3)
+        #expect(try build([image("a"), image("b")]).contentHash == first.contentHash)
+        #expect(alone.contentHash == ContentHash.image(Data("\(PasteboardType.png):a".utf8)), "one image keeps its key")
+        // Text between the images doesn't change which images there are.
+        #expect(try build([image("a"), [], image("b")]).contentHash == first.contentHash)
+    }
+
+    /// EC-33: the same images in another order are another copy.
+    @Test func testMultiImageHashDependsOnOrder() throws {
+        let hashes = try [["a", "b", "c"], ["a", "c", "b"], ["b", "a", "c"]].map { names in
+            try build(names.map { image($0) }).contentHash
+        }
+        #expect(Set(hashes).count == 3)
+    }
+
+    /// Several formats of one image on one pasteboard item are one image: the preferred
+    /// format counts (PNG > TIFF > JPEG > HEIC), with one image and with several.
+    @Test func testSeveralFormatsOfOneImageHashAsOne() throws {
+        let both = [PasteboardType.tiff, PasteboardType.png]
+        #expect(try build([image("a", both)]).contentHash == build([image("a")]).contentHash)
+        #expect(try build([image("a", both), image("b", both)]).contentHash == build([image("a"), image("b")]).contentHash)
+    }
+
     @Test func testThreeFilesOneItemTitlePlusTwo() throws {
         let paths = ["/Users/me/Documents/Quarterly report.pdf", "/Users/me/Documents/b.txt", "/Users/me/Pictures/c.png"]
         let urls = paths.map { URL(fileURLWithPath: $0) }

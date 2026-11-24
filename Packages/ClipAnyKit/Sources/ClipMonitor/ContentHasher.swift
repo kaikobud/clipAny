@@ -15,12 +15,14 @@ enum ContentHasher {
         .files(urls)
     }
 
-    /// Images: the bytes of the first image representation, PNG > TIFF > JPEG > HEIC.
-    static func image(_ primary: Representation) -> ContentHash {
-        .image(primary.data)
+    /// Images: the bytes of every pasteboard item's image, in order (EC-33), each in its
+    /// preferred format (PNG > TIFF > JPEG > HEIC): several formats are one image.
+    static func images(in representations: [Representation]) -> ContentHash {
+        let byItem = Dictionary(grouping: representations, by: \.pasteboardItemIndex)
+        return .images(byItem.keys.sorted().compactMap { primaryImage(in: byItem[$0] ?? [])?.data })
     }
 
-    /// The representation an image item is hashed and thumbnailed from.
+    /// The representation an image item is thumbnailed from.
     static func primaryImage(in representations: [Representation]) -> Representation? {
         for type in PasteboardType.imagePreference {
             if let representation = representations.first(where: { $0.type == type }) {

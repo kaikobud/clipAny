@@ -126,7 +126,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. It links `docs/01-requirements.md` �
 | EC-14 | T-031, T-055 (`PopupPlacementTests.testDisconnectedDisplayFallsBackToActive` ✔) | EC-30 | T-032, T-084 (`PopupViewModelTests.testCopiesArrivingWhileOpenKeepSelection` ✔) |
 | EC-15 | T-030, T-031, T-055 | EC-31 | No task. The v1 default is "not excluded from capture", per requirements. The opt-in setting is deferred past v1. |
 | EC-16 | T-028, T-030 | EC-32 | T-017 |
-| EC-33 | T-101 (planned) | EC-34 | T-102 (planned) |
+| EC-33 | T-101 (`ClipBuilderTests.testMultiImageHashCoversEveryImage` ✔, `ClipBuilderTests.testMultiImageHashDependsOnOrder` ✔, `ClipBuilderTests.testSeveralFormatsOfOneImageHashAsOne` ✔, `ContentHashTests.testSingleImageHashUnchanged` ✔, `CaptureIntegrationTests.testImagesSharingFirstImageStaySeparate` ✔, `CaptureIntegrationTests.testSameMultiImageCopyMerges` ✔) | EC-34 | T-102 (planned) |
 
 ## 4. Task → requirement map (no orphan tasks)
 

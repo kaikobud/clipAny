@@ -24,9 +24,14 @@ public struct ContentHash: Hashable, Sendable {
         hash(prefix: "f", canonical: Data(urls.map(\.path).joined(separator: "\n").utf8))
     }
 
-    /// Images: `"i\0"` + SHA-256 of the first image representation's bytes.
+    /// One image: `"i\0"` + SHA-256 of its bytes.
     public static func image(_ imageBytes: Data) -> ContentHash {
-        hash(prefix: "i", canonical: Data(SHA256.hash(data: imageBytes)))
+        images([imageBytes])
+    }
+
+    /// Images: `"i\0"` + the SHA-256 of each image's bytes, in order (EC-33).
+    public static func images(_ images: [Data]) -> ContentHash {
+        hash(prefix: "i", canonical: images.reduce(into: Data()) { $0.append(contentsOf: SHA256.hash(data: $1)) })
     }
 
     /// Colours: `"c\0"` + the uppercase `#RRGGBB(AA)`.

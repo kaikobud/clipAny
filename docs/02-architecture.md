@@ -641,7 +641,7 @@ In v1 code, the `ClipSummary` fields `isProtected`, `collection` and `expiresAt`
 |---|---|---|
 | Text and rich text | `"t\0"` | NFC-normalised **plain text** (from `public.utf8-plain-text`; else derived from RTF via `NSAttributedString(rtf:)`; else HTML stripped of tags without fetching anything, EC-04). Not trimmed: "x" and "x\n" are different items. |
 | Files | `"f\0"` | The ordered list of file URL paths joined with `\n` |
-| Images | `"i\0"` | SHA-256 of the bytes of the first image representation, in preference order PNG > TIFF > JPEG > HEIC |
+| Images | `"i\0"` | The SHA-256 of each image's bytes, concatenated in pasteboard-item order (EC-33, T-101). Each pasteboard item counts as one image, in its preferred format PNG > TIFF > JPEG > HEIC. With one image this is the key used before T-101 |
 | Colours | `"c\0"` | Uppercase `#RRGGBB(AA)` |
 
 A Safari URL copy (text plus URL types) therefore produces **one** item (F-37 AC2).
