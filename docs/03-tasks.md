@@ -1687,7 +1687,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 - **Definition of Done:**
   - [x] `scripts/verify-signature.sh --adhoc build/clipAny.app` passes in CI.
     (T-085:
-    - **Step:** `release-signature`, the tenth step of `make ci` and of the `build-test` job. It runs the script's self-test, builds Release ad hoc into DerivedData (not `build/`: the checkout may be in a TCC-protected folder) and verifies it. It never starts the app.
+    - **Step:** the tenth step of `make ci` and of the `build-test` job. It runs the script's self-test, builds Release ad hoc into DerivedData (not `build/`: the checkout may be in a TCC-protected folder) and verifies it. It never starts the app. It was `release-signature` at the T-085 gate; since T-086 it is `release-dry-run`, which does the same and packages the result.
     - **Bug found:** Xcode added `com.apple.security.get-task-allow` to the Release build. The script failed on it before `CODE_SIGN_INJECT_BASE_ENTITLEMENTS[config=Release]: NO`.
     - **Identity:** Release stays ad hoc without credentials. The pipeline passes `CLIPANY_CODE_SIGN_IDENTITY`, `CLIPANY_CODE_SIGN_FLAGS` and `CLIPANY_TEAM_ID` on the command line, instead of "Developer ID Application" in `project.yml`.
     - **Beyond the outline:** the secure timestamp, and Developer ID, team, Hardened Runtime and forbidden entitlements on nested code (Sparkle).
@@ -1704,6 +1704,12 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 - **Definition of Done:**
   - [ ] `scripts/build-release.sh --dry-run 0.0.0` produces `clipAny-0.0.0.zip` and `.dmg` in CI.
   - [ ] `lipo -info` on the binary shows only arm64.
+    (T-086:
+    - **Two phases:** `--app` and `--package`, because the app must be stapled before it is zipped (T-087).
+    - **Checked:** the app taken out of the ZIP and out of the mounted DMG passes `verify-signature.sh` (which checks `lipo -archs`), has the version asked for, isn't a Debug build and has no DEBUG launch options. `--self-test` covers versions, build numbers and variables.
+    - **Build number:** `CFBundleVersion` is derived from X.Y.Z (1.2.3 → 10203); versions with other forms are refused.
+    - **Real releases** refuse placeholder values for the Team ID, the appcast URL and the Sparkle key.
+    - **Not checked:** the export with a Developer ID certificate and the signed DMG (no certificate). No `dmg-background.png`.)
   - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-087 · Notarization and stapling

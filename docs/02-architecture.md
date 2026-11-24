@@ -925,13 +925,13 @@ flowchart LR
     S6 --> S7[test-unit<br/>swift test --enable-code-coverage<br/>xcodebuild test -testPlan Unit]
     S7 --> S8[coverage<br/>coverage-gate.sh ≥80%]
     S8 --> S9[module-deps<br/>check-module-deps.sh]
-    S9 --> S10[release-signature<br/>ad-hoc Release build<br/>verify-signature.sh --adhoc]
+    S9 --> S10[release-dry-run<br/>build-release.sh --dry-run<br/>verify-signature.sh --adhoc]
     S10 --> P[perf job<br/>-testPlan Performance<br/>PERF_BUDGET_MULTIPLIER=1.5]
 ```
 
 - **Jobs:**
   - `lint` runs `select-xcode`, `bootstrap`, `lint` and `format-lint`.
-  - `build-test` (needs lint) runs `select-xcode`, `bootstrap`, `generate`, `build`, `test-unit`, `coverage`, `module-deps` and `release-signature`, then uploads the artefacts.
+  - `build-test` (needs lint) runs `select-xcode`, `bootstrap`, `generate`, `build`, `test-unit`, `coverage`, `module-deps` and `release-dry-run`, then uploads the artefacts.
   - `perf` (needs build-test).
   - `nightly` (cron) runs NFR-03 for the full 10 minutes and NFR-19 at 9,999 items.
 - **Triggers:** `pull_request` and `push` to `main`. `concurrency` cancels superseded runs.
@@ -946,6 +946,9 @@ flowchart LR
 
 1. Import the Developer ID certificate (`DEVELOPER_ID_CERT_P12_BASE64`, `DEVELOPER_ID_CERT_PASSWORD`) into a temporary keychain.
 2. `scripts/build-release.sh`:
+   - `--app` does this step and step 3, `--package` does step 4. The app is notarized and stapled in between (step 5)
+   - `--dry-run` (CI, no credentials) archives ad hoc and packages unsigned artefacts, for checking only: an ad-hoc Hardened Runtime build can't load Sparkle, so it can't be started
+   - `CURRENT_PROJECT_VERSION` comes from the version (1.2.3 → 10203), because Sparkle compares it
    - `xcodegen generate`
    - `xcodebuild archive -scheme clipAny -configuration Release ARCHS=arm64 DEVELOPMENT_TEAM=$CLIPANY_TEAM_ID MARKETING_VERSION=${tag#v}`
    - `xcodebuild -exportArchive -exportOptionsPlist scripts/ExportOptions.plist` (method `developer-id`, team `TEAM_ID_PLACEHOLDER`)
@@ -956,7 +959,7 @@ flowchart LR
    - `lipo -info` shows arm64 only
    - the Team ID is `$CLIPANY_TEAM_ID`, with a secure timestamp, on the app and on everything in it
    - nothing in the app has `get-task-allow` or a Hardened Runtime exception, and every nested executable has the Hardened Runtime
-   - `--adhoc` (CI, no certificates) leaves out only the certificate, Team ID and timestamp. The `release-signature` step runs it on an ad-hoc Release build (T-085)
+   - `--adhoc` (CI, no certificates) leaves out only the certificate, Team ID and timestamp. The `release-dry-run` step runs it on an ad-hoc Release build (T-085, T-086)
 4. Package:
    - `ditto -c -k --keepParent clipAny.app clipAny-<v>.zip` (for Sparkle)
    - `hdiutil create -volname clipAny -srcfolder … -format UDZO clipAny-<v>.dmg`, then codesign the DMG
@@ -968,7 +971,7 @@ flowchart LR
 6. `scripts/make-appcast.sh`:
    - Sparkle `sign_update --ed-key-file <(echo "$SPARKLE_ED_PRIVATE_KEY") clipAny-<v>.zip`
    - `generate_appcast --ed-key-file …` with HTTPS enclosure URLs pointing at the GitHub Release assets
-   - Publish `appcast.xml` to the `gh-pages` branch (`https://OWNER.github.io/clipany/appcast.xml`, placeholder)
+   - Publish `appcast.xml` to the `gh-pages` branch (its URL is `CLIPANY_APPCAST_URL`; the placeholder in `project.yml` is `https://updates.example.invalid/appcast.xml`)
 7. Create the GitHub Release with the DMG, ZIP, SHA-256 sums and release notes.
 
 Secrets (placeholders only in the repository): `CLIPANY_TEAM_ID`, `DEVELOPER_ID_CERT_P12_BASE64`, `DEVELOPER_ID_CERT_PASSWORD`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8_BASE64`, `SPARKLE_ED_PRIVATE_KEY`. The public key goes into `project.yml` as `CLIPANY_SPARKLE_PUBLIC_KEY: SPARKLE_PUBLIC_ED_KEY_PLACEHOLDER`.

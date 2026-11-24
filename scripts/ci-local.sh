@@ -19,7 +19,7 @@ SELF="$ROOT/scripts/ci-local.sh"
 cd "$ROOT"
 export PATH="$ROOT/.tools/bin:$PATH"
 
-STEPS=(select-xcode bootstrap generate lint format-lint build test-unit coverage module-deps release-signature)
+STEPS=(select-xcode bootstrap generate lint format-lint build test-unit coverage module-deps release-dry-run)
 
 PACKAGE="Packages/ClipAnyKit"
 DESTINATION="platform=macOS,arch=arm64"
@@ -101,13 +101,14 @@ step_module_deps() {
     scripts/check-module-deps.sh
 }
 
-# An ad-hoc signed Release build (never started), checked as a release would be,
-# except for the Developer ID, team and timestamp (T-085).
-step_release_signature() {
+# The release scripts with everything that needs no credentials (T-085, T-086): an
+# ad-hoc signed Release build (never started), checked as a release would be except for
+# the Developer ID, team and timestamp, then packaged as ZIP and DMG and checked again.
+step_release_dry_run() {
     use_xcode
     scripts/verify-signature.sh --self-test
-    xcodebuild_app -configuration Release build
-    scripts/verify-signature.sh --adhoc "$DERIVED_DATA/Build/Products/Release/clipAny.app"
+    scripts/build-release.sh --self-test
+    CLIPANY_DERIVED_DATA="$DERIVED_DATA" CLIPANY_DIST_DIR="$DERIVED_DATA/dist" scripts/build-release.sh --dry-run 0.0.0
 }
 
 run_step() {
@@ -122,7 +123,7 @@ run_step() {
         test-unit) step_test_unit ;;
         coverage) step_coverage ;;
         module-deps) step_module_deps ;;
-        release-signature) step_release_signature ;;
+        release-dry-run) step_release_dry_run ;;
         *)
             echo "ci-local: unknown step '$name' (see --list-steps)" >&2
             return 2
