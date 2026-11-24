@@ -23,9 +23,9 @@ The work runs as a pipeline with quality gates, with the main session as Coordin
 
 ## 2. Where things stand, and the exact next step
 
-Counts (102 tasks): **94 Done and verified · 1 Done but not verified (T-094) · 0 In progress · 7 Not started · 0 Blocked.**
+Counts (102 tasks): **95 Done and verified · 0 Done but not verified · 0 In progress · 7 Not started · 0 Blocked.**
 
-**Exact next step (updated 2026-11-24, fourth session):** T-090 to T-092 passed their gates on the first attempt, three of five (T-090, T-091, T-092, T-094, T-095). **Next: T-094.** After T-095, make sure this file is current and stop for a fresh session. M5 changes product code: gate with `make ci`, `make perf` when performance could change, the UI suite, and window-only screenshots for UI changes.
+**Exact next step (updated 2026-11-24, fourth session):** T-090, T-091, T-092 and T-094 passed their gates on the first attempt, four of five (T-090, T-091, T-092, T-094, T-095). **Next: T-095**, then make sure this file is current and stop for a fresh session. M5 changes product code: gate with `make ci`, `make perf` when performance could change, the UI suite, and window-only screenshots for UI changes.
 
 Rules from the user (2026-11-24): commit to `wip/handoff` only, never `main`, never push. Ask for the OK before **every** `make ci`, `make perf` or UI run (one OK may cover a listed set). After each run compare the real preferences with the backup: `cmp ~/Library/Preferences/com.clipany.app.plist ~/ClipAny-prefs-backup-20261124/com.clipany.app.file-copy.plist` (never change or restore them without asking). Log the HID idle time in every UI run. Don't weaken or skip tests; don't assume a failure was the desktop in use. Never mark a manual check as passed; **20** tasks have open ones (†; T-087 and T-089 were added in the third session); all are in `docs/release-checklist.md`, and all stay listed. A task is done only after its gate; otherwise "Done but not verified". Update this file and commit after each task. If blocked, record why and go on. Work without sub-agents unless the user asks.
 
@@ -157,7 +157,7 @@ Rules from the user (2026-11-24): commit to `wip/handoff` only, never `main`, ne
 | T-091 | Schema migration v2 (expiry, protected, collection, more lines) | Done and verified | 704c840 | `Kit/S/ClipHistory/Migrations.swift` | T-044, T-016 |
 | T-092 | Secure deletion end to end on every deletion path | Done and verified | 9cd4e59 | `Tests/ClipAnyAppTests/SecureDeletionEndToEndTests.swift`, `Kit/T/ClipHistoryTests/SecureDeletionTests.swift` | T-091, T-040 |
 | T-093 | Maximum item size (skip or truncate, with a notice) | Not started | — | `Kit/S/ClipMonitor/{PasteboardService,CaptureFilter}.swift`, `App/Sources/CaptureCoordinator.swift` | T-021, T-036 |
-| T-094 | Per-item expiry and the global "older than N days" rule | Done but not verified | — | `Kit/S/ClipHistory/ExpirySweeper.swift`, `App/Sources/LifecycleCoordinator.swift` | T-092 |
+| T-094 | Per-item expiry and the global "older than N days" rule | Done and verified | 5f40be4 | `Kit/S/ClipHistory/ExpirySweeper.swift`, `App/Sources/LifecycleCoordinator.swift` | T-092 |
 | T-095 | Protected (non-evictable) items | Not started | — | `Kit/S/ClipHistory/HistoryStore+Protect.swift`, `Kit/S/ClipHotkeys/{ShortcutNames,LocalShortcutMatcher}.swift` | T-091, T-032 |
 | T-096 | Snippets group | Not started | — | `Kit/S/ClipHistory/HistoryStore+Snippets.swift`, `Kit/S/ClipPopupUI/{PopupViewModel,Views/SnippetsSection}.swift` | T-091, T-033 |
 | T-097 | JSON export and import | Not started | — | `Kit/S/ClipHistory/{HistoryExporter,HistoryImporter,ExportSchema}.swift`, `Kit/S/ClipSettingsUI/StorageTab.swift` | T-091 |
@@ -230,7 +230,7 @@ See docs/STATUS.md and the T-084 note in `docs/03-tasks.md`. `PopupNotice` on th
 
 ## 5. Remaining work in order
 
-**Current (2026-11-24, fourth session):** (T-085 to T-092 done) T-092 → T-094 → T-095 → T-096 → T-097 → T-093 → T-098 → T-099 → T-100 (the user's order; it fits every dependency). Items 1 to 3 below are done; item 3 had no run of its own, the T-102 gate covered the whole tree. The manual checks are rows of `docs/release-checklist.md`.
+**Current (2026-11-24, fourth session):** (T-085 to T-092 and T-094 done) T-092 → T-094 → T-095 → T-096 → T-097 → T-093 → T-098 → T-099 → T-100 (the user's order; it fits every dependency). Items 1 to 3 below are done; item 3 had no run of its own, the T-102 gate covered the whole tree. The manual checks are rows of `docs/release-checklist.md`.
 
 1. **T-083** → **T-084** → watch items → batch 3 gate (with T-082).
 2. **T-101** (needs T-013, T-020) → **T-102** (needs T-021, T-070, T-084). New executor batch, own gate.
@@ -305,16 +305,16 @@ Swift 6 strict concurrency with code limited to Swift 6.0 features (CI target is
 
 ## 7. Known bugs, failing tests, failed approaches
 
-**Current (2026-11-24, fourth session):** last full gate on 9cd4e59 (T-092): CI 11/11, 0 warnings, package tests 608, Unit plan 141/0/2, UI suite 20/0/2, perf 12/0/0 (EC-02 106.45 MB of 110, NFR-04 56.52 of 80, popup window 251/256 ms of 300, popup open 13.9 ms, **history listed cold 790/795 ms of 1,000, up from 736/744 before T-091**: about 20 ms is the startup integrity check of the new index, the rest probably four more columns per row). **Unexplained:** in the T-084 gate a UI suite failed `testSettingsPassesAudit` and `testFullFlowWithoutMouse` at 11:26–11:27 and the two status-item launch tests passed instead of skipping; it did not come back in two later runs. The user hasn't said what happened on the Mac then.
+**Current (2026-11-24, fourth session):** last full gate on 5f40be4 (T-094): CI 11/11, 0 warnings, package tests 618, Unit plan 146/0/2, UI suite 21/0/2, perf 12/0/0 (EC-02 106.63 MB of 110, NFR-04 56.17 of 80, popup open 13.0 ms, history listed cold 807/820 ms of 1,000, **first popup window 272/286 ms of 300**). **Watch:** the first popup was 251/256 in the gate before. The status item, which comes before any T-094 code, rose by about 12 ms in the same run and the fifth launch was 249 ms, so it was probably the machine; not proven. History listed was 736/744 before T-091: about 20 ms is the startup integrity check of the new index, the rest probably four more columns per row. **Unexplained:** in the T-084 gate a UI suite failed `testSettingsPassesAudit` and `testFullFlowWithoutMouse` at 11:26–11:27 and the two status-item launch tests passed instead of skipping; it did not come back in two later runs. The user hasn't said what happened on the Mac then.
 
 **Checked at this handoff (T-083 tree):** SwiftLint and SwiftFormat clean; `test-lint-rules.sh` ok (8 rules); package build ok; `swift test` **562 passed, 0 failed**; `xcodebuild build-for-testing` 0 warnings; `check-module-deps` ok. **Not run:** app tests, UI tests, `make ci`, `make perf`, coverage (UI tests take over the desktop and the full run takes over 10 minutes).
 
 Known problems:
 
 - `SettingsUITests.testGeneralTabShowsShortcutRecorders` failed once (2026-11-24 01:24 run, section 4) and passed in the idle run at 02:21. The cause of the failure is not proven.
-- Two open watch items, 4 and 5 (section 4). `make perf` runs have also left `com.clipany.app.perftests.*.plist` files in `~/Library/Preferences`: 119 after the T-092 gate, four more per run (not removed).
+- Two open watch items, 4 and 5 (section 4). `make perf` runs have also left `com.clipany.app.perftests.*.plist` files in `~/Library/Preferences`: 123 after the T-094 gate, four more per run (not removed).
 - Storage gaps: copies over 50 MB are skipped silently (T-093); no total disk limit (accepted). T-101 and T-102 are fixed.
-- 2 `LaunchUITests` status-item tests skip on macOS 26+ by design. UI suite baseline: 20/0/2.
+- 2 `LaunchUITests` status-item tests skip on macOS 26+ by design. UI suite baseline: 21/0/2 (since T-094).
 - ⌃Space (default preview shortcut, F-31) never reached the app in the UI tests on this host. Early audit runs synthesized ⌃Space, which may have switched the user's keyboard layout. Tests now use ⌥Y.
 - Not verified: Xcode 16 build (including use of `mach_task_self_`), macOS 14, EC-02 on an optimized build; T-079's pre-filters were compared only on macOS 27.
 - Small: the `ThumbnailCache` comment claims "least recently used" eviction, which NSCache doesn't promise; a row cut with "…" also cuts the newline symbol (F-50 AC2); search index rebuild costs about 9 ms per 1,000 items per recorded copy.

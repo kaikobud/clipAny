@@ -1845,27 +1845,27 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `PopupOpenPerformanceTests.testPopupUnder100msAfterOversizeCopy` (F-66 AC1)
   - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-094 · Per-item expiry and the global "older than N days" rule
+### - [x] T-094 · Per-item expiry and the global "older than N days" rule
 - **Module:** HistoryStore + App + PopupUI + Settings (UI) · **Covers:** F-63 · **Depends on:** T-092 · **Size:** M
 - **Files:** `Kit/S/ClipHistory/ExpirySweeper.swift`, `App/Sources/LifecycleCoordinator.swift` (sweep on launch and hourly through the `Clock`), `Kit/S/ClipPopupUI/Views/PreviewView.swift` ("Expire after…" menu: 1 h, 1 day, 7 days, never), `Kit/S/ClipSettingsUI/StorageTab.swift`, `Kit/T/ClipHistoryTests/ExpirySweepTests.swift`
 - **Outline:**
   - The sweep deletes unpinned history items with `lastCopiedAt < now - N days` when the rule is on, and any item with `expiresAt < now`, through the scrubbing delete path.
   - A timer fires at the next `expiresAt`, so per-item TTLs aren't limited to the hourly cadence.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `ExpirySweepTests.testUnpinnedOlderThan7DaysRemovedOnSweep` (F-63 AC1)
     - `ExpirySweepTests.testSweepRunsOnLaunchAndHourly` (F-63 AC1)
     - `ExpirySweepTests.testPerItemTTLRemovedAfter61Minutes` (F-63 AC2)
     - `ExpirySweepTests.testExpiredItemScrubbed` (F-63 AC2, F-65)
     - `ExpirySweepTests.testPinsNeverExpireByGlobalRule`
     - Also: `ExpirySweepTests.testFailedSweepWaitsBeforeTheNext`, `PreviewExpiryTests.testChoicesSetTheShownItemsExpiry`, `PreviewExpiryTests.testNotOfferedWithoutItemOrEditor`, `PreviewExpiryTests.testMenuItemsReachTheModel`, `StorageSettingsModelTests.testExpiryControlsWriteSettingsOnly`, `ExpiryTests.testOldItemsRemovedAtLaunchBeforeTheListIsRead`, `ExpiryTests.testPreviewExpiryRemovesItemRowAndSearchDocument`, `ExpiryTests.testShutdownStopsTheSweeper`, `SecureDeletionEndToEndTests.testZZSecretGoneAfterExpiryAndQuit`, `PopupUITests.testExpireAfterMenuSetsExpiry`
-    - (T-094, done but not verified:
+    - (T-094:
       - The sweep is wired in `AppEnvironment+Expiry.swift` (not `LifecycleCoordinator`), before the list and the index are read at launch.
       - A changed age limit waits for the next hourly sweep or launch, so typing a number deletes nothing.
       - **Interpretation:** the age limit spares protected items and snippets as well as pins; an item's own time to live applies to any item.
       - The menu is AppKit's pull-down button, which offers AXShowMenu and AXPress, so the audit's menu filter isn't extended.
       - Three faults put in by hand (global rule on every sweep, no wake-up for a single item, no wait after a failure) each made tests fail.)
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-095 · Protected (non-evictable) items
 - **Module:** HistoryStore + Hotkeys + PopupUI · **Covers:** F-67 · **Depends on:** T-091, T-032 · **Size:** S
