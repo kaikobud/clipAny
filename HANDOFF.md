@@ -23,9 +23,9 @@ The work runs as a pipeline with quality gates, with the main session as Coordin
 
 ## 2. Where things stand, and the exact next step
 
-Counts (102 tasks): **83 Done and verified · 1 Done but not verified (T-084) · 0 In progress · 18 Not started · 0 Blocked.**
+Counts (102 tasks): **84 Done and verified · 0 Done but not verified · 0 In progress · 18 Not started · 0 Blocked.**
 
-**Exact next step (updated 2026-11-24):** the T-084 gate (`make ci`, `make perf`, one more UI suite, window-only screenshots of the badge and notice), then watch items 2-5, T-101, T-102, T-085 to T-100. Commit to `wip/handoff` only; never `main`, never push (user, 2026-11-24). Ask for the user's OK and an idle Mac before every `make ci` or UI test run (and `make perf`). Compare the real preferences with the backup after each run. Never mark a manual check as passed; 18 tasks have open ones (†). Stop after every 5 tasks for a fresh session (the first five: T-082, T-083, T-084, T-101, T-102).
+**Exact next step (updated 2026-11-24 after the T-084 gate):** watch items 2-5 (section 4), then T-101, T-102, T-085 to T-100. Commit to `wip/handoff` only; never `main`, never push (user, 2026-11-24). Ask for the user's OK and an idle Mac before every `make ci` or UI test run (and `make perf`). Compare the real preferences with the backup after each run. Never mark a manual check as passed; 18 tasks have open ones (†). Stop after every 5 tasks for a fresh session (the first five: T-082, T-083, T-084, T-101, T-102).
 
 ## 3. Task table
 
@@ -133,7 +133,7 @@ Counts (102 tasks): **83 Done and verified · 1 Done but not verified (T-084) ·
 | T-081 † | Reliability NFR-18: crash, kill -9 and sleep/wake | Done and verified | 13d64ab | `Kit/Package.swift` | T-021, T-015 |
 | T-082 † | Accessibility: VoiceOver labels, keyboard-only use, Reduce Motion, Increase Contrast, audits | Done and verified | 20d3deb, b7b78b6 | `Tests/ClipAnyUITests/AccessibilityAuditUITests.swift`, `Kit/S/ClipPopupUI/Views/` | T-059, T-066, T-067, T-068, T-072, T-058 |
 | T-083 † | Localization: String Catalogs, German, fallback, pseudo-localisation | Done and verified | b346ecd, 8ed8f4a | `App/Resources/Localizable.xcstrings`, `.swiftlint.yml`, `Kit/T/ClipSharedTests/LocalizationCatalogTests.swift`, `Tests/ClipAnyUITests/PseudoLocalizationUITests.swift` | T-082 |
-| T-084 | Edge-case polish: missing files, live updates | Done but not verified | see `git log` (T-084) | `Kit/S/ClipShared/FileAvailability.swift`, `Kit/S/ClipPaster/Paster.swift`, `Kit/S/ClipPopupUI/{MissingFilesModel,PopupNotice}.swift` | T-059, T-032 |
+| T-084 | Edge-case polish: missing files, live updates | Done and verified | f4a7ae0, a40355a | `Kit/S/ClipShared/FileAvailability.swift`, `Kit/S/ClipPaster/Paster.swift`, `Kit/S/ClipPopupUI/{MissingFilesModel,PopupNotice}.swift` | T-059, T-032 |
 | T-101 | Multi-image copies de-duplicate on every image | Not started | — | `Kit/S/ClipShared/ContentHash.swift`, `Kit/S/ClipMonitor/{ContentHasher,ClipBuilder}.swift` | T-013, T-020 |
 | T-102 | Tell the user when a copy is not saved because the disk is full | Not started | — | `Kit/S/ClipHistory/{HistoryStoreError,BlobStore,HistoryStore+Record}.swift`, `Kit/S/ClipMonitor/{MonitorEvent,ClipboardMonitor}.swift` | T-021, T-070, T-084 |
 
@@ -214,11 +214,9 @@ Left to do:
 4. Decide on the deviation: one app-wide catalog instead of one per module, `Package.swift` unchanged. Architecture §2.1 already says one catalog. My recommendation: accept.
 5. Commit, then run the gate for T-082 and T-083 together with T-084.
 
-### T-084: missing files, live updates (gate attempt 2 FAILED in the second UI suite; attempt 3 is next)
+### T-084: missing files, live updates (gate PASSED 2026-11-24, attempt 3)
 
-Attempt 1 (4217723): one new test had a race; fixed in a40355a. Attempt 2 (a40355a): `make ci` 126/0/2, `make perf` 12/0/0 and 50 iterations of the fixed test passed; the separate UI suite was 19/2/0, cause not proven (docs/STATUS.md). Left: the UI suite again, **with the HID idle time logged**, and the badge screenshots. If it fails again, stop and ask the user (3 attempts).
-
-Package tests, lint, the app build and module-deps pass. **Not done:** a green second UI suite, screenshots. Details in the T-084 note in `docs/03-tasks.md`. `PopupNotice` on the view model is there for T-102 and T-093. The drafts folder is deleted.
+See docs/STATUS.md and the T-084 note in `docs/03-tasks.md`. `PopupNotice` on the view model is there for T-102 and T-093. In attempt 2 a separate UI suite failed two tests at 11:26–11:27; it passed on the next run; **the cause is not proven**. If `testSettingsPassesAudit` or `testFullFlowWithoutMouse` fails again, treat it as a real problem. Log the HID idle time in every UI run.
 
 ### Watch items of batch 3 (1 fixed, 4 open)
 

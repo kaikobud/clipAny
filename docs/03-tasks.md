@@ -1598,7 +1598,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - **Footer at 300 pt:** the gate screenshots showed its labels wrapping, in English too; the line limit around the buttons had no effect. It is now on each label (`PopupLayoutTests.testFooterLabelsNeverWrapAtMinimumWidth` failed before the fix), so long labels are cut.)
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-084 · Edge-case polish: missing files, live updates
+### - [x] T-084 · Edge-case polish: missing files, live updates
 - **Module:** PopupUI + Paster · **Covers:** EC-03, EC-30, F-05 (robustness) · **Depends on:** T-059, T-032 · **Size:** S
 - **Files:** `Kit/S/ClipPopupUI/RowModel.swift` ("missing" badge), `Kit/S/ClipPaster/Paster.swift` (skip missing URLs), `Kit/T/ClipPopupUITests/{RowModelTests,PopupViewModelTests}.swift`, `Kit/T/ClipPasterTests/PasterTests.swift`
 - **Outline:**
@@ -1606,7 +1606,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - An all-missing item pastes nothing and shows a notice.
   - **Polish noted by T-077:** `CaptureCoordinator.recognize` (`App/Sources/CaptureCoordinator+OCR.swift:93-96`) loads the whole original with `history.content(for:)` before it checks the 20-megapixel limit from the header, so an oversized image is read in full and then skipped. Check the size first (the summary has it). No claim about its effect on the footprint is made.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `RowModelTests.testMissingFileBadge` (EC-03)
     - `PasterTests.testMissingFilesSkipped` (EC-03)
     - `PasterTests.testAllMissingShowsNotice`
@@ -1618,7 +1618,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - **OCR:** the size captured with the item decides before the content is loaded (`CaptureCoordinatorTests.testOversizedImageIsSkippedWithoutLoadingIt`).
     - **Also tested:** `MissingFilesModelTests`, `FileAvailabilityTests`, `PopupCoordinatorTests.testMissingFileKeepsPopupOpenWithNotice`, and the T-082 audits over the badge and the notice in four appearances and German (`AccessibilityAuditUITests.testMissingFileBadgeAndNoticePassAudit`). German not reviewed by a native speaker.
     - **Not verified:** that checking a file in Desktop, Documents or Downloads never shows a macOS privacy prompt (the check reads no file or folder contents), and an unreachable network volume.)
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-101 · Multi-image copies de-duplicate on every image
 - **Module:** ClipboardMonitor + Shared · **Covers:** F-37 (EC-33) · **Depends on:** T-013, T-020 · **Size:** S
