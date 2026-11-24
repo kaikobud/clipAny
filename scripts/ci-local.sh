@@ -101,13 +101,14 @@ step_module_deps() {
     scripts/check-module-deps.sh
 }
 
-# The release scripts with everything that needs no credentials (T-085, T-086): an
+# The release scripts with everything that needs no credentials (T-085 to T-087): an
 # ad-hoc signed Release build (never started), checked as a release would be except for
 # the Developer ID, team and timestamp, then packaged as ZIP and DMG and checked again.
 step_release_dry_run() {
     use_xcode
     scripts/verify-signature.sh --self-test
     scripts/build-release.sh --self-test
+    scripts/notarize.sh --self-test
     CLIPANY_DERIVED_DATA="$DERIVED_DATA" CLIPANY_DIST_DIR="$DERIVED_DATA/dist" scripts/build-release.sh --dry-run 0.0.0
 }
 

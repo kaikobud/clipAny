@@ -967,6 +967,8 @@ flowchart LR
    - `xcrun notarytool submit <file> --key AuthKey.p8 --key-id $ASC_KEY_ID --issuer $ASC_ISSUER_ID --wait` for the ZIP's app and the DMG
    - `xcrun stapler staple` on the app (before zipping) and on the DMG
    - `xcrun stapler validate`
+   - anything but "Accepted" prints Apple's log and fails
+   - `--check-env` checks the credentials, `--self-test` runs with stubs for Apple's tools (CI)
    - `spctl -a -vv -t install clipAny-<v>.dmg` must say "Notarized Developer ID"
 6. `scripts/make-appcast.sh`:
    - Sparkle `sign_update --ed-key-file <(echo "$SPARKLE_ED_PRIVATE_KEY") clipAny-<v>.zip`
