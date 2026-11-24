@@ -1790,18 +1790,18 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 
 ## M5: P2 extras
 
-### - [ ] T-091 · Schema migration v2 (expiry, protected, collection)
+### - [x] T-091 · Schema migration v2 (expiry, protected, collection)
 - **Module:** HistoryStore + Shared · **Covers:** INFRA, F-63, F-64, F-67 (schema), F-50 (AC2) · **Depends on:** T-044, T-016 · **Size:** S
 - **Files:** `Kit/S/ClipHistory/Migrations.swift` (`v2_p2Extras`), `Kit/S/ClipHistory/ItemRecord.swift`, `Kit/T/ClipHistoryTests/MigrationTests.swift`
 - **Outline:** Architecture §4.2. `ClipSummary` gets real values. Eviction and clear predicates are updated per §4.4. **Added by the user on 2026-11-24:** a "more lines" flag, so a copied multi-line item gets its newline symbol (F-50 AC2).
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `MigrationTests.testV1FixtureMigratesToV2PreservingData`
     - `MigrationTests.testV2DefaultsForExistingRows`
     - `MigrationTests.testSecureDeleteStillOnAfterMigration`
     - Also: `MigrationTests.testV2MarksExistingMultiLineItems`, `DatabaseSetupTests.testMigratorAppliesV2Schema`, `EvictionTests.testProtectedAndSnippetsAreNoEvictionCandidates`, `EvictionTests.testEvictionCountReadsOnlyAnIndex`, `HistoryStoreDeleteTests.testClearScopesWithProtectedAndSnippets`, `TitleSanitizerTests.testFirstLineTellsWhetherThereAreMore`, `ClipBuilderTests.testMultiLineTextIsMarked`, `SpecialSymbolsTests.testCopiedMultiLineItemGetsNewlineSymbol`
-    - (T-091, done but not verified: 11 tests failed before the implementation; `testSecureDeleteStillOnAfterMigration` passes without it too and guards against a regression. `testMigratorAppliesV1Schema` now checks the v1 migration alone, so an edit of the released migration is still caught. "More lines" counts any line break in the text, also a leading or trailing one. All on the committed fixture's copies and temporary folders.)
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - (T-091: 11 tests failed before the implementation; `testSecureDeleteStillOnAfterMigration` passes without it too and guards against a regression. `testMigratorAppliesV1Schema` now checks the v1 migration alone, so an edit of the released migration is still caught. "More lines" counts any line break in the text, also a leading or trailing one. In a row cut with "…" (AC1) the newline symbol is cut too. All on the committed fixture's copies and temporary folders.)
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-092 · Secure deletion end to end on every deletion path
 - **Module:** HistoryStore + App · **Covers:** F-65, NFR-13, EC-24 · **Depends on:** T-091, T-040 · **Size:** M
