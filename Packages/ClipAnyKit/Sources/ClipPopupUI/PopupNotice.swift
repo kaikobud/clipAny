@@ -4,6 +4,10 @@ import Foundation
 public enum PopupNotice: Sendable, Equatable {
     /// Every file of the chosen item was moved or deleted, so nothing was copied or pasted (EC-03).
     case filesMissing
+    /// The last copy was not saved because the disk is full (EC-34).
+    case diskFull
+    /// As ``diskFull``, but a later copy was saved before the popup showed it.
+    case diskWasFull
 
     /// Also spoken by VoiceOver.
     public var message: String {
@@ -13,14 +17,36 @@ public enum PopupNotice: Sendable, Equatable {
                 localized: "Nothing was copied. The original files were moved or deleted.",
                 comment: "Popup notice: every file of the chosen item is gone, so it was neither copied nor pasted (EC-03)."
             )
+        case .diskFull:
+            String(
+                localized: "The disk is full, so the last copy was not saved. ⌘V still pastes it.",
+                comment: "Popup notice: the copy isn't in the history, but it is still on the clipboard (EC-34)."
+            )
+        case .diskWasFull:
+            String(
+                localized: "The disk was full, so an earlier copy was not saved.",
+                comment: "Popup notice: a later copy was saved again (EC-34)."
+            )
         }
     }
 }
 
 public extension PopupViewModel {
-    /// Shows `notice` until the next command, query change or close.
+    /// Shows `notice` until the next command, query change or close; with the popup
+    /// closed, when it opens next.
     func show(_ notice: PopupNotice) {
+        guard isPopupOpen else {
+            pendingNotice = notice
+            return
+        }
         self.notice = notice
         onNotice?(notice)
+    }
+
+    /// A copy was saved again: a "disk full" notice still waiting for the popup says so.
+    func copyWasSaved() {
+        if pendingNotice == .diskFull {
+            pendingNotice = .diskWasFull
+        }
     }
 }

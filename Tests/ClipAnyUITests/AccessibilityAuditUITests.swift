@@ -95,6 +95,28 @@ final class AccessibilityAuditUITests: XCTestCase {
         }
     }
 
+    /// The notice that a copy was not saved because the disk is full (EC-34), in every
+    /// appearance and in German. The failure is reported to the app; no disk is filled.
+    func testDiskFullNoticePassesAudit() throws {
+        let runs = ["light", "dark", "highContrastLight", "highContrastDark"].map { ($0, SettingsLanguage.english) }
+            + [("light", SettingsLanguage.german)]
+        for (appearance, language) in runs {
+            let harness = UITestApp(
+                seed: ["kept item"],
+                extraArguments: ["-previewAutoOpen", "<false/>", "-ClipAnyUITestAppearance", appearance] + language.arguments
+            )
+            harness.launch()
+            defer { harness.tearDown() }
+            XCTAssertTrue(harness.waitForRowCount(1))
+            harness.requestDiskFullReport()
+            let notice = harness.app.staticTexts["popupNotice"]
+            XCTAssertTrue(notice.waitForExistence(timeout: 5), "\(appearance), \(language): the notice is shown")
+            let text = language == .german ? "Das Volume ist voll" : "The disk is full"
+            XCTAssertTrue(AuditFilter.text(of: notice).hasPrefix(text), AuditFilter.text(of: notice))
+            try audit(harness, "\(appearance), \(language): disk-full notice")
+        }
+    }
+
     private func auditSettings(appearance: String, language: SettingsLanguage) throws {
         let harness = UITestApp(
             seed: ["Pinned text"],

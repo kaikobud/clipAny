@@ -81,6 +81,6 @@ Content is **not encrypted** by clipAny itself.
 I found these by reading the code. I did not run tests for them.
 
 1. **There is no total disk limit.** Only the number of items and the size of each are capped. The theoretical worst case is about 10 GB at 200 items and about 490 GB at 9,999 items, plus pinned items. Settings › Storage shows the current size. This stays as it is for now (decided on 2026-11-24).
-2. **If the disk is full, the copy is not saved and no message appears.** The failure is only logged. A message is **planned** (T-102).
+2. ~~If the disk is full, the copy is not saved and no message appears.~~ **Fixed** (T-102): the popup says so (at the next opening if it is closed), and a notification is shown if those are on. The copy itself is still not saved, ⌘V still pastes it, and nothing is deleted to make room.
 3. ~~Two multi-image copies that start with the same image are treated as the same item.~~ **Fixed** (T-101): every image counts, in order, so A + B and A + C are two items. A multi-image item saved before the fix keeps its old key, so copying it again adds a new item.
 4. **Copies over 50 MB are skipped without a message** until T-093.

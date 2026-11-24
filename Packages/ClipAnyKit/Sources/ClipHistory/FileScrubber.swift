@@ -54,6 +54,6 @@ enum FileScrubber {
     }
 
     static func posixError(_ operation: String, _ code: Int32) -> HistoryStoreError {
-        .blobIO("\(operation) failed: \(String(cString: strerror(code)))")
+        DiskFull.isCode(code) ? .diskFull : .blobIO("\(operation) failed: \(String(cString: strerror(code)))")
     }
 }

@@ -22,6 +22,9 @@
         static let closePopup = Notification.Name("com.clipany.uitests.closePopup")
         /// Toggles the preview of the selected row (⌃Space, F-31), for EC-02.
         static let togglePreview = Notification.Name("com.clipany.uitests.togglePreview")
+        /// Reports a copy that could not be saved because the disk is full (EC-34); no
+        /// test fills a real disk.
+        static let reportDiskFull = Notification.Name("com.clipany.uitests.reportDiskFull")
         /// Settings on `tab`.
         static func openSettings(on tab: SettingsTab) -> Notification.Name {
             Notification.Name("com.clipany.uitests.openSettings.\(tab.rawValue)")
@@ -60,6 +63,12 @@
                     if let log {
                         environment.markPreviewCommit(mark: { log.mark($0) }, value: { log.value($0, $1) })
                     }
+                }
+            })
+            observers.append(center.addObserver(forName: Self.reportDiskFull, object: token, queue: .main) { [weak environment] _ in
+                MainActor.assumeIsolated {
+                    Log.logger(.app).notice("UI test reported a full disk")
+                    Task { await environment?.capture.handle(.diskFull) }
                 }
             })
             observers.append(center.addObserver(forName: Self.openSettings, object: token, queue: .main) { [weak environment] _ in

@@ -17,10 +17,17 @@ actor BlobStore {
     let directory: URL
     /// Test seam: called after a scrub's zero-fill and `fsync`, before truncation.
     private let afterZeroFill: (@Sendable (URL) -> Void)?
+    /// Test seam: an `errno` a write fails with once its bytes are in the temporary file.
+    private let writeFault: (@Sendable () -> Int32?)?
 
-    init(directory: URL, afterZeroFill: (@Sendable (URL) -> Void)? = nil) {
+    init(
+        directory: URL,
+        afterZeroFill: (@Sendable (URL) -> Void)? = nil,
+        writeFault: (@Sendable () -> Int32?)? = nil
+    ) {
         self.directory = directory
         self.afterZeroFill = afterZeroFill
+        self.writeFault = writeFault
     }
 
     /// Writes `data` to a new blob file (mode 0600) and returns its name.
@@ -34,6 +41,9 @@ actor BlobStore {
         do {
             try data.withUnsafeBytes { buffer in
                 try FileScrubber.writeAll(descriptor, buffer)
+            }
+            if let code = writeFault?() {
+                throw Self.posixError("write", code)
             }
             guard fsync(descriptor) == 0 else { throw Self.posixError("fsync", errno) }
             close(descriptor)

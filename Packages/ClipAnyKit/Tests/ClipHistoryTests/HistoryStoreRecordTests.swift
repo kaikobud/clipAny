@@ -298,6 +298,89 @@ struct HistoryStoreRecordTests {
     }
 }
 
+/// A full disk (EC-34, NFR-18). The errors are injected; no real disk is filled.
+extension HistoryStoreRecordTests {
+    /// A store whose records fail with `error` while it is set.
+    private static func store(failing error: OSAllocatedUnfairLock<DatabaseError?>) throws -> HistoryStore {
+        try HistoryStore.inMemory(clock: ManualClock(), recordFaultHook: { _ in
+            if let error = error.withLock({ $0 }) {
+                throw error
+            }
+        })
+    }
+
+    @Test func testDiskFullFromDatabaseReported() async throws {
+        let fault = OSAllocatedUnfairLock<DatabaseError?>(initialState: DatabaseError(resultCode: .SQLITE_FULL))
+        let store = try Self.store(failing: fault)
+        await #expect(throws: HistoryStoreError.diskFull) {
+            try await store.record(Fixtures.text("lost"), policy: Fixtures.policy200)
+        }
+        #expect(HistoryStoreError.diskFull.isDiskFull)
+
+        // Any other failure stays what it is.
+        fault.withLock { $0 = DatabaseError(resultCode: .SQLITE_CONSTRAINT) }
+        await #expect(throws: DatabaseError.self) {
+            try await store.record(Fixtures.text("lost"), policy: Fixtures.policy200)
+        }
+        #expect(!HistoryStoreError.blobIO("x").isDiskFull)
+
+        // Where else a full disk can come from, and what isn't one.
+        func posix(_ code: Int32) -> NSError {
+            NSError(domain: NSPOSIXErrorDomain, code: Int(code))
+        }
+        #expect(DiskFull.isCause(of: posix(ENOSPC)))
+        #expect(DiskFull.isCause(of: posix(EDQUOT)))
+        #expect(!DiskFull.isCause(of: posix(EACCES)))
+        #expect(DiskFull.isCause(of: CocoaError(.fileWriteOutOfSpace)))
+        #expect(DiskFull.isCause(of: NSError(domain: NSCocoaErrorDomain, code: 512, userInfo: [NSUnderlyingErrorKey: posix(ENOSPC)])))
+        let ioError = DatabaseError(resultCode: .SQLITE_IOERR)
+        #expect(DiskFull.isCause(of: ioError, systemErrno: EDQUOT))
+        #expect(!DiskFull.isCause(of: ioError, systemErrno: EIO))
+    }
+
+    /// The blob's bytes are partly on disk when the write fails: the temporary file is
+    /// removed and no item exists.
+    @Test(arguments: [ENOSPC, EDQUOT])
+    func testDiskFullFromBlobWriteLeavesNoPartialItem(code: Int32) async throws {
+        let temp = try TempDataDirectory()
+        defer { temp.remove() }
+        let blobs = BlobStore(directory: temp.url, writeFault: { code })
+        let store = try HistoryStore.inMemory(clock: ManualClock(), blobs: blobs, recordFaultHook: nil)
+        let large = String(repeating: "x", count: BlobStore.inlineLimit + 1)
+
+        await #expect(throws: HistoryStoreError.diskFull) {
+            try await store.record(Fixtures.text(large), policy: Fixtures.policy200)
+        }
+
+        #expect(try await blobs.storedNames().isEmpty)
+        #expect(try await store.summaries(sort: .lastCopied).isEmpty)
+    }
+
+    /// Nothing is deleted to make room, and recording works again once there is room.
+    @Test func testDiskFullKeepsExistingHistory() async throws {
+        let fault = OSAllocatedUnfairLock<DatabaseError?>(initialState: nil)
+        let store = try Self.store(failing: fault)
+        let policy = RetentionPolicy(historyLimit: 2, sort: .lastCopied)
+        for (offset, text) in ["one", "two"].enumerated() {
+            _ = try await store.record(Fixtures.text(text, at: Double(offset)), policy: policy)
+        }
+        let before = try await store.summaries(sort: .lastCopied)
+
+        fault.withLock { $0 = DatabaseError(resultCode: .SQLITE_FULL) }
+        for text in ["three", "one"] {
+            await #expect(throws: HistoryStoreError.diskFull) {
+                try await store.record(Fixtures.text(text, at: 9), policy: policy)
+            }
+        }
+        #expect(try await store.summaries(sort: .lastCopied) == before, "neither evicted nor merged")
+        #expect(try await store.integrityCheck())
+
+        fault.withLock { $0 = nil }
+        _ = try await store.record(Fixtures.text("three", at: 10), policy: policy)
+        #expect(try await store.summaries(sort: .lastCopied).map(\.title) == ["three", "two"])
+    }
+}
+
 /// A flag the fault hook reads; set from the test.
 final class FaultSwitch: Sendable {
     private let state = OSAllocatedUnfairLock(initialState: false)

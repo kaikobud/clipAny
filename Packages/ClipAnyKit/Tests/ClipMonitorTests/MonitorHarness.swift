@@ -26,10 +26,13 @@ final class MonitorHarness {
     let monitor: ClipboardMonitor
     private var iterator: AsyncStream<MonitorEvent>.Iterator
 
-    /// - Parameter store: defaults to a new in-memory store.
+    /// - Parameters:
+    ///   - store: defaults to a new in-memory store.
+    ///   - recorder: records instead of `store` (injected failures).
     init(
         rules: CaptureRules = CaptureRules(),
         store: HistoryStore? = nil,
+        recorder: (any ClipRecording)? = nil,
         frontmost: AppIdentity? = nil,
         appName: @escaping @Sendable (String) -> String? = { _ in nil },
         signposts: PerfSignposter = PerfSignposter()
@@ -40,7 +43,7 @@ final class MonitorHarness {
         self.store = try store ?? HistoryStore.inMemory()
         monitor = ClipboardMonitor(
             pasteboard: service,
-            recorder: self.store,
+            recorder: recorder ?? self.store,
             frontmost: FixedFrontmost(app: frontmost),
             clock: clock,
             rules: rules,

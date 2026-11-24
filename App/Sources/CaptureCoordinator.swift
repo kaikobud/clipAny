@@ -32,6 +32,11 @@ final class CaptureCoordinator {
     var recentCopyDidChange: (@MainActor (String?) -> Void)?
     /// F-59: an item was recorded or merged (never for a skipped copy).
     var itemRecorded: (@MainActor (ClipSummary) -> Void)?
+    /// EC-34: a copy was not saved because the disk is full; once per run of failures.
+    var diskDidFill: (@MainActor () -> Void)?
+    /// EC-34: a copy was saved again after ``diskDidFill``.
+    var copySavedAfterDiskFull: (@MainActor () -> Void)?
+    private var hasReportedDiskFull = false
     /// The item whose text the menu bar shows (F-48).
     private(set) var recentCopyID: ItemID?
     /// Events handled so far (tests wait on it).
@@ -92,6 +97,7 @@ final class CaptureCoordinator {
     func handle(_ event: MonitorEvent) async {
         switch event {
         case let .recorded(id, kind):
+            copyWasSaved()
             await rebuildIndex()
             let summary = await updateRecentCopy(id)
             if let summary {
@@ -101,6 +107,7 @@ final class CaptureCoordinator {
                 scheduleOCR(for: id, pixelSize: summary?.pixelSize)
             }
         case let .merged(id):
+            copyWasSaved()
             await rebuildIndex()
             if let summary = await updateRecentCopy(id) {
                 itemRecorded?(summary)
@@ -115,11 +122,25 @@ final class CaptureCoordinator {
             cancelOCR(for: ids)
             itemsRemoved(ids)
             await index.remove(Set(ids))
+        case .diskFull:
+            reportDiskFull()
         case .skipped, .tooLarge:
             // Nothing recorded (a private copy is never shown, NFR-11): the title stays.
             break
         }
         handledEventCount += 1
+    }
+
+    private func reportDiskFull() {
+        guard !hasReportedDiskFull else { return }
+        hasReportedDiskFull = true
+        diskDidFill?()
+    }
+
+    private func copyWasSaved() {
+        guard hasReportedDiskFull else { return }
+        hasReportedDiskFull = false
+        copySavedAfterDiskFull?()
     }
 
     /// F-48: the menu bar shows item `id`'s text (none for images, files, colours).

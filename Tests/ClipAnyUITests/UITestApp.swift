@@ -230,6 +230,11 @@ struct UITestApp {
         request("com.clipany.uitests.openPopup", reason: reason)
     }
 
+    /// Reports to the app that a copy could not be saved (EC-34).
+    func requestDiskFullReport() {
+        request("com.clipany.uitests.reportDiskFull", reason: "stands for a full disk")
+    }
+
     /// Posts a UI-test request (`UITestRequests` in the app), addressed by this test's
     /// pasteboard name so only this app instance reacts, and logs why.
     private func request(_ name: String, reason: String) {

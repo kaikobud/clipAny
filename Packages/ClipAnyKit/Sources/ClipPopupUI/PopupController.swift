@@ -194,6 +194,8 @@ public final class PopupController {
             let state = viewModel.listState
             if state == .loading || state == .unavailable, let message = state.message {
                 announce(message)
+            } else if let notice = viewModel.notice {
+                announce(notice.message)
             }
         }
     }

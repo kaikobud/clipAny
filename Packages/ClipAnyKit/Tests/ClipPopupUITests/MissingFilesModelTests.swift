@@ -117,4 +117,32 @@ struct MissingFilesModelTests {
         harness.viewModel.didClose()
         #expect(harness.viewModel.notice == nil)
     }
+
+    /// A notice that comes while the popup is closed waits for the next opening, also
+    /// when that opening clears an old query; it isn't shown twice.
+    @Test func testNoticeWaitsForTheNextOpening() async {
+        let harness = await Harness(items("a", "b"))
+        await harness.type("a")
+        harness.viewModel.didClose()
+
+        harness.viewModel.show(.diskFull)
+        #expect(harness.viewModel.notice == nil)
+        harness.viewModel.willOpen()
+        #expect(harness.viewModel.notice == .diskFull)
+
+        harness.viewModel.didClose()
+        harness.viewModel.willOpen()
+        #expect(harness.viewModel.notice == nil)
+    }
+
+    /// A later copy was saved before the popup opened: ⌘V no longer pastes the lost one,
+    /// so the notice says what happened instead.
+    @Test func testWaitingDiskFullNoticeChangesOnceACopyIsSaved() async {
+        let harness = await Harness(items("a"))
+        harness.viewModel.didClose()
+        harness.viewModel.show(.diskFull)
+        harness.viewModel.copyWasSaved()
+        harness.viewModel.willOpen()
+        #expect(harness.viewModel.notice == .diskWasFull)
+    }
 }

@@ -1661,6 +1661,11 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `ClipboardMonitorTests.testOtherRecordFailureIsLoggedOnly`
     - `CaptureCoordinatorTests.testDiskFullShowsOneNoticeUntilNextSave` (EC-34)
     - `CaptureCoordinatorTests.testDiskFullNotifiesOnlyWhenNotificationsOn` (F-59)
+    (T-102:
+    - **Error:** `HistoryStoreError.diskFull`, recognised by `DiskFull` from `SQLITE_FULL`, `ENOSPC`, `EDQUOT` (also behind an SQLite I/O error and as a Foundation error). The monitor sees it through `DiskFullReporting` (ClipShared) and emits `MonitorEvent.diskFull`.
+    - **Notice:** T-084's `PopupNotice`. With the popup closed it waits for the next opening. If a later copy was saved meanwhile, it says that an earlier copy was not saved, because ⌘V no longer pastes it.
+    - **Audits:** `AccessibilityAuditUITests.testDiskFullNoticePassesAudit` (four appearances and German; DEBUG request `reportDiskFull`). German not reviewed by a native speaker.
+    - **Only records:** other writes that fail on a full disk (touch, pin, edit, create from search) are still only logged.)
   - [ ] The notice passes the T-082 audits and has German text (not reviewed by a native speaker, as T-083).
   - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 

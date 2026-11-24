@@ -277,6 +277,9 @@ public actor ClipboardMonitor {
             }
         } catch {
             logFailure("record", error)
+            if (error as? any DiskFullReporting)?.isDiskFull == true {
+                emit(.diskFull)
+            }
         }
     }
 

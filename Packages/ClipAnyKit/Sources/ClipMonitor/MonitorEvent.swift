@@ -19,6 +19,8 @@ public enum MonitorEvent: Sendable, Equatable {
     case skipped(SkipReason)
     /// The copy is above the maximum item size (F-66).
     case tooLarge(bytes: Int64)
+    /// The copy could not be stored: the disk is full (EC-34).
+    case diskFull
     /// Items evicted by the size limit while recording (F-35).
     case evicted([ItemID])
 }

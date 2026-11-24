@@ -23,9 +23,9 @@ The work runs as a pipeline with quality gates, with the main session as Coordin
 
 ## 2. Where things stand, and the exact next step
 
-Counts (102 tasks): **85 Done and verified · 0 Done but not verified · 0 In progress · 17 Not started · 0 Blocked.**
+Counts (102 tasks): **85 Done and verified · 1 Done but not verified (T-102) · 0 In progress · 16 Not started · 0 Blocked.**
 
-**Exact next step (updated 2026-11-24):** T-102, then stop (fifth task). Then T-085 to T-100. Commit to `wip/handoff` only; never `main`, never push (user, 2026-11-24). Ask for the user's OK and an idle Mac before every `make ci` or UI test run (and `make perf`). Compare the real preferences with the backup after each run and log the HID idle time. Never mark a manual check as passed; 18 tasks have open ones (†). Stop after every 5 tasks for a fresh session (the first five: T-082, T-083, T-084, T-101, T-102).
+**Exact next step (updated 2026-11-24):** gate T-102 (`make ci`, `make perf`, the UI suite once more, a look at the notice), tick it and stop: it is the fifth task. Then, in a fresh session, T-085 to T-100. Commit to `wip/handoff` only; never `main`, never push (user, 2026-11-24). Ask for the user's OK and an idle Mac before every `make ci` or UI test run (and `make perf`). Compare the real preferences with the backup after each run and log the HID idle time. Never mark a manual check as passed; 18 tasks have open ones (†). Stop after every 5 tasks for a fresh session.
 
 ## 3. Task table
 
@@ -135,7 +135,7 @@ Counts (102 tasks): **85 Done and verified · 0 Done but not verified · 0 In pr
 | T-083 † | Localization: String Catalogs, German, fallback, pseudo-localisation | Done and verified | b346ecd, 8ed8f4a | `App/Resources/Localizable.xcstrings`, `.swiftlint.yml`, `Kit/T/ClipSharedTests/LocalizationCatalogTests.swift`, `Tests/ClipAnyUITests/PseudoLocalizationUITests.swift` | T-082 |
 | T-084 | Edge-case polish: missing files, live updates | Done and verified | f4a7ae0, a40355a | `Kit/S/ClipShared/FileAvailability.swift`, `Kit/S/ClipPaster/Paster.swift`, `Kit/S/ClipPopupUI/{MissingFilesModel,PopupNotice}.swift` | T-059, T-032 |
 | T-101 | Multi-image copies de-duplicate on every image | Done and verified | 1811517 | `Kit/S/ClipShared/ContentHash.swift`, `Kit/S/ClipMonitor/{ContentHasher,ClipBuilder}.swift` | T-013, T-020 |
-| T-102 | Tell the user when a copy is not saved because the disk is full | Not started | — | `Kit/S/ClipHistory/{HistoryStoreError,BlobStore,HistoryStore+Record}.swift`, `Kit/S/ClipMonitor/{MonitorEvent,ClipboardMonitor}.swift` | T-021, T-070, T-084 |
+| T-102 | Tell the user when a copy is not saved because the disk is full | Done but not verified | see `git log` (T-102) | `Kit/S/ClipHistory/{HistoryStoreError,BlobStore,HistoryStore+Record}.swift`, `Kit/S/ClipMonitor/{MonitorEvent,ClipboardMonitor}.swift` | T-021, T-070, T-084 |
 
 ### M4: Release pipeline
 

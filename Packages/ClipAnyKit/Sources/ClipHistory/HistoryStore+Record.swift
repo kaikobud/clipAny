@@ -9,11 +9,19 @@ extension HistoryStore: ClipRecording {
     /// On a merge (architecture §4.3): copy count + 1, last copied = capture time,
     /// the source replaced only by a non-nil one, and the representation set
     /// replaced only when the new one has more types (EC-12).
+    ///
+    /// Nothing is stored, changed or evicted when it throws; a full disk throws
+    /// ``HistoryStoreError/diskFull`` (EC-34).
     @discardableResult
     public func record(_ clip: NewClip, policy: RetentionPolicy) async throws -> RecordOutcome {
         // Large representations become blob files before the transaction that
         // references them (ADR-0010).
-        let blobNames = try await writeBlobs(for: clip)
+        let blobNames: [Int: String]
+        do {
+            blobNames = try await writeBlobs(for: clip)
+        } catch {
+            throw await diskFullOr(error)
+        }
         let faultHook = recordFaultHook
         let result: (RecordOutcome, [String])
         do {
@@ -30,8 +38,9 @@ extension HistoryStore: ClipRecording {
                 return (outcome, upsert.replacedBlobNames + eviction.blobNames + unused)
             }
         } catch {
+            let failure = await diskFullOr(error)
             await scrubBlobs(Array(blobNames.values))
-            throw error
+            throw failure
         }
         let (outcome, doomed) = result
         await didRemoveContent(blobNames: doomed, removedItems: !outcome.evicted.isEmpty)

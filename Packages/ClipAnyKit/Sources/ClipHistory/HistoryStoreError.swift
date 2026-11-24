@@ -11,6 +11,9 @@ public enum HistoryStoreError: Error, Sendable, Equatable {
     case notFound(ItemID)
     /// A blob file could not be written or read.
     case blobIO(String)
+    /// The database or a blob file could not be written: the disk (or the user's quota)
+    /// is full (EC-34).
+    case diskFull
     /// An edit would make the item identical to another item (F-29 AC2: a merge is refused).
     case duplicateContent(ItemID)
 }
@@ -21,5 +24,11 @@ extension HistoryStoreError: DuplicateContentReporting {
             return id
         }
         return nil
+    }
+}
+
+extension HistoryStoreError: DiskFullReporting {
+    public var isDiskFull: Bool {
+        self == .diskFull
     }
 }

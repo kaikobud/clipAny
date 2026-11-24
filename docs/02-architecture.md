@@ -374,6 +374,8 @@ public enum MonitorEvent: Sendable, Equatable {
 public actor OCRService { public func recognize(png: Data) async throws -> String }   // VNRecognizeTextRequest, .accurate, auto language
 ```
 
+**Full disk (EC-34, T-102):** `record` throws `HistoryStoreError.diskFull` for `SQLITE_FULL`, `ENOSPC` and `EDQUOT`, from the database or a blob file, with nothing stored, changed or evicted. The monitor recognises it through `DiskFullReporting` and emits `.diskFull`; other failures are only logged. `CaptureCoordinator` reports one notice per run of failures: `PopupNotice.diskFull` (at the next opening if the popup is closed) and a notification if F-59 is on.
+
 ### 3.5 Search (`ClipSearch`)
 
 **Responsibility:** the index and engines (ADR-0005).

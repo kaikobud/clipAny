@@ -140,6 +140,12 @@ final class AppEnvironment {
         // F-59: only items really recorded or selected notify.
         let notifications = notifications
         capture.itemRecorded = { summary in notifications.itemRecorded(summary) }
+        // EC-34: say it in the popup, and as a notification if those are on.
+        capture.diskDidFill = { [weak viewModel] in
+            viewModel?.show(.diskFull)
+            notifications.copyNotSaved()
+        }
+        capture.copySavedAfterDiskFull = { [weak viewModel] in viewModel?.copyWasSaved() }
         popupCoordinator.onItemSelected = { id in notifications.itemSelected(id) }
         // After a clear, no cleared text may stay searchable (F-43).
         let capture = capture

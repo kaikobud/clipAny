@@ -1,4 +1,5 @@
 import ClipPermissions
+import ClipPopupUI
 import ClipSettings
 import ClipShared
 import Observation
@@ -97,18 +98,31 @@ final class NotificationService {
         }
     }
 
+    /// A copy was not saved because the disk is full (EC-34). Quotes no content.
+    func copyNotSaved() {
+        post(
+            ClipNotification(
+                title: String(localized: "Copy not saved", comment: "Notification title: the disk is full (EC-34)."),
+                body: PopupNotice.diskFull.message
+            ),
+            about: "copy not saved"
+        )
+    }
+
     private func post(title: String, _ summary: ClipSummary) {
+        post(ClipNotification(title: title, body: Self.body(for: summary)), about: "\(summary.kind.rawValue) item")
+    }
+
+    private func post(_ notification: ClipNotification, about: String) {
         guard settings.notificationsEnabled else { return }
-        let notification = ClipNotification(title: title, body: Self.body(for: summary))
         let center = center
         let logger = logger
-        let kind = summary.kind
         let previous = last
         last = Task {
             await previous?.value
             guard await center.authorizationStatus() == .authorized else { return }
             await center.deliver(notification)
-            logger.debug("notification posted for a \(kind.rawValue, privacy: .public) item")
+            logger.debug("notification posted: \(about, privacy: .public)")
         }
     }
 

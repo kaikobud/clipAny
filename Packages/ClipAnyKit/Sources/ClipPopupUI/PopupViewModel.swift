@@ -32,6 +32,9 @@ public final class PopupViewModel {
     @ObservationIgnored public let missingFiles: MissingFilesModel
     /// See ``show(_:)``.
     public internal(set) var notice: PopupNotice?
+    /// Shown when the popup opens next.
+    @ObservationIgnored var pendingNotice: PopupNotice?
+    @ObservationIgnored private(set) var isPopupOpen = false
     /// A notice was shown (the popup has VoiceOver speak it).
     @ObservationIgnored var onNotice: (@MainActor (PopupNotice) -> Void)?
 
@@ -170,9 +173,13 @@ public final class PopupViewModel {
         }
         preview.popupDidOpen(selecting: selectedSummary)
         missingFiles.popupDidOpen()
+        isPopupOpen = true
+        notice = pendingNotice
+        pendingNotice = nil
     }
 
     public func didClose() {
+        isPopupOpen = false
         pendingSearch?.cancel()
         preview.popupDidClose()
         missingFiles.popupDidClose()

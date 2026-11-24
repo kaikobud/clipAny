@@ -1171,6 +1171,24 @@
         }
       }
     },
+    "Copy not saved" : {
+      "comment" : "Notification title: the disk is full (EC-34).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopie nicht gesichert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy not saved"
+          }
+        }
+      }
+    },
     "Copy text" : {
       "comment" : "Preview button: copies the text recognised in an image (F-18).",
       "extractionState" : "manual",
@@ -4353,6 +4371,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The data couldn’t be erased."
+          }
+        }
+      }
+    },
+    "The disk is full, so the last copy was not saved. ⌘V still pastes it." : {
+      "comment" : "Popup notice: the copy isn't in the history, but it is still on the clipboard (EC-34).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Volume ist voll, daher wurde die letzte Kopie nicht gesichert. Mit ⌘V kannst du sie weiterhin einsetzen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The disk is full, so the last copy was not saved. ⌘V still pastes it."
+          }
+        }
+      }
+    },
+    "The disk was full, so an earlier copy was not saved." : {
+      "comment" : "Popup notice: a later copy was saved again (EC-34).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Volume war voll, daher wurde eine frühere Kopie nicht gesichert."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The disk was full, so an earlier copy was not saved."
           }
         }
       }

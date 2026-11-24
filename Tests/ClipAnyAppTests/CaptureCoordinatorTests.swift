@@ -1,6 +1,7 @@
 import AppKit
 import ClipHistory
 import ClipMonitor
+import ClipPopupUI
 import ClipSearch
 import ClipShared
 import CoreText
@@ -239,6 +240,74 @@ struct CaptureCoordinatorTests {
         try await harness.environment.history.delete([id])
         await harness.waitUntil { status.shownRecentCopy == nil }
         #expect(status.shownRecentCopy == nil, "a deleted item's text goes away")
+        await harness.tearDown()
+    }
+}
+
+/// Copies that could not be saved because the disk is full (EC-34). The events are
+/// injected; the notification centre is a spy.
+extension CaptureCoordinatorTests {
+    /// One notice per run of failures, shown in the open popup or when it opens next,
+    /// spoken by VoiceOver; again only after a later copy was saved.
+    @Test func testDiskFullShowsOneNoticeUntilNextSave() async {
+        let harness = EnvironmentHarness()
+        await harness.start()
+        var spoken: [String] = []
+        harness.popup.announce = { spoken.append($0) }
+        let capture = harness.environment.capture
+        let viewModel = harness.environment.viewModel
+        await harness.copy("saved before")
+
+        await capture.handle(.diskFull)
+        await capture.handle(.diskFull)
+        #expect(viewModel.notice == nil, "the popup is closed")
+        await harness.openPopup()
+        #expect(viewModel.notice == .diskFull)
+        await harness.waitUntil { spoken == [PopupNotice.diskFull.message] }
+        #expect(spoken == [PopupNotice.diskFull.message])
+
+        // Dismissed by a key; the same run of failures doesn't bring it back.
+        #expect(viewModel.handleImmediately(.moveDown))
+        #expect(viewModel.notice == nil)
+        await capture.handle(.diskFull)
+        #expect(viewModel.notice == nil)
+
+        // After a saved copy, the next failure is said again.
+        await harness.copy("saved again")
+        await capture.handle(.diskFull)
+        #expect(viewModel.notice == .diskFull)
+        #expect(spoken.count == 2)
+        #expect(harness.titles == ["saved again", "saved before"])
+        await harness.tearDown()
+    }
+
+    /// F-59: with notifications on and permitted, one notification per run, without any
+    /// content; with them off, none.
+    @Test func testDiskFullNotifiesOnlyWhenNotificationsOn() async {
+        let spy = SpyNotificationCenter()
+        let harness = EnvironmentHarness(notifications: spy)
+        await harness.start()
+        let capture = harness.environment.capture
+        await capture.handle(.diskFull)
+        await harness.environment.notifications.waitUntilIdle()
+        #expect(spy.delivered.isEmpty, "notifications are off")
+
+        harness.environment.settings.notificationsEnabled = true
+        await harness.copy("secret text")
+        await harness.environment.notifications.waitUntilIdle()
+        let before = spy.delivered.count
+        await capture.handle(.diskFull)
+        await capture.handle(.diskFull)
+        await harness.environment.notifications.waitUntilIdle()
+        #expect(spy.delivered.count == before + 1)
+        #expect(spy.delivered.last?.title == "Copy not saved")
+        #expect(spy.delivered.last?.body == PopupNotice.diskFull.message)
+
+        spy.status = .denied
+        await harness.copy("another")
+        await capture.handle(.diskFull)
+        await harness.environment.notifications.waitUntilIdle()
+        #expect(spy.delivered.count == before + 1, "not permitted")
         await harness.tearDown()
     }
 }

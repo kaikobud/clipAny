@@ -64,6 +64,12 @@ public protocol DuplicateContentReporting: Error {
     var duplicateItem: ItemID? { get }
 }
 
+/// A copy that could not be stored because the disk is full (EC-34). The store's error
+/// reports it; the monitor recognises it without depending on the store.
+public protocol DiskFullReporting: Error {
+    var isDiskFull: Bool { get }
+}
+
 /// Pasteboard writes. `ClipMonitor.PasteboardService` implements it.
 public protocol PasteboardWriting: Sendable {
     /// Returns the pasteboard's new change count.
