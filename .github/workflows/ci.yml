@@ -80,6 +80,8 @@ jobs:
         run: scripts/ci-local.sh --step coverage
       - name: module-deps
         run: scripts/ci-local.sh --step module-deps
+      - name: release-signature
+        run: scripts/ci-local.sh --step release-signature
       - name: Upload test results and coverage
         if: always()
         uses: actions/upload-artifact@v4

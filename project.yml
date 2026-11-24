@@ -52,8 +52,16 @@ settings:
     CODE_SIGN_STYLE: Manual
     CODE_SIGN_IDENTITY[config=Debug]: "-"
     # Release is ad-hoc signed locally too, so `-configuration Release build` works
-    # without credentials; the release pipeline overrides the identity (M4).
-    CODE_SIGN_IDENTITY[config=Release]: "-"
+    # without credentials. The release pipeline passes both settings on the xcodebuild
+    # command line (scripts/build-release.sh): "Developer ID Application" and
+    # "--timestamp". Their own names, so the override reaches this project only.
+    CLIPANY_CODE_SIGN_IDENTITY: "-"
+    CLIPANY_CODE_SIGN_FLAGS: ""
+    CODE_SIGN_IDENTITY[config=Release]: $(CLIPANY_CODE_SIGN_IDENTITY)
+    OTHER_CODE_SIGN_FLAGS[config=Release]: $(CLIPANY_CODE_SIGN_FLAGS)
+    # Xcode adds com.apple.security.get-task-allow to what it builds, which a release
+    # must not have (ADR-0003: no entitlements; notarization refuses it).
+    CODE_SIGN_INJECT_BASE_ENTITLEMENTS[config=Release]: NO
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
     ENABLE_USER_SCRIPT_SANDBOXING: YES
@@ -109,6 +117,8 @@ targets:
       # the built product with it without reading the checkout at run time (the
       # app process may lack file access to it, e.g. under ~/Documents).
       - path: project.yml
+        buildPhase: resources
+      - path: App/clipAny.entitlements
         buildPhase: resources
     dependencies:
       - target: clipAny

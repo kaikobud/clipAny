@@ -23,9 +23,9 @@ The work runs as a pipeline with quality gates, with the main session as Coordin
 
 ## 2. Where things stand, and the exact next step
 
-Counts (102 tasks): **86 Done and verified · 0 Done but not verified · 0 In progress · 16 Not started · 0 Blocked.**
+Counts (102 tasks): **86 Done and verified · 1 Done but not verified (T-085) · 0 In progress · 15 Not started · 0 Blocked.**
 
-**Exact next step (updated 2026-11-24, third session):** T-102 passed its gate on the first attempt. Next is T-085, the first of the next five tasks (T-085 to T-089); after T-089, make sure this file is current and stop for a fresh session.
+**Exact next step (updated 2026-11-24, third session):** T-102 passed its gate on the first attempt. T-085 is written and committed: gate it with `make ci` (10 steps now; no product code changed, so no `make perf`). Then T-086. The next five tasks are T-085 to T-089; after T-089, make sure this file is current and stop for a fresh session.
 
 Rules from the user (2026-11-24): commit to `wip/handoff` only, never `main`, never push. Ask for the OK before **every** `make ci`, `make perf` or UI run (one OK may cover a listed set). After each run compare the real preferences with the backup: `cmp ~/Library/Preferences/com.clipany.app.plist ~/ClipAny-prefs-backup-20261124/com.clipany.app.file-copy.plist` (never change or restore them without asking). Log the HID idle time in every UI run. Don't weaken or skip tests; don't assume a failure was the desktop in use. Never mark a manual check as passed; **18** tasks have open ones (†), and all stay listed. A task is done only after its gate; otherwise "Done but not verified". Update this file and commit after each task. If blocked, record why and go on. Work without sub-agents unless the user asks.
 
@@ -143,7 +143,7 @@ Rules from the user (2026-11-24): commit to `wip/handoff` only, never `main`, ne
 
 | Task | Name | Status | Commit | Main files | Depends on |
 |---|---|---|---|---|---|
-| T-085 | Signing configuration and Hardened Runtime verification | Not started | — | `scripts/verify-signature.sh`, `project.yml` | T-007, T-004 |
+| T-085 | Signing configuration and Hardened Runtime verification | Done but not verified | see `git log` (T-085) | `scripts/verify-signature.sh`, `project.yml` | T-007, T-004 |
 | T-086 | Release build: archive, export, ZIP and DMG | Not started | — | `scripts/build-release.sh`, `scripts/ExportOptions.plist` | T-085 |
 | T-087 | Notarization and stapling | Not started | — | `scripts/notarize.sh` | T-086 |
 | T-088 | Sparkle appcast and EdDSA signing pipeline | Not started | — | `scripts/make-appcast.sh`, `Tests/ClipAnyAppTests/AppcastSignatureTests.swift` | T-087, T-072 |
@@ -242,7 +242,7 @@ See docs/STATUS.md and the T-084 note in `docs/03-tasks.md`. `PopupNotice` on th
 Notes for later tasks:
 
 - **No task covers README, LICENSE, CHANGELOG, CONTRIBUTING or the app icon,** which Stage 4 item 7 requires. None of them exists (checked: only four menu bar glyphs are in `Assets.xcassets`). Add a task, probably in M4. The licence is the user's decision.
-- **T-085:** `verify-signature` must check that notarized builds lack `get-task-allow`. Check whether an ad-hoc hardened-runtime build can load Sparkle (Team ID mismatch).
+- **T-085 (both answered):** the Release build had `get-task-allow`; fixed, and `verify-signature.sh` checks for it. An ad-hoc Hardened Runtime build can't load Sparkle, so the T-086 dry-run artefacts can be packaged and checked but not started.
 - **T-086:** `docs/02-architecture.md` (around line 963) names `OWNER.github.io`; it must match `project.yml` (`https://updates.example.invalid/appcast.xml`).
 - **T-101 (done; code as it was before):** code reading is done. `ClipBuilder.imageClip` hashes only `ContentHasher.primaryImage(in:)` as `SHA256("i\0" + SHA256(bytes))`; `HistoryStore.upsert` merges on `contentHash` and replaces representations only when the new clip has more. Single-image hashes must stay identical. No migration unless something has been released. Bug tests must fail before the fix.
 - **T-102 (done; code as it was before):** `ClipboardMonitor.capture` catches record errors and only calls `logFailure`; `MonitorEvent` has no disk-full case; `HistoryStoreError` has `blobIO(String)`; a `recordFaultHook` exists. Tests inject errors, never fill a disk.
@@ -350,7 +350,7 @@ xcodebuild -scheme clipAny -destination 'platform=macOS,arch=arm64' \
   -testPlan Unit -only-testing:ClipAnyUITests -resultBundlePath /path/to/new.xcresult test
 ```
 
-Steps of `make ci`: select-xcode, bootstrap, generate, lint, format-lint, build, test-unit, coverage, module-deps.
+Steps of `make ci` (10 since T-085): select-xcode, bootstrap, generate, lint, format-lint, build, test-unit, coverage, module-deps, release-signature.
 
 Environment variables (names only): `DEVELOPER_DIR` (required here), `CLIPANY_ALLOW_ANY_XCODE` (required here, `=1`), `CLIPANY_DERIVED_DATA`, `CLIPANY_DATA_DIR`, `CLIPANY_PASTEBOARD_NAME`, `CLIPANY_LAUNCH_SIGNPOST_LOG`, `CLIPANY_PERF`, `CLIPANY_MANUAL`, `CLIPANY_WARNINGS_AS_ERRORS`, `CLIPANY_XCODE_SEARCH_DIR`, `COVERAGE_ENFORCE`, `PERF_BUDGET_MULTIPLIER`, `PERF_ONLY`, `PERF_REPORT_FILE`; for releases `CLIPANY_TEAM_ID` (none set). Build settings in `project.yml` (placeholders): `CLIPANY_APPCAST_URL`, `CLIPANY_SPARKLE_PUBLIC_KEY`.
 

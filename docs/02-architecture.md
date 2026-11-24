@@ -925,12 +925,13 @@ flowchart LR
     S6 --> S7[test-unit<br/>swift test --enable-code-coverage<br/>xcodebuild test -testPlan Unit]
     S7 --> S8[coverage<br/>coverage-gate.sh ≥80%]
     S8 --> S9[module-deps<br/>check-module-deps.sh]
-    S9 --> P[perf job<br/>-testPlan Performance<br/>PERF_BUDGET_MULTIPLIER=1.5]
+    S9 --> S10[release-signature<br/>ad-hoc Release build<br/>verify-signature.sh --adhoc]
+    S10 --> P[perf job<br/>-testPlan Performance<br/>PERF_BUDGET_MULTIPLIER=1.5]
 ```
 
 - **Jobs:**
   - `lint` runs `select-xcode`, `bootstrap`, `lint` and `format-lint`.
-  - `build-test` (needs lint) runs `select-xcode`, `bootstrap`, `generate`, `build`, `test-unit`, `coverage` and `module-deps`, then uploads the artefacts.
+  - `build-test` (needs lint) runs `select-xcode`, `bootstrap`, `generate`, `build`, `test-unit`, `coverage`, `module-deps` and `release-signature`, then uploads the artefacts.
   - `perf` (needs build-test).
   - `nightly` (cron) runs NFR-03 for the full 10 minutes and NFR-19 at 9,999 items.
 - **Triggers:** `pull_request` and `push` to `main`. `concurrency` cancels superseded runs.
@@ -953,6 +954,9 @@ flowchart LR
    - `codesign -d --entitlements -` shows an empty set
    - `codesign -d --verbose` shows `flags=0x10000(runtime)`
    - `lipo -info` shows arm64 only
+   - the Team ID is `$CLIPANY_TEAM_ID`, with a secure timestamp, on the app and on everything in it
+   - nothing in the app has `get-task-allow` or a Hardened Runtime exception, and every nested executable has the Hardened Runtime
+   - `--adhoc` (CI, no certificates) leaves out only the certificate, Team ID and timestamp. The `release-signature` step runs it on an ad-hoc Release build (T-085)
 4. Package:
    - `ditto -c -k --keepParent clipAny.app clipAny-<v>.zip` (for Sparkle)
    - `hdiutil create -volname clipAny -srcfolder … -format UDZO clipAny-<v>.dmg`, then codesign the DMG

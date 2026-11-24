@@ -1,8 +1,8 @@
 import Foundation
 
-/// Read-only access to the copy of the committed `project.yml` that the build puts
-/// into this test bundle's resources, so app-hosted tests can compare the built
-/// product with the project definition.
+/// Read-only access to the copies of the committed `project.yml` and entitlements file
+/// that the build puts into this test bundle's resources, so app-hosted tests can
+/// compare the built product with the project definition.
 enum RepositoryFiles {
     enum Failure: Error, CustomStringConvertible {
         case missingResource(String)
@@ -27,6 +27,14 @@ enum RepositoryFiles {
 
     static func projectYML() throws -> String {
         try String(contentsOf: url("project", "yml"), encoding: .utf8)
+    }
+
+    /// The app's entitlements file.
+    static func entitlements() throws -> [String: Any] {
+        let data = try Data(contentsOf: url("clipAny", "entitlements"))
+        let plist = try PropertyListSerialization.propertyList(from: data, format: nil)
+        guard let entitlements = plist as? [String: Any] else { throw Failure.missingResource("a dictionary in clipAny.entitlements") }
+        return entitlements
     }
 
     /// The value of `settings.base.<key>` at the top level of `project.yml`

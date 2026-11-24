@@ -19,7 +19,7 @@ SELF="$ROOT/scripts/ci-local.sh"
 cd "$ROOT"
 export PATH="$ROOT/.tools/bin:$PATH"
 
-STEPS=(select-xcode bootstrap generate lint format-lint build test-unit coverage module-deps)
+STEPS=(select-xcode bootstrap generate lint format-lint build test-unit coverage module-deps release-signature)
 
 PACKAGE="Packages/ClipAnyKit"
 DESTINATION="platform=macOS,arch=arm64"
@@ -101,6 +101,15 @@ step_module_deps() {
     scripts/check-module-deps.sh
 }
 
+# An ad-hoc signed Release build (never started), checked as a release would be,
+# except for the Developer ID, team and timestamp (T-085).
+step_release_signature() {
+    use_xcode
+    scripts/verify-signature.sh --self-test
+    xcodebuild_app -configuration Release build
+    scripts/verify-signature.sh --adhoc "$DERIVED_DATA/Build/Products/Release/clipAny.app"
+}
+
 run_step() {
     local name="$1"
     case "$name" in
@@ -113,6 +122,7 @@ run_step() {
         test-unit) step_test_unit ;;
         coverage) step_coverage ;;
         module-deps) step_module_deps ;;
+        release-signature) step_release_signature ;;
         *)
             echo "ci-local: unknown step '$name' (see --list-steps)" >&2
             return 2

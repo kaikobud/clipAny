@@ -1686,7 +1686,13 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - It has an `--adhoc` mode for CI without certificates.
 - **Definition of Done:**
   - [ ] `scripts/verify-signature.sh --adhoc build/clipAny.app` passes in CI.
-  - [ ] Test `EntitlementsTests.testEntitlementsFileIsEmpty` passes.
+    (T-085:
+    - **Step:** `release-signature`, the tenth step of `make ci` and of the `build-test` job. It runs the script's self-test, builds Release ad hoc into DerivedData (not `build/`: the checkout may be in a TCC-protected folder) and verifies it. It never starts the app.
+    - **Bug found:** Xcode added `com.apple.security.get-task-allow` to the Release build. The script failed on it before `CODE_SIGN_INJECT_BASE_ENTITLEMENTS[config=Release]: NO`.
+    - **Identity:** Release stays ad hoc without credentials. The pipeline passes `CLIPANY_CODE_SIGN_IDENTITY`, `CLIPANY_CODE_SIGN_FLAGS` and `CLIPANY_TEAM_ID` on the command line, instead of "Developer ID Application" in `project.yml`.
+    - **Beyond the outline:** the secure timestamp, and Developer ID, team, Hardened Runtime and forbidden entitlements on nested code (Sparkle).
+    - **Not checked:** a real Developer ID signature (no certificate). An ad-hoc Hardened Runtime build can't load Sparkle (library validation; shown with a probe program), so such a build can't be started.)
+  - [ ] Test `EntitlementsTests.testEntitlementsFileIsEmpty` passes. (Also `testReleaseBuildsHaveHardenedRuntimeAndNoAddedEntitlements` and `testNoSigningIdentityIsCommitted`.)
   - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-086 · Release build: archive, export, ZIP and DMG
