@@ -5,8 +5,8 @@ import KeyboardShortcuts
 import Testing
 @testable import ClipHotkeys
 
-private func press(_ keyCode: Int, _ characters: String = "", _ modifiers: KeyModifiers = []) -> KeyPress {
-    KeyPress(keyCode: UInt16(keyCode), charactersIgnoringModifiers: characters, modifiers: modifiers)
+private func press(_ keyCode: Int, _ characters: String = "", _ modifiers: KeyModifiers = [], types typed: String = "") -> KeyPress {
+    KeyPress(keyCode: UInt16(keyCode), charactersIgnoringModifiers: characters, modifiers: modifiers, characters: typed)
 }
 
 private func pin(_ raw: String) throws -> PinKey {
@@ -97,6 +97,57 @@ struct LocalShortcutMatcherTests {
         let rebound = LocalShortcutMatcher(bindings: bindings)
         #expect(command(press(kVK_ANSI_L, "l", [.command, .shift]), matcher: rebound) == .togglePinSelected)
         #expect(command(press(kVK_ANSI_P, "p", .option), matcher: rebound) == nil)
+    }
+
+    /// F-67: ⌥L protects; a rebound shortcut replaces it, and a pin shortcut recorded as
+    /// ⌥L wins over the default.
+    @Test func testOptionLTogglesProtect() {
+        #expect(command(press(kVK_ANSI_L, "l", .option)) == .toggleProtectSelected)
+        #expect(command(press(kVK_ANSI_L, "l", .option, types: "¬")) == .toggleProtectSelected, "US keyboard")
+        #expect(command(press(kVK_ANSI_L, "L", [.option, .capsLock], types: "¬")) == .toggleProtectSelected)
+        #expect(command(press(kVK_ANSI_L, "l")) == nil)
+        var bindings = LocalBindings.defaults
+        bindings.toggleProtect = LocalShortcut(keyCode: UInt16(kVK_ANSI_K), modifiers: [.command, .shift])
+        let rebound = LocalShortcutMatcher(bindings: bindings)
+        #expect(command(press(kVK_ANSI_K, "k", [.command, .shift]), matcher: rebound) == .toggleProtectSelected)
+        #expect(command(press(kVK_ANSI_L, "l", .option), matcher: rebound) == nil)
+        bindings = .defaults
+        bindings.togglePin = bindings.toggleProtect
+        #expect(command(press(kVK_ANSI_L, "l", .option), matcher: LocalShortcutMatcher(bindings: bindings)) == .togglePinSelected)
+    }
+
+    /// The default ⌥L gives way where it types text ("@" on a German keyboard, "ł" on a
+    /// Polish one), so that it can be searched for; a recorded ⌥L doesn't.
+    @Test func testDefaultProtectGivesWayToText() {
+        for typed in ["@", "ł", "|"] {
+            #expect(command(press(kVK_ANSI_L, "l", .option, types: typed)) == nil, "\(typed) goes to the search field")
+        }
+        for symbol in ["¬", "ﬁ", "∆", "ˆ", "\u{A0}", ""] {
+            #expect(command(press(kVK_ANSI_L, "l", .option, types: symbol)) == .toggleProtectSelected, "\(symbol) is no text")
+        }
+        let registry = FakeHotkeyRegistry()
+        #expect(LocalBindings.current(registry: registry, pinKeys: []).protectYieldsToText)
+        registry.recorderStores(KeyboardShortcuts.Shortcut(.l, modifiers: [.option]), for: .protectItem)
+        let recorded = LocalBindings.current(registry: registry, pinKeys: [])
+        #expect(!recorded.protectYieldsToText)
+        #expect(command(press(kVK_ANSI_L, "l", .option, types: "@"), matcher: LocalShortcutMatcher(bindings: recorded))
+            == .toggleProtectSelected)
+    }
+
+    /// EC-23: Caps Lock changes what ⌥L types ("Ò" on a US keyboard), but not whether it is
+    /// the shortcut: the key press carries what it types without Caps Lock.
+    @Test func testKeyPressIgnoresCapsLockInWhatItTypes() throws {
+        func event(_ flags: NSEvent.ModifierFlags, _ characters: String) throws -> NSEvent {
+            try #require(NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0, context: nil,
+                characters: characters, charactersIgnoringModifiers: "l", isARepeat: false, keyCode: UInt16(kVK_ANSI_L)
+            ))
+        }
+        #expect(try KeyPress(event: event(.option, "¬"))?.characters == "¬")
+        let capsLocked = try event([.option, .capsLock], "Ò")
+        let press = try #require(KeyPress(event: capsLocked))
+        #expect(press.characters == capsLocked.characters(byApplyingModifiers: .option) ?? "")
+        #expect(press.modifiers.contains(.capsLock))
     }
 
     /// F-33.

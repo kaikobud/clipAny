@@ -146,7 +146,7 @@ public actor FakeHistory: HistoryReading, HistoryEditing {
     public func clear(_ scope: ClearScope) -> Int {
         clearCalls.append(scope)
         let before = items.count
-        items.removeAll { scope == .all || !$0.isPinned }
+        items.removeAll { scope == .all || !($0.isPinned || $0.isProtected) }
         publish()
         return before - items.count
     }
@@ -173,6 +173,10 @@ public actor FakeHistory: HistoryReading, HistoryEditing {
 
     public func setCustomTitle(_ title: String?, for id: ItemID) throws {
         try update(id) { $0.withCustomTitle(title) }
+    }
+
+    public func setProtected(_ protected: Bool, for id: ItemID) throws {
+        try update(id) { $0.withProtection(protected) }
     }
 
     public func setExpiry(_ date: Date?, for id: ItemID) throws {
@@ -220,7 +224,7 @@ public actor FakeHistory: HistoryReading, HistoryEditing {
             id = insertManualText(text, at: date)
             merged = false
         }
-        let unpinned = items.filter { !$0.isPinned && $0.id != id }
+        let unpinned = items.filter { !$0.isPinned && !$0.isProtected && $0.id != id }
         let surplus = max(0, unpinned.count + 1 - max(policy.historyLimit, 0))
         let evicted = unpinned.suffix(surplus).map(\.id)
         items.removeAll { evicted.contains($0.id) }
@@ -229,7 +233,7 @@ public actor FakeHistory: HistoryReading, HistoryEditing {
     }
 
     public func applyRetention(_ policy: RetentionPolicy) -> [ItemID] {
-        let unpinned = items.filter { !$0.isPinned }
+        let unpinned = items.filter { !$0.isPinned && !$0.isProtected }
         guard unpinned.count > policy.historyLimit else { return [] }
         let evicted = unpinned.suffix(unpinned.count - policy.historyLimit).map(\.id)
         items.removeAll { evicted.contains($0.id) }
@@ -312,6 +316,15 @@ private extension ClipSummary {
         copy(title: title, customTitle: customTitle, isPinned: isPinned, pinKey: pinKey, pinOrder: pinOrder, expiresAt: .some(date))
     }
 
+    func withProtection(_ isProtected: Bool) -> ClipSummary {
+        ClipSummary(
+            id: id, kind: kind, title: title, customTitle: customTitle, isPinned: isPinned, pinKey: pinKey, pinOrder: pinOrder,
+            copyCount: copyCount, firstCopiedAt: firstCopiedAt, lastCopiedAt: lastCopiedAt, source: source,
+            thumbnailPNG: thumbnailPNG, pixelSize: pixelSize, byteSize: byteSize, colorHex: colorHex, fileCount: fileCount,
+            isProtected: isProtected, collection: collection, expiresAt: expiresAt, hasMoreLines: hasMoreLines
+        )
+    }
+
     private func copy(
         title: String,
         customTitle: String?,
@@ -325,7 +338,8 @@ private extension ClipSummary {
             id: id, kind: kind, title: title, customTitle: customTitle, isPinned: isPinned, pinKey: pinKey, pinOrder: pinOrder,
             copyCount: copyCount ?? self.copyCount, firstCopiedAt: firstCopiedAt, lastCopiedAt: lastCopiedAt, source: source,
             thumbnailPNG: thumbnailPNG, pixelSize: pixelSize, byteSize: byteSize, colorHex: colorHex, fileCount: fileCount,
-            isProtected: isProtected, collection: collection, expiresAt: expiresAt ?? self.expiresAt, hasMoreLines: hasMoreLines
+            isProtected: isProtected, collection: collection, expiresAt: expiresAt ?? self.expiresAt,
+            hasMoreLines: hasMoreLines
         )
     }
 }

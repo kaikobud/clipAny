@@ -9,7 +9,7 @@ public enum PopupCommand: Sendable, Equatable {
     case quickSelect(Int, SelectGesture)
     /// ⌘ + a pin's key (F-28).
     case pin(PinKey)
-    case deleteSelected, togglePinSelected, togglePreview
+    case deleteSelected, togglePinSelected, toggleProtectSelected, togglePreview
     /// ⌥⌘⌫ / ⇧⌥⌘⌫ (F-43).
     case clear(ClearScope)
     case openSettings

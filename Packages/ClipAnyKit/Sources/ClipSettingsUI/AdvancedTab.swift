@@ -58,7 +58,7 @@ struct AdvancedTab: View {
                 )
                 .accessibilityIdentifier("clearSystemClipboardToggle")
                 Text(String(
-                    localized: "Pinned items are always kept when the history is cleared on quit.",
+                    localized: "Pinned and protected items are always kept when the history is cleared on quit.",
                     comment: "Settings: note under Clear history on quit (F-44)."
                 ))
                 .font(.caption)

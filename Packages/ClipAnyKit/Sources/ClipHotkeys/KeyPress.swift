@@ -71,11 +71,23 @@ public struct KeyPress: Sendable, Equatable {
     /// `NSEvent.charactersIgnoringModifiers`: what the key types in the current layout.
     public let charactersIgnoringModifiers: String
     public let modifiers: KeyModifiers
+    /// What the press types with its modifiers ("@" for ⌥L on a German keyboard, "¬" on a
+    /// US one), as if Caps Lock were off.
+    public let characters: String
 
-    public init(keyCode: UInt16, charactersIgnoringModifiers: String, modifiers: KeyModifiers) {
+    public init(keyCode: UInt16, charactersIgnoringModifiers: String, modifiers: KeyModifiers, characters: String = "") {
         self.keyCode = keyCode
+        self.characters = characters
         self.charactersIgnoringModifiers = charactersIgnoringModifiers
         self.modifiers = modifiers
+    }
+
+    /// The press types an ASCII character or a Latin letter ("@", "ł"), which the search
+    /// field may need; not a symbol such as "¬".
+    var typesText: Bool {
+        let scalars = characters.unicodeScalars
+        guard scalars.count == 1, let value = scalars.first?.value else { return false }
+        return (0x21 ... 0x7E).contains(value) || ((0xC0 ... 0x24F).contains(value) && value != 0xD7 && value != 0xF7)
     }
 
     /// `nil` for events that aren't key-downs.
@@ -85,8 +97,19 @@ public struct KeyPress: Sendable, Equatable {
         self.init(
             keyCode: event.keyCode,
             charactersIgnoringModifiers: event.charactersIgnoringModifiers ?? "",
-            modifiers: KeyModifiers(event.modifierFlags)
+            modifiers: KeyModifiers(event.modifierFlags),
+            characters: Self.characters(of: event)
         )
+    }
+
+    /// What the press types without Caps Lock, which must not matter (EC-23): with it, ⌥L
+    /// on a US keyboard types "Ò" instead of "¬".
+    @MainActor
+    private static func characters(of event: NSEvent) -> String {
+        let typed = event.modifierFlags.contains(.capsLock)
+            ? event.characters(byApplyingModifiers: event.modifierFlags.subtracting(.capsLock))
+            : event.characters
+        return typed ?? ""
     }
 }
 

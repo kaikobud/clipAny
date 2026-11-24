@@ -119,9 +119,10 @@ struct PopupLoadingStateTests {
         let commands: [PopupCommand] = [
             .select(.primary), .select(.alternate), .select(.plain),
             .quickSelect(1, .primary), .quickSelect(9, .alternate), .deleteSelected, .togglePinSelected,
+            .toggleProtectSelected,
             .clear(.unpinned), .clear(.all),
         ] + [PinKey(rawValue: "B")].compactMap { $0.map(PopupCommand.pin) }
-        #expect(commands.count == 10)
+        #expect(commands.count == 11)
         // As the key handler runs them: at once if possible, else in a task.
         var tasks: [Task<Void, Never>] = []
         for command in commands where !harness.viewModel.handleImmediately(command) {

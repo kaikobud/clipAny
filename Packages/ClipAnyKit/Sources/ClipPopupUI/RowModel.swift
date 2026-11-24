@@ -89,6 +89,11 @@ public struct RowModel: Sendable, Equatable, Identifiable {
         isPinned
     }
 
+    /// Protected rows show a lock (F-67).
+    public var showsProtectIndicator: Bool {
+        summary.isProtected
+    }
+
     /// "⌘K" for a pin with key K (F-28); `nil` for unpinned rows and pins without a key.
     public var pinKeyHint: String? {
         guard isPinned, let pinKey else { return nil }
@@ -153,13 +158,16 @@ public struct RowModel: Sendable, Equatable, Identifiable {
         summary.kind == .file ? files?.badge : nil
     }
 
-    /// VoiceOver: the title, the kind and whether the item is pinned (F-57 AC1), e.g.
-    /// "Invoice 2024, Text, Unpinned".
+    /// VoiceOver: the title, the kind, whether the item is pinned (F-57 AC1) and whether it
+    /// is protected (F-67), e.g. "Invoice 2024, Text, Unpinned".
     public var accessibilityLabel: String {
         let pinState = isPinned
             ? String(localized: "Pinned", comment: "VoiceOver: the item is pinned.")
             : String(localized: "Unpinned", comment: "VoiceOver: the item isn't pinned (F-57).")
-        return [title, kindDescription, pinState].joined(separator: ", ")
+        let protection = showsProtectIndicator
+            ? String(localized: "Protected", comment: "VoiceOver: the item is protected from eviction and Clear (F-67).")
+            : nil
+        return [title, kindDescription, pinState, protection].compactMap(\.self).joined(separator: ", ")
     }
 
     /// VoiceOver: the quick-select shortcut of rows 1–9.

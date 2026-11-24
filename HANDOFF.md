@@ -23,7 +23,7 @@ The work runs as a pipeline with quality gates, with the main session as Coordin
 
 ## 2. Where things stand, and the exact next step
 
-Counts (102 tasks): **95 Done and verified · 0 Done but not verified · 0 In progress · 7 Not started · 0 Blocked.**
+Counts (102 tasks): **95 Done and verified · 1 Done but not verified (T-095) · 0 In progress · 6 Not started · 0 Blocked.**
 
 **Exact next step (updated 2026-11-24, fourth session):** T-090, T-091, T-092 and T-094 passed their gates on the first attempt, four of five (T-090, T-091, T-092, T-094, T-095). **Next: T-095**, then make sure this file is current and stop for a fresh session. M5 changes product code: gate with `make ci`, `make perf` when performance could change, the UI suite, and window-only screenshots for UI changes.
 
@@ -158,7 +158,7 @@ Rules from the user (2026-11-24): commit to `wip/handoff` only, never `main`, ne
 | T-092 | Secure deletion end to end on every deletion path | Done and verified | 9cd4e59 | `Tests/ClipAnyAppTests/SecureDeletionEndToEndTests.swift`, `Kit/T/ClipHistoryTests/SecureDeletionTests.swift` | T-091, T-040 |
 | T-093 | Maximum item size (skip or truncate, with a notice) | Not started | — | `Kit/S/ClipMonitor/{PasteboardService,CaptureFilter}.swift`, `App/Sources/CaptureCoordinator.swift` | T-021, T-036 |
 | T-094 | Per-item expiry and the global "older than N days" rule | Done and verified | 5f40be4 | `Kit/S/ClipHistory/ExpirySweeper.swift`, `App/Sources/LifecycleCoordinator.swift` | T-092 |
-| T-095 | Protected (non-evictable) items | Not started | — | `Kit/S/ClipHistory/HistoryStore+Protect.swift`, `Kit/S/ClipHotkeys/{ShortcutNames,LocalShortcutMatcher}.swift` | T-091, T-032 |
+| T-095 | Protected (non-evictable) items | Done but not verified | — | `Kit/S/ClipHistory/HistoryStore+Protect.swift`, `Kit/S/ClipHotkeys/{ShortcutNames,LocalShortcutMatcher}.swift` | T-091, T-032 |
 | T-096 | Snippets group | Not started | — | `Kit/S/ClipHistory/HistoryStore+Snippets.swift`, `Kit/S/ClipPopupUI/{PopupViewModel,Views/SnippetsSection}.swift` | T-091, T-033 |
 | T-097 | JSON export and import | Not started | — | `Kit/S/ClipHistory/{HistoryExporter,HistoryImporter,ExportSchema}.swift`, `Kit/S/ClipSettingsUI/StorageTab.swift` | T-091 |
 | T-098 | "Paste previous item" hotkey | Not started | — | `Kit/S/ClipHotkeys/HotkeyService.swift` | T-039, T-027 |

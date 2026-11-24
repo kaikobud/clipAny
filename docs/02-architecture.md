@@ -478,6 +478,8 @@ public struct LocalShortcutMatcher: Sendable {
 public struct ShortcutConflict: Sendable, Equatable { public let kind: Kind; public let localizedName: String }  // system, app, registrationFailed, optionOnlyCharacter
 ```
 
+**Protect shortcut (F-67, T-095).** ⌥L by default, recordable like the others. ⌥L types "@" on a German keyboard and "ł" on a Polish one, so the default gives way to the search field where the press types an ASCII character or a Latin letter (`KeyPress.typesText`, as if Caps Lock were off: EC-23); a recorded shortcut never does.
+
 ### 3.9 PopupUI (`ClipPopupUI`)
 
 **Responsibility:** the panel, placement, view model and SwiftUI views for list, rows, search field, header, footer and preview (ADR-0006).

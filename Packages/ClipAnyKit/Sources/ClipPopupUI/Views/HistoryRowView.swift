@@ -2,7 +2,7 @@ import AppKit
 import ClipSettings
 import SwiftUI
 
-/// One history row (F-04 AC1, F-20 AC4, F-26 AC1), drawn with the Appearance options
+/// One history row (F-04 AC1, F-20 AC4, F-26 AC1, F-67), drawn with the Appearance options
 /// (F-06 swatch, F-16 highlights, F-51 image height, F-52 special symbols). Semantic
 /// system colours only, so it works in light and dark mode; with Increase Contrast
 /// the ``HighlightColours`` are high-contrast ones and nothing is dimmed (NFR-14).
@@ -38,6 +38,11 @@ struct HistoryRowView: View {
                     .font(.caption)
                     .lineLimit(1)
                     .fixedSize()
+            }
+            if row.showsProtectIndicator {
+                Image(systemName: "lock.fill")
+                    .font(.caption)
+                    .opacity(options.increaseContrast ? 1 : 0.8)
             }
             if row.showsPinIndicator {
                 Image(systemName: "pin.fill")

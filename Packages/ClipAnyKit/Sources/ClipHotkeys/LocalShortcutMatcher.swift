@@ -18,7 +18,7 @@ public struct MatchContext: Sendable, Equatable {
 /// - While the field has marked text the IME owns every key, so ↩ confirms the
 ///   conversion instead of selecting (EC-21).
 /// - Caps Lock and Fn never matter (EC-23).
-/// - Order: the customisable bindings (delete, pin, preview), then the fixed keys,
+/// - Order: the customisable bindings (delete, pin, preview, protect), then the fixed keys,
 ///   then ⌘ + pin key. So a delete rebound to ⌘⌫ wins over "clear query".
 /// - Special keys match by key code; letters by the character the layout types
 ///   (the ANSI letter of the key when that character isn't Latin).
@@ -45,6 +45,9 @@ public struct LocalShortcutMatcher: Sendable {
         }
         if bindings.togglePreview?.matches(press) == true {
             return .togglePreview
+        }
+        if bindings.toggleProtect?.matches(press) == true, !(bindings.protectYieldsToText && press.typesText) {
+            return .toggleProtectSelected
         }
         return nil
     }

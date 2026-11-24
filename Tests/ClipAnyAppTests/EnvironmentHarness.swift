@@ -313,9 +313,9 @@ final class EnvironmentHarness {
         await waitUntil { !self.environment.viewModel.rows.isEmpty }
     }
 
-    /// Sends a key-down to the popup panel, as AppKit would.
+    /// Sends a key-down to the popup panel, as AppKit would; `typed` is what it types with the modifiers.
     @discardableResult
-    func pressKey(_ keyCode: UInt16, _ characters: String, modifiers: NSEvent.ModifierFlags = []) -> Bool {
+    func pressKey(_ keyCode: UInt16, _ characters: String, modifiers: NSEvent.ModifierFlags = [], types typed: String? = nil) -> Bool {
         guard let event = NSEvent.keyEvent(
             with: .keyDown,
             location: .zero,
@@ -323,7 +323,7 @@ final class EnvironmentHarness {
             timestamp: ProcessInfo.processInfo.systemUptime,
             windowNumber: environment.popup.panel.windowNumber,
             context: nil,
-            characters: characters,
+            characters: typed ?? characters,
             charactersIgnoringModifiers: characters,
             isARepeat: false,
             keyCode: keyCode

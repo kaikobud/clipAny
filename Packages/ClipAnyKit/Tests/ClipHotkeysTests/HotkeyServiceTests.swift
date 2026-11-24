@@ -127,6 +127,7 @@ struct HotkeyServiceTests {
     @Test func testDocumentedLocalDefaults() {
         #expect(HotkeyName.deleteItem.defaultShortcut == optionBackspace)
         #expect(HotkeyName.pinItem.defaultShortcut == KeyboardShortcuts.Shortcut(.p, modifiers: [.option]))
+        #expect(HotkeyName.protectItem.defaultShortcut == KeyboardShortcuts.Shortcut(.l, modifiers: [.option]))
         #expect(HotkeyName.togglePreview.defaultShortcut == KeyboardShortcuts.Shortcut(.space, modifiers: [.control]))
     }
 }

@@ -1877,6 +1877,11 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `HistoryStoreProtectTests.testClearKeepsProtected` (F-67 AC2)
     - `HistoryStoreProtectTests.testClearAllRemovesProtected` (F-67 AC2)
     - `LocalShortcutMatcherTests.testOptionLTogglesProtect`
+    - Also: `LocalShortcutMatcherTests.testDefaultProtectGivesWayToText`, `LocalShortcutMatcherTests.testKeyPressIgnoresCapsLockInWhatItTypes`, `ProtectTests.testOptionLProtectsTheSelectedItem`, `ProtectTests.testOptionLThatTypesTextIsLeftToTheSearchField`
+    - (T-095, done but not verified:
+      - The predicates are T-091's. `setProtected`, ⌥L, the lock in the row, "Protected" for VoiceOver, and the texts about what Clear, the limit and the maximum age keep.
+      - **Deviation:** the default ⌥L gives way where it types text ("@" on German and Austrian, "ł" on Polish and Czech keyboards, checked with the installed layouts), so it can still be searched for. There, ⌥L does nothing until a shortcut is recorded in Settings › General. A first version treated every letter as text, which would have broken ⌥L with Caps Lock on a US keyboard ("Ò", EC-23).
+      - A "Protect item" recorder in Settings › General isn't in requirements §5.)
   - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-096 · Snippets group

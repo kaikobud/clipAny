@@ -703,20 +703,20 @@
         }
       }
     },
-    "Checked when the app starts and once an hour. Pinned items are kept." : {
+    "Checked when the app starts and once an hour. Pinned and protected items are kept." : {
       "comment" : "Settings: note under Delete unpinned items older than (F-63).",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wird beim Start der App und einmal pro Stunde geprüft. Angeheftete Objekte bleiben erhalten."
+            "value" : "Wird beim Start der App und einmal pro Stunde geprüft. Angeheftete und geschützte Objekte bleiben erhalten."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Checked when the app starts and once an hour. Pinned items are kept."
+            "value" : "Checked when the app starts and once an hour. Pinned and protected items are kept."
           }
         }
       }
@@ -3331,6 +3331,78 @@
         }
       }
     },
+    "Pinned and protected items are always kept when the history is cleared on quit." : {
+      "comment" : "Settings: note under Clear history on quit (F-44).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angeheftete und geschützte Objekte bleiben beim Leeren des Verlaufs beim Beenden immer erhalten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinned and protected items are always kept when the history is cleared on quit."
+          }
+        }
+      }
+    },
+    "Pinned and protected items are kept." : {
+      "comment" : "Confirmation detail: clear unpinned items.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angeheftete und geschützte Objekte bleiben erhalten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinned and protected items are kept."
+          }
+        }
+      }
+    },
+    "Pinned and protected items are removed too." : {
+      "comment" : "Confirmation detail: clear everything.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angeheftete und geschützte Objekte werden ebenfalls gelöscht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinned and protected items are removed too."
+          }
+        }
+      }
+    },
+    "Pinned and protected items don't count toward the limit." : {
+      "comment" : "Settings: note under History size.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angeheftete und geschützte Objekte zählen nicht zur Höchstzahl."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinned and protected items don't count toward the limit."
+          }
+        }
+      }
+    },
     "Pinned items" : {
       "comment" : "Settings: where pinned items are listed in the popup (F-27).",
       "extractionState" : "manual",
@@ -3345,78 +3417,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pinned items"
-          }
-        }
-      }
-    },
-    "Pinned items are always kept when the history is cleared on quit." : {
-      "comment" : "Settings: note under Clear history on quit (F-44).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Angeheftete Objekte bleiben beim Leeren des Verlaufs beim Beenden immer erhalten."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pinned items are always kept when the history is cleared on quit."
-          }
-        }
-      }
-    },
-    "Pinned items are kept." : {
-      "comment" : "Confirmation detail: clear unpinned items.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Angeheftete Objekte bleiben erhalten."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pinned items are kept."
-          }
-        }
-      }
-    },
-    "Pinned items are removed too." : {
-      "comment" : "Confirmation detail: clear everything.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Angeheftete Objekte werden ebenfalls gelöscht."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pinned items are removed too."
-          }
-        }
-      }
-    },
-    "Pinned items don't count toward the limit." : {
-      "comment" : "Settings: note under History size.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Angeheftete Objekte zählen nicht zur Höchstzahl."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pinned items don't count toward the limit."
           }
         }
       }
@@ -3525,6 +3525,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Preview text"
+          }
+        }
+      }
+    },
+    "Protect item" : {
+      "comment" : "Settings: the in-popup protect shortcut (F-67).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objekt schützen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Protect item"
+          }
+        }
+      }
+    },
+    "Protected" : {
+      "comment" : "VoiceOver: the item is protected from eviction and Clear (F-67).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geschützt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Protected"
           }
         }
       }

@@ -136,6 +136,10 @@ final class HistoryGateway: HistoryReading, HistoryEditing, Sendable {
         try await store().setCustomTitle(title, for: id)
     }
 
+    func setProtected(_ protected: Bool, for id: ItemID) async throws {
+        try await store().setProtected(protected, for: id)
+    }
+
     func setExpiry(_ date: Date?, for id: ItemID) async throws {
         try await store().setExpiry(date, for: id)
         expiryContinuation.yield()

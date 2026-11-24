@@ -25,7 +25,7 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(harness.searchField.waitForNonExistence(timeout: UITestApp.appearanceTimeout), "the popup closes when Settings opens")
 
         XCTAssertTrue(harness.ensureSettingsFront(), "Settings isn't shown")
-        let identifiers = ["togglePopup", "deleteItem", "pinItem", "togglePreview"].map { "shortcutRecorder.\($0)" }
+        let identifiers = ["togglePopup", "deleteItem", "pinItem", "protectItem", "togglePreview"].map { "shortcutRecorder.\($0)" }
             + ["historyCyclingToggle", "autoPasteToggle", "alwaysPlainToggle", "searchModePicker", "notificationsToggle"]
             + ["openNotificationSettingsButton", "autoCheckUpdatesToggle", "checkForUpdatesButton"]
         for identifier in identifiers {

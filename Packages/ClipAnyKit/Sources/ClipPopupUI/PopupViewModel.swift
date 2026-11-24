@@ -249,6 +249,7 @@ public final class PopupViewModel {
         case let .pin(key): await selectPin(key)
         case .deleteSelected: await deleteSelected()
         case .togglePinSelected: await togglePinSelected()
+        case .toggleProtectSelected: await toggleProtectSelected()
         case let .clear(scope): await clear(scope)
         default: break
         }
@@ -310,6 +311,16 @@ public final class PopupViewModel {
             }
         } catch {
             logger.error("pin toggle of item \(id.rawValue, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    /// F-67: the item stays where it is, with or without its lock.
+    private func toggleProtectSelected() async {
+        guard let id = selection, let summary = summaries.first(where: { $0.id == id }) else { return }
+        do {
+            try await editor.setProtected(!summary.isProtected, for: id)
+        } catch {
+            logger.error("protecting item \(id.rawValue, privacy: .public) failed: \(String(describing: error), privacy: .public)")
         }
     }
 

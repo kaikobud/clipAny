@@ -45,11 +45,17 @@ extension PopupCoordinator {
         switch scope {
         case .unpinned:
             alert.messageText = String(localized: "Clear the history?", comment: "Confirmation title: clear unpinned items (F-43).")
-            alert.informativeText = String(localized: "Pinned items are kept.", comment: "Confirmation detail: clear unpinned items.")
+            alert.informativeText = String(
+                localized: "Pinned and protected items are kept.",
+                comment: "Confirmation detail: clear unpinned items."
+            )
             alert.addButton(withTitle: String(localized: "Clear", comment: "Popup footer button: clears the unpinned history."))
         case .all:
             alert.messageText = String(localized: "Clear the whole history?", comment: "Confirmation title: clear everything (F-43).")
-            alert.informativeText = String(localized: "Pinned items are removed too.", comment: "Confirmation detail: clear everything.")
+            alert.informativeText = String(
+                localized: "Pinned and protected items are removed too.",
+                comment: "Confirmation detail: clear everything."
+            )
             alert.addButton(withTitle: String(
                 localized: "Clear All",
                 comment: "Popup footer menu item: clears the whole history, pins included."

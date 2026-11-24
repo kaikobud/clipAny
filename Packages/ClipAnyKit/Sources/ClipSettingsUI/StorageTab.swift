@@ -45,9 +45,12 @@ struct StorageTab: View {
                         .accessibilityIdentifier("historySizeStepper")
                     }
                 }
-                Text(String(localized: "Pinned items don't count toward the limit.", comment: "Settings: note under History size."))
-                    .font(.caption)
-                    .settingsNoteStyle()
+                Text(String(
+                    localized: "Pinned and protected items don't count toward the limit.",
+                    comment: "Settings: note under History size."
+                ))
+                .font(.caption)
+                .settingsNoteStyle()
                 Picker(
                     String(localized: "Sort by", comment: "Settings: the order of the history list (F-36)."),
                     selection: $model.sortOrder
@@ -102,7 +105,7 @@ struct StorageTab: View {
             }
             .disabled(!model.expiryEnabled)
             Text(String(
-                localized: "Checked when the app starts and once an hour. Pinned items are kept.",
+                localized: "Checked when the app starts and once an hour. Pinned and protected items are kept.",
                 comment: "Settings: note under Delete unpinned items older than (F-63)."
             ))
             .font(.caption)

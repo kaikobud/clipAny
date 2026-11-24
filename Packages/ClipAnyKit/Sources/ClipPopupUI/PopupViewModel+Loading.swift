@@ -87,7 +87,7 @@ extension PopupViewModel {
     /// decided when the key is pressed: nothing is queued for when the history arrives.
     static func actsOnHistory(_ command: PopupCommand) -> Bool {
         switch command {
-        case .select, .quickSelect, .pin, .deleteSelected, .togglePinSelected, .clear: true
+        case .select, .quickSelect, .pin, .deleteSelected, .togglePinSelected, .toggleProtectSelected, .clear: true
         default: false
         }
     }
