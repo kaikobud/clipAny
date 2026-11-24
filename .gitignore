@@ -33,6 +33,8 @@ Package.resolved.bak
 dist/
 *.dmg
 *.zip
+# A signed sample for AppcastSignatureTests (T-088); it has no private key.
+!/Tests/ClipAnyAppTests/Fixtures/signed-sample.zip
 appcast-private/
 
 # Secrets — never commit

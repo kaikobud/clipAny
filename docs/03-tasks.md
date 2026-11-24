@@ -1741,6 +1741,12 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 - **Definition of Done:**
   - [ ] `scripts/make-appcast.sh --self-test` creates a throwaway key pair, signs a sample, and the produced appcast contains `sparkle:edSignature` and HTTPS URLs.
   - [ ] Tests: `AppcastSignatureTests.testSignatureVerifiesWithPublicKey`, `AppcastSignatureTests.testAppcastEnclosureIsHTTPS`
+    (T-088:
+    - `scripts/make-appcast.sh` uses Sparkle's `generate_appcast` (which signs; `sign_update` isn't needed) with the key on standard input. The key is never in a file or the Keychain, and `generate_keys`, which uses the Keychain, is never run. The tool's cache stays in a temporary folder.
+    - The result is checked with CryptoKit (`scripts/ed25519.swift`), without Sparkle: one item, version, build, length, HTTPS URL, and a signature that verifies with the `SUPublicEDKey` of the app in the ZIP. A key of another app, an app with the placeholder key, and placeholder or http URLs are refused.
+    - The fixtures are its output for a sample app; the throwaway private key was never saved.
+    - One version, no delta updates. The script doesn't publish: that is a step of the release workflow (T-089). Nothing was published.
+    - Not checked: the real key and a real update through Sparkle (T-072's manual check).)
   - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-089 · Release workflow and release checklist

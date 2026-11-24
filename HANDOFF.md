@@ -23,9 +23,9 @@ The work runs as a pipeline with quality gates, with the main session as Coordin
 
 ## 2. Where things stand, and the exact next step
 
-Counts (102 tasks): **89 Done and verified · 0 Done but not verified · 0 In progress · 13 Not started · 0 Blocked.**
+Counts (102 tasks): **89 Done and verified · 1 Done but not verified (T-088) · 0 In progress · 12 Not started · 0 Blocked.**
 
-**Exact next step (updated 2026-11-24, third session):** T-102 passed its gate on the first attempt. T-085, T-086 and T-087 passed on the first attempt. Next: T-088. The next five tasks are T-085 to T-089; after T-089, make sure this file is current and stop for a fresh session.
+**Exact next step (updated 2026-11-24, third session):** T-102 passed its gate on the first attempt. T-085, T-086 and T-087 passed on the first attempt. T-088 is written and committed: gate it with `make ci`. Then T-089. The next five tasks are T-085 to T-089; after T-089, make sure this file is current and stop for a fresh session.
 
 Rules from the user (2026-11-24): commit to `wip/handoff` only, never `main`, never push. Ask for the OK before **every** `make ci`, `make perf` or UI run (one OK may cover a listed set). After each run compare the real preferences with the backup: `cmp ~/Library/Preferences/com.clipany.app.plist ~/ClipAny-prefs-backup-20261124/com.clipany.app.file-copy.plist` (never change or restore them without asking). Log the HID idle time in every UI run. Don't weaken or skip tests; don't assume a failure was the desktop in use. Never mark a manual check as passed; **19** tasks have open ones (†; the 19th is T-087, added in the third session), and all stay listed. A task is done only after its gate; otherwise "Done but not verified". Update this file and commit after each task. If blocked, record why and go on. Work without sub-agents unless the user asks.
 
@@ -146,7 +146,7 @@ Rules from the user (2026-11-24): commit to `wip/handoff` only, never `main`, ne
 | T-085 | Signing configuration and Hardened Runtime verification | Done and verified | f84a0ab | `scripts/verify-signature.sh`, `project.yml` | T-007, T-004 |
 | T-086 | Release build: archive, export, ZIP and DMG | Done and verified | 510eb65 | `scripts/build-release.sh`, `scripts/ExportOptions.plist` | T-085 |
 | T-087 † | Notarization and stapling | Done and verified | be79011 | `scripts/notarize.sh` | T-086 |
-| T-088 | Sparkle appcast and EdDSA signing pipeline | Not started | — | `scripts/make-appcast.sh`, `Tests/ClipAnyAppTests/AppcastSignatureTests.swift` | T-087, T-072 |
+| T-088 | Sparkle appcast and EdDSA signing pipeline | Done but not verified | see `git log` (T-088) | `scripts/make-appcast.sh`, `Tests/ClipAnyAppTests/AppcastSignatureTests.swift` | T-087, T-072 |
 | T-089 | Release workflow and release checklist | Not started | — | `.github/workflows/release.yml`, `docs/release-checklist.md` | T-088 |
 | T-090 | Compatibility checks for macOS 14 and arm64 | Not started | — | `.github/workflows/ci.yml` | T-007 |
 

@@ -29,6 +29,11 @@ enum RepositoryFiles {
         try String(contentsOf: url("project", "yml"), encoding: .utf8)
     }
 
+    /// A file of `Tests/ClipAnyAppTests/Fixtures`.
+    static func fixture(_ name: String, _ ext: String) throws -> Data {
+        try Data(contentsOf: url(name, ext))
+    }
+
     /// The app's entitlements file.
     static func entitlements() throws -> [String: Any] {
         let data = try Data(contentsOf: url("clipAny", "entitlements"))

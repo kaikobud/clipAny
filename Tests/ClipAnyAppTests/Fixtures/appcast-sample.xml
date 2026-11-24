@@ -1,0 +1,15 @@
+<?xml version="1.0" standalone="yes"?>
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+    <channel>
+        <title>clipAny</title>
+        <item>
+            <title>1.2.3</title>
+            <pubDate>Tue, 24 Nov 2026 13:58:12 +0600</pubDate>
+            <sparkle:version>10203</sparkle:version>
+            <sparkle:shortVersionString>1.2.3</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <enclosure url="https://downloads.example.com/v1.2.3/clipAny-1.2.3.zip" length="2883" type="application/octet-stream" sparkle:edSignature="dDkyHJpOMWSf5R83zN9QfU2CIXUD9XkVhSYLvLHlFvmCEWwN2mUz+LnYRZrzQMhI5UxYN8uSF8KzBzzYAgKjCA=="/>
+        </item>
+    </channel>
+</rss>

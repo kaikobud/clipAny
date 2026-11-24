@@ -971,8 +971,8 @@ flowchart LR
    - `--check-env` checks the credentials, `--self-test` runs with stubs for Apple's tools (CI)
    - `spctl -a -vv -t install clipAny-<v>.dmg` must say "Notarized Developer ID"
 6. `scripts/make-appcast.sh`:
-   - Sparkle `sign_update --ed-key-file <(echo "$SPARKLE_ED_PRIVATE_KEY") clipAny-<v>.zip`
-   - `generate_appcast --ed-key-file …` with HTTPS enclosure URLs pointing at the GitHub Release assets
+   - Sparkle's `generate_appcast --ed-key-file -` signs the ZIP and writes the appcast, with the key on standard input and HTTPS enclosure URLs (`CLIPANY_DOWNLOAD_URL_PREFIX`) pointing at the GitHub Release assets
+   - CryptoKit checks the signature with the public key inside the app
    - Publish `appcast.xml` to the `gh-pages` branch (its URL is `CLIPANY_APPCAST_URL`; the placeholder in `project.yml` is `https://updates.example.invalid/appcast.xml`)
 7. Create the GitHub Release with the DMG, ZIP, SHA-256 sums and release notes.
 
