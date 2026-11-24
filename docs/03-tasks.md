@@ -1770,7 +1770,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - **Never run:** the workflow itself, on GitHub. No owner is assigned yet.)
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-090 · Compatibility checks for macOS 14 and arm64
+### - [x] T-090 · Compatibility checks for macOS 14 and arm64
 - **Module:** INFRA · **Covers:** NFR-16 · **Depends on:** T-007 · **Size:** S
 - **Files:** `.github/workflows/ci.yml` (a `lipo` step after build), `Tests/ClipAnyAppTests/BuildSettingsTests.swift`
 - **Outline:**
@@ -1778,13 +1778,13 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - The release checklist covers "tests pass on the current macOS" (a local run on the host).
   - `lipo -archs` equals `arm64`.
 - **Definition of Done:**
-  - [ ] Tests: `BuildSettingsTests.testDeploymentTargetIs14AndArm64Only`, `BuildSettingsTests.testRunningOnMacOS14OrLater`
-  - [ ] The CI step `lipo -archs` prints exactly `arm64`.
-    (T-090, done but not verified:
+  - [x] Tests: `BuildSettingsTests.testDeploymentTargetIs14AndArm64Only`, `BuildSettingsTests.testRunningOnMacOS14OrLater`
+  - [x] The CI step `lipo -archs` prints exactly `arm64`.
+    (T-090:
     - New CI step `lipo` after `build` (11 steps now): `scripts/check-architectures.sh`, which first runs its own self-test (universal, Intel and missing binaries are caught).
     - **It checks every file in `Contents/MacOS`**, because in a Debug build the executable is a stub and the code is in `clipAny.debug.dylib`. The Release build is checked by `verify-signature.sh` in `release-dry-run`.
     - `testDeploymentTargetIs14AndArm64Only` existed already (T-003). "Tests pass on macOS 14" has not been seen: it needs the first CI run (S-1 and B-1 of the checklist).)
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ---
 

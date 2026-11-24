@@ -16,16 +16,16 @@ The work runs as a pipeline with quality gates, with the main session as Coordin
 |---|---|---|
 | 1 | Requirements (`docs/01-requirements.md`) | PASS (attempt 2) |
 | 2 | Architecture, 14 ADRs, backlog, traceability | PASS (attempt 2) |
-| 3 | Implementation, milestones M0–M5 | M0, M1, M2 PASS; every M3 task verified; M4: T-085 to T-089 verified, T-090 left; M5 not started |
+| 3 | Implementation, milestones M0–M5 | M0, M1, M2 PASS; every M3 task verified; every M4 task (T-085 to T-090) verified; M5 not started |
 | 4 | Final verification by the Coordinator, `docs/04-final-report.md` | Not started |
 
 **The original prompt is in [Appendix A](#appendix-a-the-original-prompt-word-for-word), word for word.** It was recovered from the session transcript and nothing is missing. It contains no numbered task list: the 102 numbered tasks (T-001…T-102) come from the architect's backlog plus two the user added (T-101, T-102). Full task texts, with Definitions of Done, are in `docs/03-tasks.md`.
 
 ## 2. Where things stand, and the exact next step
 
-Counts (102 tasks): **91 Done and verified · 1 Done but not verified (T-090) · 0 In progress · 10 Not started · 0 Blocked.**
+Counts (102 tasks): **92 Done and verified · 0 Done but not verified · 0 In progress · 10 Not started · 0 Blocked.**
 
-**Exact next step (updated 2026-11-24, third session):** T-102 and T-085 to T-089 all passed their gates on the first attempt. **Next: T-090, the first of the next five (T-090, T-091, T-092, T-094, T-095);** after T-095, make sure this file is current and stop for a fresh session. T-090: `testDeploymentTargetIs14AndArm64Only` exists already (T-003), `verify-signature.sh` already checks `lipo -archs` in the `release-dry-run` step, and the checklist has the macOS rows (B-1), so `testRunningOnMacOS14OrLater` and the named `lipo` step are what is left. M5 changes product code again: gate with `make ci`, `make perf` when performance could change, and the UI suite.
+**Exact next step (updated 2026-11-24, fourth session):** T-090 passed its gate on the first attempt, the first of five (T-090, T-091, T-092, T-094, T-095). **Next: T-091**, including the "more lines" flag the user added (F-50 AC2); test it only on fixtures and temporary folders. The v1 fixture is `Packages/ClipAnyKit/Tests/Fixtures/history-v1.sqlite`. After T-095, make sure this file is current and stop for a fresh session. M5 changes product code: gate with `make ci`, `make perf` when performance could change, and the UI suite.
 
 Rules from the user (2026-11-24): commit to `wip/handoff` only, never `main`, never push. Ask for the OK before **every** `make ci`, `make perf` or UI run (one OK may cover a listed set). After each run compare the real preferences with the backup: `cmp ~/Library/Preferences/com.clipany.app.plist ~/ClipAny-prefs-backup-20261124/com.clipany.app.file-copy.plist` (never change or restore them without asking). Log the HID idle time in every UI run. Don't weaken or skip tests; don't assume a failure was the desktop in use. Never mark a manual check as passed; **20** tasks have open ones (†; T-087 and T-089 were added in the third session); all are in `docs/release-checklist.md`, and all stay listed. A task is done only after its gate; otherwise "Done but not verified". Update this file and commit after each task. If blocked, record why and go on. Work without sub-agents unless the user asks.
 
@@ -148,7 +148,7 @@ Rules from the user (2026-11-24): commit to `wip/handoff` only, never `main`, ne
 | T-087 † | Notarization and stapling | Done and verified | be79011 | `scripts/notarize.sh` | T-086 |
 | T-088 | Sparkle appcast and EdDSA signing pipeline | Done and verified | efeaa30 | `scripts/make-appcast.sh`, `Tests/ClipAnyAppTests/AppcastSignatureTests.swift` | T-087, T-072 |
 | T-089 † | Release workflow and release checklist | Done and verified | a945fa6 | `.github/workflows/release.yml`, `docs/release-checklist.md` | T-088 |
-| T-090 | Compatibility checks for macOS 14 and arm64 | Done but not verified | — | `scripts/check-architectures.sh`, `.github/workflows/ci.yml` | T-007 |
+| T-090 | Compatibility checks for macOS 14 and arm64 | Done and verified | 3b73b18 | `scripts/check-architectures.sh`, `.github/workflows/ci.yml` | T-007 |
 
 ### M5: P2 extras
 
@@ -230,7 +230,7 @@ See docs/STATUS.md and the T-084 note in `docs/03-tasks.md`. `PopupNotice` on th
 
 ## 5. Remaining work in order
 
-**Current (2026-11-24, third session):** (T-085 to T-089 done) T-090 → T-091 → T-092 → T-094 → T-095 → T-096 → T-097 → T-093 → T-098 → T-099 → T-100 (the user's order; it fits every dependency). Items 1 to 3 below are done; item 3 had no run of its own, the T-102 gate covered the whole tree. The manual checks are rows of `docs/release-checklist.md`.
+**Current (2026-11-24, fourth session):** (T-085 to T-090 done) T-091 → T-092 → T-094 → T-095 → T-096 → T-097 → T-093 → T-098 → T-099 → T-100 (the user's order; it fits every dependency). Items 1 to 3 below are done; item 3 had no run of its own, the T-102 gate covered the whole tree. The manual checks are rows of `docs/release-checklist.md`.
 
 1. **T-083** → **T-084** → watch items → batch 3 gate (with T-082).
 2. **T-101** (needs T-013, T-020) → **T-102** (needs T-021, T-070, T-084). New executor batch, own gate.
@@ -305,7 +305,7 @@ Swift 6 strict concurrency with code limited to Swift 6.0 features (CI target is
 
 ## 7. Known bugs, failing tests, failed approaches
 
-**Current (2026-11-24, third session):** last full gate on 56c2a60 (T-102; T-085 to T-089 ran `make ci` only, last on a945fa6: 10/10, 0 warnings, package tests 592, Unit plan 134/0/2): CI 9/9, 0 warnings, package tests 592, Unit plan 129/0/2, UI suite 20/0/2, perf 12/0/0 (EC-02 106.17 MB of 110, NFR-04 55.74 of 80, popup window 248/253 ms of 300). **Unexplained:** in the T-084 gate a UI suite failed `testSettingsPassesAudit` and `testFullFlowWithoutMouse` at 11:26–11:27 and the two status-item launch tests passed instead of skipping; it did not come back in two later runs. The user hasn't said what happened on the Mac then.
+**Current (2026-11-24, fourth session):** last full gate on 56c2a60 (T-102; T-085 to T-090 ran `make ci` only, last on 3b73b18: 11/11, 0 warnings, package tests 592, Unit plan 135/0/2): CI 9/9, 0 warnings, package tests 592, Unit plan 129/0/2, UI suite 20/0/2, perf 12/0/0 (EC-02 106.17 MB of 110, NFR-04 55.74 of 80, popup window 248/253 ms of 300). **Unexplained:** in the T-084 gate a UI suite failed `testSettingsPassesAudit` and `testFullFlowWithoutMouse` at 11:26–11:27 and the two status-item launch tests passed instead of skipping; it did not come back in two later runs. The user hasn't said what happened on the Mac then.
 
 **Checked at this handoff (T-083 tree):** SwiftLint and SwiftFormat clean; `test-lint-rules.sh` ok (8 rules); package build ok; `swift test` **562 passed, 0 failed**; `xcodebuild build-for-testing` 0 warnings; `check-module-deps` ok. **Not run:** app tests, UI tests, `make ci`, `make perf`, coverage (UI tests take over the desktop and the full run takes over 10 minutes).
 
@@ -359,7 +359,7 @@ To see the app safely, launch the Debug build from a directory outside the repo 
 
 ## 9. Git state
 
-**Current (2026-11-24):** branch `wip/handoff`, clean tree, not pushed; `main` is still at 20d3deb. The text below describes the first handoff. Debug builds (and all tests) are `com.clipany.app.debug`; Release is `com.clipany.app` (ADR-0002). Scratch data of the third session (`gate.sh` runs a step with HID log and preferences check, `check.sh` reads the result; gate logs in `gate*/`): `<scratchpad>`. Of the second session: `<scratchpad>` (gate logs, result bundles, screenshots; not needed, may vanish). `~/Library/Preferences` holds leftover `com.clipany.app.perftests.*.plist` files from `make perf` (95 after the runs of 02:34; more since), not removed.
+**Current (2026-11-24):** fourth session's scratch data (gate logs): `<scratchpad>`. Branch `wip/handoff`, clean tree, not pushed; `main` is still at 20d3deb. The text below describes the first handoff. Debug builds (and all tests) are `com.clipany.app.debug`; Release is `com.clipany.app` (ADR-0002). Scratch data of the third session (`gate.sh` runs a step with HID log and preferences check, `check.sh` reads the result; gate logs in `gate*/`): `<scratchpad>`. Of the second session: `<scratchpad>` (gate logs, result bundles, screenshots; not needed, may vanish). `~/Library/Preferences` holds leftover `com.clipany.app.perftests.*.plist` files from `make perf` (95 after the runs of 02:34; more since), not removed.
 
 - Folder: `~/Documents/ClipAny`. One worktree. Branch before the handoff commit: `main`, last commit `20d3deb` (T-082).
 - No remote, so no PRs and nothing pushed. No stashes.
