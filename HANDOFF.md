@@ -16,16 +16,16 @@ The work runs as a pipeline with quality gates, with the main session as Coordin
 |---|---|---|
 | 1 | Requirements (`docs/01-requirements.md`) | PASS (attempt 2) |
 | 2 | Architecture, 14 ADRs, backlog, traceability | PASS (attempt 2) |
-| 3 | Implementation, milestones M0–M5 | M0, M1, M2 PASS; **M3 in progress**; M4, M5 not started |
+| 3 | Implementation, milestones M0–M5 | M0, M1, M2 PASS; every M3 task verified; M4, M5 not started |
 | 4 | Final verification by the Coordinator, `docs/04-final-report.md` | Not started |
 
 **The original prompt is in [Appendix A](#appendix-a-the-original-prompt-word-for-word), word for word.** It was recovered from the session transcript and nothing is missing. It contains no numbered task list: the 102 numbered tasks (T-001…T-102) come from the architect's backlog plus two the user added (T-101, T-102). Full task texts, with Definitions of Done, are in `docs/03-tasks.md`.
 
 ## 2. Where things stand, and the exact next step
 
-Counts (102 tasks): **85 Done and verified · 1 Done but not verified (T-102) · 0 In progress · 16 Not started · 0 Blocked.**
+Counts (102 tasks): **86 Done and verified · 0 Done but not verified · 0 In progress · 16 Not started · 0 Blocked.**
 
-**Exact next step (updated 2026-11-24, at the second session handoff):** gate T-102 (d3e4f56 is its code; nothing has run on it except the offline checks). With the user's OK and an idle Mac, stopping at the first failure: `make ci`, `make perf`, the UI suite once more, and window-only screenshots of the notice in light and dark (start the Debug app as in section 8 with the popup open, then post the distributed notification `com.clipany.uitests.reportDiskFull` with the app's pasteboard name as the object). If all pass, tick T-102 (`docs/03-tasks.md`, `docs/traceability.md`, the table below, a STATUS row) and commit. It is the fifth task of the last session; the count of five starts again at T-085.
+**Exact next step (updated 2026-11-24, third session):** T-102 passed its gate on the first attempt. Next is T-085, the first of the next five tasks (T-085 to T-089); after T-089, make sure this file is current and stop for a fresh session.
 
 Rules from the user (2026-11-24): commit to `wip/handoff` only, never `main`, never push. Ask for the OK before **every** `make ci`, `make perf` or UI run (one OK may cover a listed set). After each run compare the real preferences with the backup: `cmp ~/Library/Preferences/com.clipany.app.plist ~/ClipAny-prefs-backup-20261124/com.clipany.app.file-copy.plist` (never change or restore them without asking). Log the HID idle time in every UI run. Don't weaken or skip tests; don't assume a failure was the desktop in use. Never mark a manual check as passed; **18** tasks have open ones (†), and all stay listed. A task is done only after its gate; otherwise "Done but not verified". Update this file and commit after each task. If blocked, record why and go on. Work without sub-agents unless the user asks.
 
@@ -137,7 +137,7 @@ Rules from the user (2026-11-24): commit to `wip/handoff` only, never `main`, ne
 | T-083 † | Localization: String Catalogs, German, fallback, pseudo-localisation | Done and verified | b346ecd, 8ed8f4a | `App/Resources/Localizable.xcstrings`, `.swiftlint.yml`, `Kit/T/ClipSharedTests/LocalizationCatalogTests.swift`, `Tests/ClipAnyUITests/PseudoLocalizationUITests.swift` | T-082 |
 | T-084 | Edge-case polish: missing files, live updates | Done and verified | f4a7ae0, a40355a | `Kit/S/ClipShared/FileAvailability.swift`, `Kit/S/ClipPaster/Paster.swift`, `Kit/S/ClipPopupUI/{MissingFilesModel,PopupNotice}.swift` | T-059, T-032 |
 | T-101 | Multi-image copies de-duplicate on every image | Done and verified | 1811517 | `Kit/S/ClipShared/ContentHash.swift`, `Kit/S/ClipMonitor/{ContentHasher,ClipBuilder}.swift` | T-013, T-020 |
-| T-102 | Tell the user when a copy is not saved because the disk is full | Done but not verified | see `git log` (T-102) | `Kit/S/ClipHistory/{HistoryStoreError,BlobStore,HistoryStore+Record}.swift`, `Kit/S/ClipMonitor/{MonitorEvent,ClipboardMonitor}.swift` | T-021, T-070, T-084 |
+| T-102 | Tell the user when a copy is not saved because the disk is full | Done and verified | d3e4f56 | `Kit/S/ClipHistory/{HistoryStoreError,BlobStore,HistoryStore+Record}.swift`, `Kit/S/ClipMonitor/{MonitorEvent,ClipboardMonitor}.swift` | T-021, T-070, T-084 |
 
 ### M4: Release pipeline
 
@@ -165,9 +165,9 @@ Rules from the user (2026-11-24): commit to `wip/handoff` only, never `main`, ne
 | T-099 | Native colour pasteboard capture | Not started | — | `Kit/S/ClipMonitor/ClipBuilder+Color.swift` | T-067, T-020 |
 | T-100 | Save an image to a file from the preview | Not started | — | `Kit/S/ClipPopupUI/Views/PreviewView.swift`, `App/Sources/PopupCoordinator+SaveImage.swift` | T-059 |
 
-## 4. Task in progress: M3 batch 3
+## 4. M3 batch 3 (finished; history)
 
-Batch 3 is T-082, T-083, T-084 plus five watch items. No gate attempt has been used yet. One executor did the work. It is stopped and can't be resumed from a new session.
+No task is in progress. Everything in this section has passed its gate; the two open watch items are the only live part. Text from the first handoff: batch 3 is T-082, T-083, T-084 plus five watch items. One executor did the work. It is stopped and can't be resumed from a new session.
 
 ### T-082: accessibility (gate PASSED 2026-11-24 on b7b78b6, see docs/STATUS.md; the list below is history)
 
@@ -230,7 +230,7 @@ See docs/STATUS.md and the T-084 note in `docs/03-tasks.md`. `PopupNotice` on th
 
 ## 5. Remaining work in order
 
-**Current (2026-11-24, second handoff):** gate T-102, then T-085 → T-086 → T-087 → T-088 → T-089, T-090, then M5 as below. Item 1 and T-101 below are done.
+**Current (2026-11-24, third session):** T-085 → T-086 → T-087 → T-088 → T-089 → T-090 → T-091 → T-092 → T-094 → T-095 → T-096 → T-097 → T-093 → T-098 → T-099 → T-100 (the user's order; it fits every dependency). Items 1 to 3 below are done; item 3 had no run of its own, the T-102 gate covered the whole tree. A T-089 note: its task text lists fewer manual checks than the 18 below (it lacks T-002, T-004, T-008, T-083 and T-080's VoiceOver check); list all 18.
 
 1. **T-083** → **T-084** → watch items → batch 3 gate (with T-082).
 2. **T-101** (needs T-013, T-020) → **T-102** (needs T-021, T-070, T-084). New executor batch, own gate.
@@ -244,8 +244,8 @@ Notes for later tasks:
 - **No task covers README, LICENSE, CHANGELOG, CONTRIBUTING or the app icon,** which Stage 4 item 7 requires. None of them exists (checked: only four menu bar glyphs are in `Assets.xcassets`). Add a task, probably in M4. The licence is the user's decision.
 - **T-085:** `verify-signature` must check that notarized builds lack `get-task-allow`. Check whether an ad-hoc hardened-runtime build can load Sparkle (Team ID mismatch).
 - **T-086:** `docs/02-architecture.md` (around line 963) names `OWNER.github.io`; it must match `project.yml` (`https://updates.example.invalid/appcast.xml`).
-- **T-101:** code reading is done. `ClipBuilder.imageClip` hashes only `ContentHasher.primaryImage(in:)` as `SHA256("i\0" + SHA256(bytes))`; `HistoryStore.upsert` merges on `contentHash` and replaces representations only when the new clip has more. Single-image hashes must stay identical. No migration unless something has been released. Bug tests must fail before the fix.
-- **T-102:** `ClipboardMonitor.capture` catches record errors and only calls `logFailure`; `MonitorEvent` has no disk-full case; `HistoryStoreError` has `blobIO(String)`; a `recordFaultHook` exists. Tests inject errors, never fill a disk.
+- **T-101 (done; code as it was before):** code reading is done. `ClipBuilder.imageClip` hashes only `ContentHasher.primaryImage(in:)` as `SHA256("i\0" + SHA256(bytes))`; `HistoryStore.upsert` merges on `contentHash` and replaces representations only when the new clip has more. Single-image hashes must stay identical. No migration unless something has been released. Bug tests must fail before the fix.
+- **T-102 (done; code as it was before):** `ClipboardMonitor.capture` catches record errors and only calls `logFailure`; `MonitorEvent` has no disk-full case; `HistoryStoreError` has `blobIO(String)`; a `recordFaultHook` exists. Tests inject errors, never fill a disk.
 - TODOs in code, each linked to a task: T-093, T-098, T-100.
 - **T-089 manual checklist (open †):** T-002 Xcode 16 build; T-004 status-item UI tests on macOS 14; T-007 first CI run on GitHub; T-008 coverage upload; T-037 signed login item; T-038 hotkey over a full-screen app; T-039 real Accessibility permission flow; T-042 network watch for 24 h; T-043 fs_usage; T-047 Universal Clipboard; T-053 Japanese IME; T-055 two displays; T-071 Shortcuts.app; T-072 Check now with a test appcast; T-080 VoiceOver loading announcement; T-081 overnight lock; T-082 VoiceOver script; T-083 German review; perf runs on an M1.
 
@@ -257,7 +257,7 @@ Notes for later tasks:
 - **Gate = re-run everything yourself; never trust the report.** Up to 3 attempts with numbered defects, then stop and ask the user. Log each attempt in `docs/STATUS.md` (Coordinator-owned; executors must not touch it).
 - After each gate, post one line: `Stage N — attempt k — PASS/FAIL — next step`.
 - Ask the user only when blocked: a gate failed 3 times, signing credentials are needed, or a product decision isn't covered.
-- Conventional Commits, one per task, with the T-ID, on `main` locally. The handoff is on `wip/handoff` (section 9). Commits end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- Conventional Commits, one per task, with the T-ID, on `wip/handoff` only (the user's rule of 2026-11-24; it was `main` before). Commits end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - The user's messages are often short ("status please", "continue", "try again"); the replies have been brief status lines. The user works in the VS Code extension: use markdown links for files.
 
 ### Gate checklist the Coordinator has been using
@@ -304,16 +304,16 @@ Swift 6 strict concurrency with code limited to Swift 6.0 features (CI target is
 
 ## 7. Known bugs, failing tests, failed approaches
 
-**Current (2026-11-24, second handoff):** last full gate on 1811517: CI 9/9, 0 warnings, Unit plan 126/0/2, UI suite 19/0/2, perf 12/0/0 (EC-02 106.20 MB of 110, NFR-04 56.27 of 80, popup window 249/252 ms of 300). T-102 adds tests, so counts rise (package 592; one more UI test). **Unexplained:** in the T-084 gate a UI suite failed `testSettingsPassesAudit` and `testFullFlowWithoutMouse` at 11:26–11:27 and the two status-item launch tests passed instead of skipping; it did not come back in two later runs. The user hasn't said what happened on the Mac then.
+**Current (2026-11-24, third session):** last full gate on 56c2a60 (T-102): CI 9/9, 0 warnings, package tests 592, Unit plan 129/0/2, UI suite 20/0/2, perf 12/0/0 (EC-02 106.17 MB of 110, NFR-04 55.74 of 80, popup window 248/253 ms of 300). **Unexplained:** in the T-084 gate a UI suite failed `testSettingsPassesAudit` and `testFullFlowWithoutMouse` at 11:26–11:27 and the two status-item launch tests passed instead of skipping; it did not come back in two later runs. The user hasn't said what happened on the Mac then.
 
 **Checked at this handoff (T-083 tree):** SwiftLint and SwiftFormat clean; `test-lint-rules.sh` ok (8 rules); package build ok; `swift test` **562 passed, 0 failed**; `xcodebuild build-for-testing` 0 warnings; `check-module-deps` ok. **Not run:** app tests, UI tests, `make ci`, `make perf`, coverage (UI tests take over the desktop and the full run takes over 10 minutes).
 
 Known problems:
 
 - `SettingsUITests.testGeneralTabShowsShortcutRecorders` failed once (2026-11-24 01:24 run, section 4) and passed in the idle run at 02:21. The cause of the failure is not proven.
-- Four open watch items (section 4). `make perf` runs have also left 91 `com.clipany.app.perftests.*.plist` files in `~/Library/Preferences` (not removed).
-- Storage gaps: copies over 50 MB are skipped silently (T-093); no disk-full message (T-102); multi-image de-dup loses data (T-101); no total disk limit (accepted).
-- 2 `LaunchUITests` status-item tests skip on macOS 26+ by design. UI suite baseline: 18/0/2.
+- Two open watch items, 4 and 5 (section 4). `make perf` runs have also left `com.clipany.app.perftests.*.plist` files in `~/Library/Preferences`: 111 after the T-102 gate, four more per run (not removed).
+- Storage gaps: copies over 50 MB are skipped silently (T-093); no total disk limit (accepted). T-101 and T-102 are fixed.
+- 2 `LaunchUITests` status-item tests skip on macOS 26+ by design. UI suite baseline: 20/0/2.
 - ⌃Space (default preview shortcut, F-31) never reached the app in the UI tests on this host. Early audit runs synthesized ⌃Space, which may have switched the user's keyboard layout. Tests now use ⌥Y.
 - Not verified: Xcode 16 build (including use of `mach_task_self_`), macOS 14, EC-02 on an optimized build; T-079's pre-filters were compared only on macOS 27.
 - Small: the `ThumbnailCache` comment claims "least recently used" eviction, which NSCache doesn't promise; F-50 AC2 is only complete with T-091; search index rebuild costs about 9 ms per 1,000 items per recorded copy.
@@ -358,7 +358,7 @@ To see the app safely, launch the Debug build from a directory outside the repo 
 
 ## 9. Git state
 
-**Current (2026-11-24, second handoff):** branch `wip/handoff`, clean tree, not pushed; `main` is still at 20d3deb. The text below describes the first handoff. Debug builds (and all tests) are `com.clipany.app.debug`; Release is `com.clipany.app` (ADR-0002). Scratch data of the second session: `<scratchpad>` (gate logs, result bundles, screenshots; not needed, may vanish). `~/Library/Preferences` holds leftover `com.clipany.app.perftests.*.plist` files from `make perf` (95 after the runs of 02:34; more since), not removed.
+**Current (2026-11-24):** branch `wip/handoff`, clean tree, not pushed; `main` is still at 20d3deb. The text below describes the first handoff. Debug builds (and all tests) are `com.clipany.app.debug`; Release is `com.clipany.app` (ADR-0002). Scratch data of the second session: `<scratchpad>` (gate logs, result bundles, screenshots; not needed, may vanish). `~/Library/Preferences` holds leftover `com.clipany.app.perftests.*.plist` files from `make perf` (95 after the runs of 02:34; more since), not removed.
 
 - Folder: `~/Documents/ClipAny`. One worktree. Branch before the handoff commit: `main`, last commit `20d3deb` (T-082).
 - No remote, so no PRs and nothing pushed. No stashes.
@@ -383,7 +383,10 @@ To see the app safely, launch the Debug build from a directory outside the repo 
 4. **F-31: keep ⌃Space as the default preview shortcut?** macOS uses it to switch input sources when there are several. No recommendation yet; it needs a check on a Mac with one layout.
 5. **Who reviews the German text?** Not blocking; on the T-089 checklist.
 6. **Which licence** for the LICENSE file? Needed before Stage 4.
-7. **Signing credentials** (Developer ID, Team ID, notary profile, Sparkle key) for a real release. Not needed for M4 with placeholders.
+7. **Add a task for README, LICENSE, CHANGELOG, CONTRIBUTING and the app icon?** Recommended: yes, before Stage 4.
+8. **Leftover `com.clipany.app.perftests.*.plist` files:** remove them, and make `make perf` clean up? Recommended: yes to both; nothing is removed without an OK.
+9. **Watch items 4 and 5:** fix or leave? Recommended: leave.
+10. **Signing credentials** (Developer ID, Team ID, notary profile, Sparkle key) for a real release. Not needed for M4 with placeholders.
 
 ## Appendix A: The original prompt, word for word
 

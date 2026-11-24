@@ -1641,7 +1641,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     (T-101: before the fix, `testMultiImageHashCoversEveryImage`, `testMultiImageHashDependsOnOrder` and `testImagesSharingFirstImageStaySeparate` failed; the other three hold before and after. No migration: nothing has been released.)
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-102 · Tell the user when a copy is not saved because the disk is full
+### - [x] T-102 · Tell the user when a copy is not saved because the disk is full
 - **Module:** HistoryStore + ClipboardMonitor + App + PopupUI · **Covers:** NFR-18, F-59 (EC-34) · **Depends on:** T-021, T-070, T-084 · **Size:** M
 - **Added:** 2026-11-24, human decision (storage guide gap 2). Runs after T-101 and before the M3 gate.
 - **Files:** `Kit/S/ClipHistory/{HistoryStoreError,BlobStore,HistoryStore+Record}.swift`, `Kit/S/ClipMonitor/{MonitorEvent,ClipboardMonitor}.swift`, `App/Sources/CaptureCoordinator.swift`, `Kit/S/ClipPopupUI/` (notice), String Catalogs (English and German), `docs/storage-guide.md` (gap 2), `Kit/T/ClipHistoryTests/HistoryStoreRecordTests.swift`, `Kit/T/ClipMonitorTests/ClipboardMonitorTests.swift`, `Tests/ClipAnyAppTests/CaptureCoordinatorTests.swift`
@@ -1652,8 +1652,8 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - One notice per run of failures, and again only after a later copy has been saved.
   - Nothing is deleted to make room. Automatic cleanup is out of scope, and there is no total disk limit for now (human decision of 2026-11-24).
 - **Definition of Done:**
-  - [ ] Tests inject the errors. They never fill a real disk and never call the real `UNUserNotificationCenter`.
-  - [ ] Tests:
+  - [x] Tests inject the errors. They never fill a real disk and never call the real `UNUserNotificationCenter`.
+  - [x] Tests:
     - `HistoryStoreRecordTests.testDiskFullFromDatabaseReported` (EC-34)
     - `HistoryStoreRecordTests.testDiskFullFromBlobWriteLeavesNoPartialItem` (EC-34, NFR-18)
     - `HistoryStoreRecordTests.testDiskFullKeepsExistingHistory` (NFR-18)
@@ -1666,8 +1666,8 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - **Notice:** T-084's `PopupNotice`. With the popup closed it waits for the next opening. If a later copy was saved meanwhile, it says that an earlier copy was not saved, because ⌘V no longer pastes it.
     - **Audits:** `AccessibilityAuditUITests.testDiskFullNoticePassesAudit` (four appearances and German; DEBUG request `reportDiskFull`). German not reviewed by a native speaker.
     - **Only records:** other writes that fail on a full disk (touch, pin, edit, create from search) are still only logged.)
-  - [ ] The notice passes the T-082 audits and has German text (not reviewed by a native speaker, as T-083).
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] The notice passes the T-082 audits and has German text (not reviewed by a native speaker, as T-083).
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ---
 
