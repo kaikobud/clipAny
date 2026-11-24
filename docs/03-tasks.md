@@ -1821,6 +1821,11 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `SecureDeletionEndToEndTests.testZZSecretGoneAfterClearAllAndQuit`
     - `SecureDeletionTests.testForgottenStringNotFoundInAnyFile`
     - `SecureDeletionTests.testDeletedImageBlobNotFound`
+    - Also: `SecureDeletionTests.testCheckpointWaitsForARunningRead`, `SecureDeletionTests.testLoweredLimitScrubs`, `SecureDeletionTests.testReplacedContentNotFoundInAnyFile`, `SecureDeletionEndToEndTests.testZZSecretGoneAfterForgetAndQuit`, `SecureDeletionEndToEndTests.testZZSecretGoneAfterClearOnQuit`
+    - (T-092, done but not verified:
+      - **Bug found and fixed:** the WAL truncation (after a deletion and on quit) failed at once with "database is locked" while anything was reading the history; it was only logged, so deleted content could stay in the files after quitting. `DatabaseFactory` now sets a 5 s busy timeout. `testCheckpointWaitsForARunningRead` failed before the fix; the other new package tests passed without a change.
+      - The end-to-end tests copy the secret as text and inside an image stored as a blob, with OCR text that has it too, quit right after the removal, and search every file when the app may exit.
+      - **Left as it is:** if the app exits while it is still overwriting a large blob, the rest is overwritten at the next launch (orphan sweep).)
   - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-093 · Maximum item size (skip or truncate, with a notice)

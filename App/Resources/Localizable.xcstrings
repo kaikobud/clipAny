@@ -109,6 +109,24 @@
         }
       }
     },
+    "About Secure Deletion" : {
+      "comment" : "Settings › Advanced section title (F-65).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Über das sichere Löschen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About Secure Deletion"
+          }
+        }
+      }
+    },
     "Access granted" : {
       "comment" : "Explainer title once Accessibility is granted.",
       "extractionState" : "manual",
@@ -4353,6 +4371,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The change couldn’t be saved."
+          }
+        }
+      }
+    },
+    "The content of deleted, cleared and automatically removed items is overwritten in the app’s files. This is always on. SSDs, snapshots and backups may still hold older copies that no app can erase." : {
+      "comment" : "Settings: what secure deletion does and can’t do (F-65).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Inhalt gelöschter und automatisch entfernter Objekte wird in den Dateien der App überschrieben. Das ist immer aktiv. SSDs, Schnappschüsse und Backups können noch ältere Kopien enthalten, die keine App löschen kann."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The content of deleted, cleared and automatically removed items is overwritten in the app’s files. This is always on. SSDs, snapshots and backups may still hold older copies that no app can erase."
           }
         }
       }

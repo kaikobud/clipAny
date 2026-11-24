@@ -22,7 +22,7 @@ Use **GRDB 7.x** over the **system SQLite**, configured like this:
 - These run on **every connection** through `Configuration.prepareDatabase`:
   - `PRAGMA secure_delete = ON`: SQLite overwrites deleted content with zeros in b-tree pages and freelist pages.
   - `PRAGMA foreign_keys = ON`: representation rows cascade with their item.
-- **WAL scrubbing:** after every transaction that deletes content (delete, evict, clear, expiry, import-replace), `HistoryStore` schedules `PRAGMA wal_checkpoint(TRUNCATE)`, debounced to 1 s and run unconditionally on quit. That moves the zeroed pages into the main file and truncates the `-wal` file to 0 bytes, so no older WAL frame holding the deleted payload survives.
+- **WAL scrubbing:** after every transaction that deletes content (delete, evict, clear, expiry, import-replace), `HistoryStore` schedules `PRAGMA wal_checkpoint(TRUNCATE)`, debounced to 1 s and run unconditionally on quit. That moves the zeroed pages into the main file and truncates the `-wal` file to 0 bytes, so no older WAL frame holding the deleted payload survives. The truncation needs every running read to end, so connections have a 5 s busy timeout (T-092); without one SQLite refuses it at once.
 - Large representations (>256 KB) live in files under `blobs/`. They are overwritten with zeros, then unlinked, inside the same use case (ADR-0010).
 - File modes: the directory is `0700`. The database, `-wal`, `-shm` and blobs are `0600`. They are set at creation and re-asserted at every launch.
 - Schema changes go through GRDB's `DatabaseMigrator`, with named, append-only migrations (`v1_initial`, `v2_p2Extras`, …). In DEBUG, `eraseDatabaseOnSchemaChange` stays **off**: migrations are tested against fixture databases instead.

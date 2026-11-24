@@ -128,6 +128,7 @@ extension SettingsUITests {
                 "clearOnQuitToggle",
                 "clearSystemClipboardToggle",
                 "eraseAllDataButton",
+                "secureDeletionNote",
             ]
         ),
     ]

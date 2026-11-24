@@ -72,7 +72,7 @@ Content is **not encrypted** by clipAny itself.
   - *Number of copies*: the least-copied item.
   - *First copied*: the item added most recently before the new one, because this order lists the oldest first. This can be surprising.
 - **You copy the same thing again:** no second copy is stored. The existing item's count and time are updated.
-- **You delete or clear:** "Clear" keeps pinned items, and "Clear all" removes everything. The content is overwritten with zeros before removal. On an SSD, macOS may still keep old data that no app can reach.
+- **You delete or clear:** "Clear" keeps pinned items, and "Clear all" removes everything. The content is overwritten with zeros before removal. On an SSD, macOS may still keep old data that no app can reach. Settings › Advanced › About Secure Deletion says so too.
 - **Erase all data** (Settings › Advanced): removes the whole folder and your preferences.
 - **Deleting items after a number of days:** **planned** (T-094).
 

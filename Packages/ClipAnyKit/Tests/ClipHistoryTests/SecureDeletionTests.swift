@@ -1,6 +1,7 @@
 import ClipShared
 import ClipTestSupport
 import Foundation
+import GRDB
 import Testing
 @testable import ClipHistory
 
@@ -133,6 +134,115 @@ struct SecureDeletionTests {
         try await store.close()
         #expect(try temp.filesContaining(Self.needle).isEmpty)
         #expect(try FileManager.default.contentsOfDirectory(atPath: temp.paths.blobsDirectory.path).isEmpty)
+    }
+
+    /// F-42: a forgotten secret (a password manager cleared the pasteboard) is in no file.
+    @Test func testForgottenStringNotFoundInAnyFile() async throws {
+        let temp = try TempDataDirectory()
+        defer { temp.remove() }
+        let store = try await makeStore(temp)
+        let id = try await store.record(secretClip(), policy: Fixtures.policy200).id
+        #expect(try !temp.filesContaining(Self.needle).isEmpty)
+
+        try await store.forget(id)
+        try await store.close()
+        #expect(try temp.filesContaining(Self.needle).isEmpty)
+        #expect(try await Self.reopenedTitles(temp).count == 5)
+    }
+
+    /// An image in two formats, both stored as blobs, with the marker in its thumbnail
+    /// and its OCR text too.
+    @Test func testDeletedImageBlobNotFound() async throws {
+        let temp = try TempDataDirectory()
+        defer { temp.remove() }
+        let store = try await makeStore(temp)
+        let bytes = Data(String(repeating: "\(Self.secret)#", count: 30000).utf8)
+        let clip = NewClip(
+            kind: .image,
+            title: "screenshot",
+            searchText: "",
+            contentHash: .image(bytes),
+            representations: [PasteboardType.png, PasteboardType.tiff].map {
+                Representation(pasteboardItemIndex: 0, type: $0, data: bytes)
+            },
+            thumbnailPNG: Self.needle,
+            pixelSize: PixelSize(width: 10, height: 10),
+            capturedAt: Fixtures.time(100)
+        )
+        let id = try await store.record(clip, policy: Fixtures.policy200).id
+        try await store.setOCRText("read: \(Self.secret)", for: id)
+        #expect(try await store.blobs.storedNames().count == 2)
+        #expect(try temp.filesContaining(Self.needle).count >= 3, "both blobs and the database")
+
+        try await store.delete([id])
+        try await store.close()
+        #expect(try temp.filesContaining(Self.needle).isEmpty)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: temp.paths.blobsDirectory.path).isEmpty)
+    }
+
+    /// F-35 AC2: a lowered limit removes items through the same path.
+    @Test func testLoweredLimitScrubs() async throws {
+        let temp = try TempDataDirectory()
+        defer { temp.remove() }
+        let store = try await makeStore(temp)
+        let id = try await store.record(secretClip(at: -1), policy: Fixtures.policy200).id
+        #expect(try !temp.filesContaining(Self.needle).isEmpty)
+        #expect(try await store.applyRetention(RetentionPolicy(historyLimit: 5, sort: .lastCopied)) == [id])
+        try await store.close()
+        #expect(try temp.filesContaining(Self.needle).isEmpty)
+    }
+
+    /// F-29 AC2 and EC-12: text replaced by an edit, a replaced custom title, and a blob
+    /// replaced by a richer copy of the same text.
+    @Test func testReplacedContentNotFoundInAnyFile() async throws {
+        let temp = try TempDataDirectory()
+        defer { temp.remove() }
+        let store = try await makeStore(temp)
+        let edited = try await store.record(secretClip(), policy: Fixtures.policy200).id
+        try await store.setCustomTitle("title \(Self.secret)", for: edited)
+        let long = String(repeating: "\(Self.secret) ", count: 30000)
+        let blob = try await store.record(Fixtures.text(long, at: 150), policy: Fixtures.policy200).id
+        #expect(try await store.blobs.storedNames().count == 1)
+
+        try await store.replaceText("harmless", for: edited)
+        try await store.setCustomTitle("plain", for: edited)
+        try await store.replaceText("also harmless", for: blob)
+        try await store.close()
+        #expect(try temp.filesContaining(Self.needle).isEmpty)
+        #expect(try await Set(Self.reopenedTitles(temp)).isSuperset(of: ["harmless", "also harmless"]))
+    }
+
+    /// Quitting while something still reads the history (the list or the search index
+    /// being refreshed) waits for that read; otherwise SQLite refuses the checkpoint and
+    /// the deleted content stays in the files.
+    @Test func testCheckpointWaitsForARunningRead() async throws {
+        let temp = try TempDataDirectory()
+        defer { temp.remove() }
+        let store = try await makeStore(temp)
+        let id = try await store.record(secretClip(), policy: Fixtures.policy200).id
+
+        let reading = DispatchSemaphore(value: 0)
+        let finish = DispatchSemaphore(value: 0)
+        let read = Task {
+            try await store.writer.read { database in
+                let count = try Int.fetchOne(database, sql: "SELECT COUNT(*) FROM item")
+                reading.signal()
+                finish.wait()
+                return count
+            }
+        }
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global().async {
+                reading.wait()
+                continuation.resume()
+            }
+        }
+        try await store.delete([id])
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.3) { finish.signal() }
+        try await store.checkpointTruncate()
+        #expect(try temp.filesContaining(Self.needle).isEmpty)
+        #expect(try await read.value == 6)
+        try await store.close()
     }
 
     @Test func testCloseCheckpointsImmediately() async throws {

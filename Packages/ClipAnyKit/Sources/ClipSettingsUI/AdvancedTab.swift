@@ -84,6 +84,18 @@ struct AdvancedTab: View {
                         .accessibilityIdentifier("eraseFailureMessage")
                 }
             }
+            Section(String(localized: "About Secure Deletion", comment: "Settings › Advanced section title (F-65).")) {
+                Text(String(
+                    localized: """
+                    The content of deleted, cleared and automatically removed items is overwritten in the app’s files. \
+                    This is always on. SSDs, snapshots and backups may still hold older copies that no app can erase.
+                    """,
+                    comment: "Settings: what secure deletion does and can’t do (F-65)."
+                ))
+                .font(.caption)
+                .settingsNoteStyle()
+                .accessibilityIdentifier("secureDeletionNote")
+            }
         }
         .formStyle(.grouped)
         .alert(
