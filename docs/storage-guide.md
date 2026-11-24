@@ -74,7 +74,8 @@ Content is **not encrypted** by clipAny itself.
 - **You copy the same thing again:** no second copy is stored. The existing item's count and time are updated.
 - **You delete or clear:** "Clear" keeps pinned items, and "Clear all" removes everything. The content is overwritten with zeros before removal. On an SSD, macOS may still keep old data that no app can reach. Settings › Advanced › About Secure Deletion says so too.
 - **Erase all data** (Settings › Advanced): removes the whole folder and your preferences.
-- **Deleting items after a number of days:** **planned** (T-094).
+- **Deleting items after a number of days** (Settings › Storage, off by default): unpinned items last copied longer ago are removed when the app starts and once an hour. Pinned items are kept. A changed number takes effect at the next check.
+- **One item after 1 hour, 1 day or 7 days** (preview, "Expire after…"): removed at that time, also if it is pinned. "Never" takes it back. If the app isn't running then, it is removed at the next start.
 
 ## Known gaps
 

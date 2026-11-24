@@ -175,6 +175,10 @@ public actor FakeHistory: HistoryReading, HistoryEditing {
         try update(id) { $0.withCustomTitle(title) }
     }
 
+    public func setExpiry(_ date: Date?, for id: ItemID) throws {
+        try update(id) { $0.withExpiry(date) }
+    }
+
     public func movePin(_ id: ItemID, to index: Int) throws {
         var pins = ordered.filter(\.isPinned)
         guard let from = pins.firstIndex(where: { $0.id == id }) else { throw FakeError.notFound(id) }
@@ -304,19 +308,24 @@ private extension ClipSummary {
         copy(title: title, customTitle: customTitle, isPinned: isPinned, pinKey: pinKey, pinOrder: pinOrder, copyCount: copyCount)
     }
 
+    func withExpiry(_ date: Date?) -> ClipSummary {
+        copy(title: title, customTitle: customTitle, isPinned: isPinned, pinKey: pinKey, pinOrder: pinOrder, expiresAt: .some(date))
+    }
+
     private func copy(
         title: String,
         customTitle: String?,
         isPinned: Bool,
         pinKey: PinKey?,
         pinOrder: Int?,
-        copyCount: Int? = nil
+        copyCount: Int? = nil,
+        expiresAt: Date?? = nil
     ) -> ClipSummary {
         ClipSummary(
             id: id, kind: kind, title: title, customTitle: customTitle, isPinned: isPinned, pinKey: pinKey, pinOrder: pinOrder,
             copyCount: copyCount ?? self.copyCount, firstCopiedAt: firstCopiedAt, lastCopiedAt: lastCopiedAt, source: source,
             thumbnailPNG: thumbnailPNG, pixelSize: pixelSize, byteSize: byteSize, colorHex: colorHex, fileCount: fileCount,
-            isProtected: isProtected, collection: collection, expiresAt: expiresAt, hasMoreLines: hasMoreLines
+            isProtected: isProtected, collection: collection, expiresAt: expiresAt ?? self.expiresAt, hasMoreLines: hasMoreLines
         )
     }
 }

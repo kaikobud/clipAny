@@ -39,6 +39,10 @@ struct PreviewView: View {
                     ))
                     .accessibilityIdentifier("previewEditButton")
                 }
+                if model.canSetExpiry {
+                    ExpiryMenu(model: model)
+                        .fixedSize()
+                }
             }
             if case .text(_, truncated: true) = model.body {
                 Text(String(localized: "Showing the first 2 MB.", comment: "Preview: a long text is cut for display (EC-01)."))
@@ -183,6 +187,12 @@ private struct PreviewMetadataGrid: View {
                 row(String(localized: "Dimensions", comment: "Preview metadata: an image's size in pixels (F-31 AC2)."), dimensions)
             }
             row(String(localized: "Size", comment: "Preview metadata: the item's size in bytes (F-31 AC2)."), metadata.sizeText)
+            if let expires = metadata.expires {
+                row(
+                    String(localized: "Expires", comment: "Preview metadata: when the item is removed (F-63)."),
+                    expires.formatted(date: .abbreviated, time: .shortened)
+                )
+            }
         }
         .font(.callout)
     }

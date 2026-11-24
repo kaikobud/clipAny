@@ -19,8 +19,13 @@ final class HistoryGateway: HistoryReading, HistoryEditing, Sendable {
     let removals: AsyncStream<Removal>
     private let removalContinuation: AsyncStream<Removal>.Continuation
 
+    /// An item's time to live changed (F-63), for one consumer (the expiry sweeper).
+    let expiryChanges: AsyncStream<Void>
+    private let expiryContinuation: AsyncStream<Void>.Continuation
+
     init() {
         (removals, removalContinuation) = AsyncStream.makeStream(of: Removal.self)
+        (expiryChanges, expiryContinuation) = AsyncStream.makeStream(of: Void.self)
     }
 
     private struct State {
@@ -129,6 +134,11 @@ final class HistoryGateway: HistoryReading, HistoryEditing, Sendable {
 
     func setCustomTitle(_ title: String?, for id: ItemID) async throws {
         try await store().setCustomTitle(title, for: id)
+    }
+
+    func setExpiry(_ date: Date?, for id: ItemID) async throws {
+        try await store().setExpiry(date, for: id)
+        expiryContinuation.yield()
     }
 
     func movePin(_ id: ItemID, to index: Int) async throws {

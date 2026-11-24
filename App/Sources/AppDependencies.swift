@@ -56,6 +56,9 @@ struct AppDependencies {
     var currentModifiers: @MainActor () -> KeyModifiers = { KeyModifiers(NSEvent.modifierFlags) }
     /// Paces history cycling's modifier poll (only during a hold).
     var cyclingClock: any Clock<Duration> = ContinuousClock()
+    /// Paces the expiry sweeps (F-63), and the date they compare with.
+    var expiryClock: any Clock<Duration> = ContinuousClock()
+    var now: @Sendable () -> Date = { Date() }
     /// The explanation sheet's trust-polling clock.
     var explainerClock: any Clock<Duration> = ContinuousClock()
     /// Activates clipAny for the Settings window.

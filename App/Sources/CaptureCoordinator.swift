@@ -119,9 +119,7 @@ final class CaptureCoordinator {
             itemsRemoved([id])
             await index.remove([id])
         case let .evicted(ids):
-            cancelOCR(for: ids)
-            itemsRemoved(ids)
-            await index.remove(Set(ids))
+            await itemsExpired(ids)
         case .diskFull:
             reportDiskFull()
         case .skipped, .tooLarge:
@@ -157,6 +155,13 @@ final class CaptureCoordinator {
         recentCopyID = id
         recentCopyDidChange?(RecentCopyTitle.text(for: summary))
         return summary
+    }
+
+    /// Items evicted or expired (F-63): nothing of them stays in use or searchable.
+    func itemsExpired(_ ids: [ItemID]) async {
+        cancelOCR(for: ids)
+        itemsRemoved(ids)
+        await index.remove(Set(ids))
     }
 
     /// Items gone from the history: the menu bar stops showing a removed one's text.

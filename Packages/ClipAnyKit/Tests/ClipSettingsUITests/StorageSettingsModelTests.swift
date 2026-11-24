@@ -93,4 +93,18 @@ struct StorageSettingsModelTests {
         await model.refreshDatabaseSize()
         #expect(model.databaseSizeText == nil)
     }
+
+    /// F-63: off and 30 days by default, 1…365; a change never deletes anything at once.
+    @Test func testExpiryControlsWriteSettingsOnly() {
+        let model = model()
+        #expect(!model.expiryEnabled && model.expiryDays == 30 && model.expiryDaysRange == 1 ... 365)
+        model.expiryEnabled = true
+        model.expiryDays = 0
+        #expect(model.expiryDays == 1)
+        model.expiryDays = 400
+        #expect(settings.store.expiryDays == 365)
+        #expect(settings.store.expiryEnabled)
+        #expect(model.pendingRetention == nil)
+        #expect(maintenance.retentionPolicies.isEmpty)
+    }
 }

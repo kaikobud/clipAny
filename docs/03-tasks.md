@@ -1858,6 +1858,13 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `ExpirySweepTests.testPerItemTTLRemovedAfter61Minutes` (F-63 AC2)
     - `ExpirySweepTests.testExpiredItemScrubbed` (F-63 AC2, F-65)
     - `ExpirySweepTests.testPinsNeverExpireByGlobalRule`
+    - Also: `ExpirySweepTests.testFailedSweepWaitsBeforeTheNext`, `PreviewExpiryTests.testChoicesSetTheShownItemsExpiry`, `PreviewExpiryTests.testNotOfferedWithoutItemOrEditor`, `PreviewExpiryTests.testMenuItemsReachTheModel`, `StorageSettingsModelTests.testExpiryControlsWriteSettingsOnly`, `ExpiryTests.testOldItemsRemovedAtLaunchBeforeTheListIsRead`, `ExpiryTests.testPreviewExpiryRemovesItemRowAndSearchDocument`, `ExpiryTests.testShutdownStopsTheSweeper`, `SecureDeletionEndToEndTests.testZZSecretGoneAfterExpiryAndQuit`, `PopupUITests.testExpireAfterMenuSetsExpiry`
+    - (T-094, done but not verified:
+      - The sweep is wired in `AppEnvironment+Expiry.swift` (not `LifecycleCoordinator`), before the list and the index are read at launch.
+      - A changed age limit waits for the next hourly sweep or launch, so typing a number deletes nothing.
+      - **Interpretation:** the age limit spares protected items and snippets as well as pins; an item's own time to live applies to any item.
+      - The menu is AppKit's pull-down button, which offers AXShowMenu and AXPress, so the audit's menu filter isn't extended.
+      - Three faults put in by hand (global rule on every sweep, no wake-up for a single item, no wait after a failure) each made tests fail.)
   - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-095 · Protected (non-evictable) items

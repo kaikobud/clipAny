@@ -29,6 +29,8 @@ public struct PreviewMetadata: Sendable, Equatable {
     public let copyCount: Int
     public let pixelSize: PixelSize?
     public let byteSize: Int64
+    /// When the item's own time to live ends (F-63).
+    public let expires: Date?
 
     public init(summary: ClipSummary) {
         source = summary.source?.name
@@ -38,6 +40,7 @@ public struct PreviewMetadata: Sendable, Equatable {
         copyCount = summary.copyCount
         pixelSize = summary.pixelSize
         byteSize = summary.byteSize
+        expires = summary.expiresAt
     }
 
     /// "1920 × 1080" for an image, else `nil` (F-31 AC2).
@@ -101,7 +104,7 @@ public final class PreviewModel {
     @ObservationIgnored public var onCopyText: ((String, ItemID) async -> Void)?
 
     @ObservationIgnored private let reader: any HistoryReading
-    @ObservationIgnored private let editor: (any HistoryEditing)?
+    @ObservationIgnored let editor: (any HistoryEditing)?
     @ObservationIgnored private let search: (any SearchServing)?
     @ObservationIgnored private let settings: SettingsStore
     @ObservationIgnored private let clock: any Clock<Duration>
@@ -110,7 +113,9 @@ public final class PreviewModel {
     @ObservationIgnored private var isPopupOpen = false
     @ObservationIgnored private var timer: Task<Void, Never>?
     @ObservationIgnored private var loading: Task<Void, Never>?
-    @ObservationIgnored private let logger = Log.logger(.popup)
+    @ObservationIgnored let logger = Log.logger(.popup)
+    /// The date an expiry counts from (F-63).
+    @ObservationIgnored var now: () -> Date = { Date() }
 
     /// - Parameters:
     ///   - editor: saves edited pins (F-29 AC2); `nil` = the preview is read-only.

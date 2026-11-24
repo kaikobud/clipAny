@@ -98,6 +98,30 @@ final class PopupUITests: XCTestCase {
         XCTAssertFalse(visible.contains(items[0]), "item 1 scrolled out")
     }
 
+    /// F-63 AC2: the preview's "Expire after…" menu works with a click although the preview
+    /// never becomes key, and the metadata then says when the item expires.
+    @MainActor
+    func testExpireAfterMenuSetsExpiry() {
+        let harness = UITestApp(seed: ["short-lived"], extraArguments: ["-previewDelayMs", "<integer>200</integer>"])
+        harness.launch()
+        defer { harness.tearDown() }
+        XCTAssertTrue(harness.waitForRowCount(1))
+        let menu = harness.app.menuButtons["previewExpiryMenu"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 10), "the preview offers the menu")
+        let expires = harness.app.staticTexts.matching(identifier: "previewMetadata")
+            .matching(NSPredicate(format: "label == %@", "Expires")).firstMatch
+        XCTAssertFalse(expires.exists, "no expiry yet")
+
+        menu.click()
+        harness.app.menuItems["1 hour"].click()
+        XCTAssertTrue(expires.waitForExistence(timeout: 5), "the metadata shows the expiry")
+        XCTAssertTrue(harness.searchField.exists, "the popup stays open")
+
+        menu.click()
+        harness.app.menuItems["Never"].click()
+        XCTAssertTrue(expires.waitForNonExistence(timeout: 5), "Never removes it")
+    }
+
     /// The seeded items whose rows lie entirely inside the list's frame.
     @MainActor
     private static func visibleTitles(_ harness: UITestApp, in list: XCUIElement, among items: [String]) -> [String] {

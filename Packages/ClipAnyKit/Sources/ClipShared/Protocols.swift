@@ -43,6 +43,8 @@ public protocol HistoryEditing: Sendable {
     func pin(_ id: ItemID) async throws -> PinKey?
     func setPinKey(_ key: PinKey?, for id: ItemID) async throws
     func setCustomTitle(_ title: String?, for id: ItemID) async throws
+    /// F-63: the item's own time to live ends at `date`; `nil` = never.
+    func setExpiry(_ date: Date?, for id: ItemID) async throws
     func movePin(_ id: ItemID, to index: Int) async throws
     /// F-29 AC2.
     func replaceText(_ text: String, for id: ItemID) async throws

@@ -67,10 +67,13 @@ final class AppEnvironment {
     /// The NFR-19 launch intervals, ended by the status item and the first popup.
     var launch: LaunchSignposts?
 
-    private let dependencies: AppDependencies
+    let dependencies: AppDependencies
     private var hotkeyTask: Task<Void, Never>?
     /// Opens the store, builds the index, starts the monitor (NFR-19).
     private(set) var startupTask: Task<Void, Never>?
+    /// Expired items (F-63).
+    var expirySweeper: ExpirySweeper?
+    var expiryTask: Task<Void, Never>?
     private let logger = Log.logger(.app)
 
     init(productName: String, dependencies: AppDependencies) {
@@ -224,6 +227,7 @@ final class AppEnvironment {
         guard let store = await openStoreOrRecover() else { return }
         self.store = store
         await seed(store)
+        await startExpiry(of: store)
         history.attach(store)
         maintenance.attach(store)
         milestones.append(.storeOpened)
@@ -291,6 +295,7 @@ final class AppEnvironment {
     func systemDidWake() {
         viewModel.stop()
         viewModel.start()
+        Task { [expirySweeper] in await expirySweeper?.reschedule() }
         guard let monitor else { return }
         Task { await monitor.resume() }
     }
@@ -304,6 +309,7 @@ final class AppEnvironment {
         dependencies.frontmost.stop()
         capture.stop()
         viewModel.stop()
+        await stopExpiry()
         await monitor?.stop()
         do {
             try await store?.checkpointTruncate()
@@ -374,6 +380,7 @@ extension AppEnvironment {
         dependencies.frontmost.stop()
         capture.stop()
         viewModel.stop()
+        await stopExpiry()
         await monitor?.stop()
         guard let store else { return }
         self.store = nil

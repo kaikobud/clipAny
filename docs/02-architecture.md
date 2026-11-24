@@ -332,6 +332,8 @@ actor BlobStore {
 struct DatabaseFactory { static func migrator() -> DatabaseMigrator; static func configuration() -> Configuration }
 ```
 
+**Expiry (F-63, T-094).** `ExpirySweeper` (an actor) removes expired items through the scrubbing path: on launch before the list and the search index are read, every hour, and when the next item's own time to live ends (`MIN(expiresAt)`). The global age limit is applied on launch and hourly only, never when the setting changes: typing "30" must not delete everything older than 3 days. It spares pins, protected items and snippets; an item's own time to live ends for those too. Quitting waits for a sweep that is running.
+
 ### 3.4 ClipboardMonitor (`ClipMonitor`)
 
 **Responsibility:** the only owner of `NSPasteboard` (ADR-0011): polling, snapshotting, privacy filtering, capture rules, building `NewClip`s, own-write detection, forgetting cleared secrets, OCR enrichment.
@@ -569,7 +571,7 @@ Start-up order (NFR-19):
 1. `SettingsStore`
 2. `StatusItemController` (visible within the first run-loop pass)
 3. `HotkeyService.start()`
-4. A detached task that opens the store, runs the orphan sweep, loads summaries, runs `SearchIndex.replaceAll` and `monitor.start()`
+4. A detached task that opens the store, runs the orphan sweep, removes expired items (F-63), loads summaries, runs `SearchIndex.replaceAll` and `monitor.start()`
 
 **The popup before the history has loaded (NFR-19, human decision of 2026-11-23).** The popup window opens at once, before the store is open, and shows a **loading state** ("Loading history…", `PopupListState.loading`; spoken by VoiceOver; key focus stays in the search field) until the first summaries arrive. It never shows "No history yet" for a history that hasn't loaded. `integrity_check` runs before any history is shown (§6). While loading, commands that act on the history (↩, ⌥↩, ⌘n, delete, pin, clear) are taken and do nothing; nothing is queued. A query typed while loading, or before the search index is built, is kept in the loading state and searched as soon as the index is ready. If the store can't be opened, the popup closes before the §6 alert and can't be opened over it.
 

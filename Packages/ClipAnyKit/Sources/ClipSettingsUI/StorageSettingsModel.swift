@@ -87,6 +87,25 @@ public final class StorageSettingsModel {
         SettingsDefaults.historySizeRange
     }
 
+    // MARK: Automatic deletion (F-63)
+
+    /// "Delete unpinned items older than": applied on launch and hourly, never at once, so
+    /// that typing "30" doesn't delete everything older than 3 days.
+    public var expiryEnabled: Bool {
+        get { settings.expiryEnabled }
+        set { settings.expiryEnabled = newValue }
+    }
+
+    /// Days, clamped to 1…365.
+    public var expiryDays: Int {
+        get { settings.expiryDays }
+        set { settings.expiryDays = newValue }
+    }
+
+    public var expiryDaysRange: ClosedRange<Int> {
+        SettingsDefaults.expiryDaysRange
+    }
+
     public func refreshDatabaseSize() async {
         guard let bytes = await maintenance?.databaseSizeBytes() else {
             databaseSizeText = nil

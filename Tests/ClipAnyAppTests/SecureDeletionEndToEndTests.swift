@@ -128,6 +128,16 @@ struct SecureDeletionEndToEndTests {
         try await expectSecretGoneAfterQuit(session, keeping: ["neighbour before"])
     }
 
+    /// F-63 AC2: expired by their own times to live.
+    @Test func testZZSecretGoneAfterExpiryAndQuit() async throws {
+        let session = try await start()
+        for id in [session.text, session.image] {
+            try await session.harness.environment.history.setExpiry(Date().addingTimeInterval(-1), for: id)
+        }
+        await session.harness.waitUntil { session.harness.titles == ["neighbour before"] }
+        try await expectSecretGoneAfterQuit(session, keeping: ["neighbour before"])
+    }
+
     /// F-44: "Clear history on quit" removes them while quitting.
     @Test func testZZSecretGoneAfterClearOnQuit() async throws {
         let session = try await start()

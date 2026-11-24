@@ -159,6 +159,10 @@ final class GatedHistory: HistoryReading, HistoryEditing, Sendable {
         try await ready().setCustomTitle(title, for: id)
     }
 
+    func setExpiry(_ date: Date?, for id: ItemID) async throws {
+        try await ready().setExpiry(date, for: id)
+    }
+
     func movePin(_ id: ItemID, to index: Int) async throws {
         try await ready().movePin(id, to: index)
     }

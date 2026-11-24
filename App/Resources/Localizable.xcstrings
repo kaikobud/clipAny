@@ -55,6 +55,60 @@
         }
       }
     },
+    "1 day" : {
+      "comment" : "Preview, Expire after… menu: the item is removed after this time (F-63).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Tag"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 day"
+          }
+        }
+      }
+    },
+    "1 hour" : {
+      "comment" : "Preview, Expire after… menu: the item is removed after this time (F-63).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Stunde"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 hour"
+          }
+        }
+      }
+    },
+    "7 days" : {
+      "comment" : "Preview, Expire after… menu: the item is removed after this time (F-63).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "7 Tage"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "7 days"
+          }
+        }
+      }
+    },
     "A pattern of only spaces would ignore almost everything." : {
       "comment" : "Settings › Ignore: inline error for a blank regular expression (F-40).",
       "extractionState" : "manual",
@@ -505,6 +559,24 @@
         }
       }
     },
+    "Automatic deletion" : {
+      "comment" : "Settings › Storage section title (F-63).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisches Löschen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic deletion"
+          }
+        }
+      }
+    },
     "Bold" : {
       "comment" : "Settings › Appearance: a highlight style (F-16).",
       "extractionState" : "manual",
@@ -627,6 +699,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Check for updates automatically"
+          }
+        }
+      }
+    },
+    "Checked when the app starts and once an hour. Pinned items are kept." : {
+      "comment" : "Settings: note under Delete unpinned items older than (F-63).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird beim Start der App und einmal pro Stunde geprüft. Angeheftete Objekte bleiben erhalten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checked when the app starts and once an hour. Pinned items are kept."
           }
         }
       }
@@ -1351,6 +1441,24 @@
         }
       }
     },
+    "Delete unpinned items older than" : {
+      "comment" : "Settings toggle; a number of days follows (F-63).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht angeheftete Objekte löschen ab einem Alter von"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete unpinned items older than"
+          }
+        }
+      }
+    },
     "Deletes the history item at a position, 1 being the most recent copy, and erases it from disk." : {
       "comment" : "Shortcuts action description (F-60).",
       "extractionState" : "manual",
@@ -1581,6 +1689,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Exact"
+          }
+        }
+      }
+    },
+    "Expire after…" : {
+      "comment" : "Preview menu: the item is removed after the chosen time (F-63).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ablaufen nach …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expire after…"
+          }
+        }
+      }
+    },
+    "Expires" : {
+      "comment" : "Preview metadata: when the item is removed (F-63).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Läuft ab"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expires"
           }
         }
       }
@@ -2377,6 +2521,24 @@
         }
       }
     },
+    "Maximum age" : {
+      "comment" : "Settings: the age after which items are deleted, in days (F-63).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Höchstalter"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maximum age"
+          }
+        }
+      }
+    },
     "Maximum visible rows: %lld" : {
       "comment" : "Settings: the popup is this many rows tall. The argument is a number, 3 to 100 (F-50).",
       "extractionState" : "manual",
@@ -2661,6 +2823,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Move up"
+          }
+        }
+      }
+    },
+    "Never" : {
+      "comment" : "Preview, Expire after… menu: the item has no time to live (F-63).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Never"
           }
         }
       }
@@ -3507,6 +3687,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Removes every item that isn’t pinned, and erases them from disk. Pinned items stay."
+          }
+        }
+      }
+    },
+    "Removes this item after the chosen time." : {
+      "comment" : "VoiceOver hint of the preview's Expire after… menu (F-63).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernt dieses Objekt nach der gewählten Zeit."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removes this item after the chosen time."
           }
         }
       }
@@ -4911,6 +5109,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "another app"
+          }
+        }
+      }
+    },
+    "days" : {
+      "comment" : "Unit after a number of days (F-63).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tage"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "days"
           }
         }
       }

@@ -85,7 +85,7 @@ extension SettingsUITests {
             "Storage",
             [
                 "saveTextToggle", "saveImagesToggle", "saveFilesToggle", "historySizeField", "historySizeStepper", "sortOrderPicker",
-                "databaseSize",
+                "databaseSize", "expiryToggle", "expiryDaysField", "expiryDaysStepper",
             ]
         ),
         (

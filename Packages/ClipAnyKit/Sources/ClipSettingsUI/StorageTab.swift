@@ -64,8 +64,49 @@ struct StorageTab: View {
                         .accessibilityIdentifier("databaseSize")
                 }
             }
+            expirySection
         }
         .formStyle(.grouped)
         .task { await model.refreshDatabaseSize() }
+    }
+
+    /// F-63.
+    private var expirySection: some View {
+        Section(String(localized: "Automatic deletion", comment: "Settings › Storage section title (F-63).")) {
+            Toggle(
+                String(localized: "Delete unpinned items older than", comment: "Settings toggle; a number of days follows (F-63)."),
+                isOn: $model.expiryEnabled
+            )
+            .accessibilityIdentifier("expiryToggle")
+            LabeledContent(String(localized: "Maximum age", comment: "Settings: the age after which items are deleted, in days (F-63).")) {
+                HStack {
+                    TextField(
+                        String(localized: "Maximum age", comment: "Settings: the age after which items are deleted, in days (F-63)."),
+                        value: $model.expiryDays,
+                        format: .number
+                    )
+                    .labelsHidden()
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: 70)
+                    .accessibilityIdentifier("expiryDaysField")
+                    Stepper(
+                        String(localized: "Maximum age", comment: "Settings: the age after which items are deleted, in days (F-63)."),
+                        value: $model.expiryDays,
+                        in: model.expiryDaysRange
+                    )
+                    .labelsHidden()
+                    .accessibilityIdentifier("expiryDaysStepper")
+                    Text(String(localized: "days", comment: "Unit after a number of days (F-63)."))
+                        .settingsNoteStyle()
+                }
+            }
+            .disabled(!model.expiryEnabled)
+            Text(String(
+                localized: "Checked when the app starts and once an hour. Pinned items are kept.",
+                comment: "Settings: note under Delete unpinned items older than (F-63)."
+            ))
+            .font(.caption)
+            .settingsNoteStyle()
+        }
     }
 }
