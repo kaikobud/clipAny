@@ -1695,22 +1695,22 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - [x] Test `EntitlementsTests.testEntitlementsFileIsEmpty` passes. (Also `testReleaseBuildsHaveHardenedRuntimeAndNoAddedEntitlements` and `testNoSigningIdentityIsCommitted`.)
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-086 · Release build: archive, export, ZIP and DMG
+### - [x] T-086 · Release build: archive, export, ZIP and DMG
 - **Module:** INFRA · **Covers:** NFR-17, NFR-16 · **Depends on:** T-085 · **Size:** M
 - **Files:** `scripts/build-release.sh`, `scripts/ExportOptions.plist` (`method: developer-id`, `teamID: TEAM_ID_PLACEHOLDER`), `scripts/dmg-background.png` (optional)
 - **Outline:**
   - Steps 2 and 4 of architecture §12.3.
   - A `--dry-run` mode archives ad-hoc and packages unsigned artefacts for CI smoke testing.
 - **Definition of Done:**
-  - [ ] `scripts/build-release.sh --dry-run 0.0.0` produces `clipAny-0.0.0.zip` and `.dmg` in CI.
-  - [ ] `lipo -info` on the binary shows only arm64.
+  - [x] `scripts/build-release.sh --dry-run 0.0.0` produces `clipAny-0.0.0.zip` and `.dmg` in CI.
+  - [x] `lipo -info` on the binary shows only arm64.
     (T-086:
     - **Two phases:** `--app` and `--package`, because the app must be stapled before it is zipped (T-087).
     - **Checked:** the app taken out of the ZIP and out of the mounted DMG passes `verify-signature.sh` (which checks `lipo -archs`), has the version asked for, isn't a Debug build and has no DEBUG launch options. `--self-test` covers versions, build numbers and variables.
     - **Build number:** `CFBundleVersion` is derived from X.Y.Z (1.2.3 → 10203); versions with other forms are refused.
     - **Real releases** refuse placeholder values for the Team ID, the appcast URL and the Sparkle key.
     - **Not checked:** the export with a Developer ID certificate and the signed DMG (no certificate). No `dmg-background.png`.)
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-087 · Notarization and stapling
 - **Module:** INFRA · **Covers:** NFR-17 · **Depends on:** T-086 · **Size:** M
