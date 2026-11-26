@@ -1670,7 +1670,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - [x] The notice passes the T-082 audits and has German text (not reviewed by a native speaker, as T-083).
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-103 · English only
+### - [x] T-103 · English only
 - **Module:** App + all UI modules + tests · **Covers:** F-56, NFR-15 · **Depends on:** T-083 · **Size:** S
 - **Added:** 2026-11-26, human decision: remove every language except English. Runs after T-095 and before T-096.
 - **Files:** `App/Resources/{Localizable,AppShortcuts}.xcstrings`, `Kit/T/ClipSharedTests/LocalizationCatalogTests.swift`, `Tests/ClipAnyUITests/{PseudoLocalizationUITests,AccessibilityAuditUITests}.swift`, `scripts/check-release-checklist.py`, `docs/release-checklist.md` (row S-8), `docs/01-requirements.md` (F-56), `docs/traceability.md` (F-56, NFR-15), T-083's notes
@@ -1681,14 +1681,15 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - Keep the String Catalogs, `no_hardcoded_ui_strings` and the pseudo-localization test.
   - Remove release-checklist row S-8 and T-083 from the checker's list of noted manual checks: 19 tasks keep open manual checks.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `LocalizationCatalogTests.testCatalogsAreEnglishOnly` (F-56 AC2; fails if a `de` entry is put back)
     - `LocalizationCatalogTests.testOtherSystemLanguagesShowEnglish` (F-56 AC1; replaces `testMissingTranslationFallsBackToEnglish`)
     - `PseudoLocalizationUITests.testOtherSystemLanguagesShowEnglishSettings` (F-56 AC1, end to end: launched with German and Polish preferred, Settings shows exactly the English texts; replaces `testGermanSettingsLabels`)
     - `InfoPlistTests.testAppIsEnglishOnly` (F-56 AC2: the built app's only language folder is `en.lproj`)
     - `LocalizationCatalogTests.testNoStaleOrMissingEntries` and `PseudoLocalizationUITests.testNoUnlocalizedTextInSettings` still pass (NFR-15)
-  - [ ] `scripts/check-release-checklist.py` passes without row S-8
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    (T-103: German removed from both catalogs (290 strings, 4 phrases). Before/after: with the German catalog put back, `testCatalogsAreEnglishOnly` failed with 290 issues and `testOtherSystemLanguagesShowEnglish` with 3; with English only both pass. The UI test launches with `-AppleLanguages (de, pl)` and finds exactly the English texts of every Settings tab, the frameworks' included. An incremental build leaves an empty `de.lproj` in the built app (Xcode removes the files, not the folder), which `testAppIsEnglishOnly` catches; it was removed from the local Debug product before the gate. The release dry run archives incrementally and may keep one in its artefact; a real release runs `clean archive`. Gate attempt 1 failed on the release checklist self-test, fixed in 244329e.)
+  - [x] `scripts/check-release-checklist.py` passes without row S-8
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-104 · `make perf` leaves no preferences files
 - **Module:** Tests + INFRA · **Covers:** INFRA (test isolation, architecture §11) · **Depends on:** T-073 · **Size:** S
