@@ -164,7 +164,7 @@ Rules from the user (2026-11-24): commit to `wip/handoff` only, never `main`, ne
 | T-088 | Sparkle appcast and EdDSA signing pipeline | Done and verified | efeaa30 | `scripts/make-appcast.sh`, `Tests/ClipAnyAppTests/AppcastSignatureTests.swift` | T-087, T-072 |
 | T-089 † | Release workflow and release checklist | Done and verified | a945fa6 | `.github/workflows/release.yml`, `docs/release-checklist.md` | T-088 |
 | T-090 | Compatibility checks for macOS 14 and arm64 | Done and verified | 3b73b18 | `scripts/check-architectures.sh`, `.github/workflows/ci.yml` | T-007 |
-| T-105 | README, CONTRIBUTING, SECURITY, CHANGELOG, LICENSE (MIT, © 2026 Binary Code Lab), app icon, third-party notices | Done and verified | (this commit) | `README.md`, `LICENSE`, `App/Resources/Assets.xcassets/AppIcon.appiconset/` | T-089 |
+| T-105 | README, CONTRIBUTING, SECURITY, CHANGELOG, LICENSE (MIT, © 2026 Binary Code Lab), app icon, third-party notices | Done and verified | 1ce3617 | `README.md`, `LICENSE`, `App/Resources/Assets.xcassets/AppIcon.appiconset/` | T-089 |
 | T-114 | Ad-hoc signed release (no Developer ID, ADR-0016) | Not started | — | `scripts/build-release.sh`, `scripts/verify-signature.sh`, `App/clipAny-AdHoc.entitlements` | T-089 |
 
 ### M5: P2 extras
