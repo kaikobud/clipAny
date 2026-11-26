@@ -10,10 +10,10 @@ import Testing
 @MainActor
 @Suite(.serialized)
 struct PreviewPanelTests {
-    private let suiteName = "test-\(UUID().uuidString)"
+    private let defaults = InMemoryDefaults.throwaway()
 
     private func makeController(reduceMotion: Bool = true) -> PreviewPanelController {
-        let settings = SettingsStore(defaults: UserDefaults(suiteName: suiteName) ?? UserDefaults())
+        let settings = SettingsStore(defaults: defaults)
         let model = PreviewModel(reader: FakeHistory(), settings: settings, clock: ManualClock())
         return PreviewPanelController(model: model, reduceMotion: { reduceMotion })
     }

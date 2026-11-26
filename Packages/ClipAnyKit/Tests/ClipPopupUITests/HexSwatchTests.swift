@@ -70,9 +70,7 @@ struct HexSwatchTests {
         #expect(row.swatchColor(showHexSwatch: false) == nil)
 
         // Off through Settings, as the popup reads it.
-        let suiteName = "test-\(UUID().uuidString)"
-        defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
-        let settings = SettingsStore(defaults: UserDefaults(suiteName: suiteName) ?? UserDefaults())
+        let settings = SettingsStore(defaults: InMemoryDefaults.throwaway())
         #expect(row.swatchColor(showHexSwatch: RowDisplayOptions(settings: settings).showHexSwatch) != nil)
         settings.showHexSwatch = false
         #expect(row.swatchColor(showHexSwatch: RowDisplayOptions(settings: settings).showHexSwatch) == nil)

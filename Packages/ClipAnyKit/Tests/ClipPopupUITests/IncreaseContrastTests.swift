@@ -1,6 +1,7 @@
 import AppKit
 import ClipSettings
 import ClipShared
+import ClipTestSupport
 import Foundation
 import SwiftUI
 import Testing
@@ -62,8 +63,7 @@ struct IncreaseContrastTests {
         #expect(contrast.isIncreased)
         #expect(changed.value, "the open list is redrawn")
 
-        let suite = "test-\(UUID().uuidString)"
-        let settings = SettingsStore(defaults: UserDefaults(suiteName: suite) ?? UserDefaults())
+        let settings = SettingsStore(defaults: InMemoryDefaults.throwaway())
         #expect(RowDisplayOptions(settings: settings, increaseContrast: contrast.isIncreased).increaseContrast)
         #expect(!RowDisplayOptions(settings: settings).increaseContrast)
     }

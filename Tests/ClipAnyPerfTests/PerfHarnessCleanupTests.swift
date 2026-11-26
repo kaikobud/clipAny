@@ -8,7 +8,8 @@ import XCTest
 /// `com.clipany.app.perftests.<UUID>` suite and emptied it in its teardown, which left an
 /// empty plist behind: four or five per run. Deleting the file in the teardown wasn't
 /// enough (gate attempt 1), because the emptied domain is written out again when the test
-/// host exits. The harness now keeps its settings in memory (``InMemoryDefaults``).
+/// host exits. The harness now keeps its settings in memory (``InMemoryDefaults``, whose own test
+/// moved with it to `InMemoryDefaultsTests` in the package, T-112).
 /// What happens at exit is checked by `make perf`, which counts the files before and
 /// after the run.
 @MainActor
@@ -37,28 +38,5 @@ final class PerfHarnessCleanupTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(50))
         }
         XCTAssertNil(seen, "\(file.lastPathComponent) appeared after the teardown")
-    }
-
-    /// The harness's settings never reach the preferences system (no file appears), and
-    /// removing the domain clears only the store's values.
-    func testSettingsStayInMemory() throws {
-        let suiteName = "com.clipany.app.perftests.\(UUID().uuidString)"
-        let defaults = try XCTUnwrap(InMemoryDefaults(suiteName: suiteName))
-        defaults.set("one", forKey: "a")
-        defaults.set(true, forKey: "b")
-        defaults.set(Data([1, 2]), forKey: "c")
-        XCTAssertEqual(defaults.string(forKey: "a"), "one")
-        XCTAssertTrue(defaults.bool(forKey: "b"))
-        XCTAssertEqual(defaults.data(forKey: "c"), Data([1, 2]))
-        let file = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Preferences/\(suiteName).plist")
-        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path), "the values never reach the preferences system")
-
-        defaults.removeObject(forKey: "a")
-        XCTAssertNil(defaults.object(forKey: "a"))
-        defaults.removePersistentDomain(forName: "com.clipany.app")
-        XCTAssertTrue(defaults.bool(forKey: "b"), "another domain's name changes nothing")
-        defaults.removePersistentDomain(forName: suiteName)
-        XCTAssertNil(defaults.object(forKey: "b"))
-        XCTAssertTrue(defaults.dictionaryRepresentation().isEmpty)
     }
 }

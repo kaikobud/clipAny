@@ -1728,15 +1728,19 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - Out of scope: fixed-name files that don't pile up (`com.clipany.app.debug.plist`, `com.clipany.app.debug.uitests.plist`, `com.clipany.app.uitests.plist`). `com.clipany.app.plist` is never touched.
   - **After the gate, the leftovers:** the exact list is written to a file and its count shown to the human, split by prefix (`test-`, `cycling-`) and into empty `{}` and holding only clipAny settings keys. After the human's OK, a script reads that list and, for each entry, checks again that the name is exactly `test-` or `cycling-` + UUID + `.plist`, that it is a regular file (not a link) directly in `~/Library/Preferences`, and that it parses to an empty dictionary or one whose keys are all `SettingsKey` names; then it removes that one literal path. An entry that fails a check is left and reported. No wildcard, no directory-level delete.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - the `make ci` guard in `scripts/ci-local.sh` (file counts for both prefixes, and the source scan), failing on the code before the fix with the counts and files it found
     - `InMemoryDefaultsTests.testSettingsStayInMemory` (moved with the type; `PerfHarnessCleanupTests` keeps its started-harness test)
     - `SettingsDefaultsTests.testEveryKeyHasDocumentedDefault` (14 rows owned elsewhere)
     - `PopupSizeTests` and `EraseAllDataTests` still check persistence and removal, through the shared instance
-  - [ ] A `make ci` run adds no `test-<UUID>.plist` or `cycling-<UUID>.plist` file; `make perf` still passes its own guard; the UI suite passes (app code changes)
+  - [x] A `make ci` run adds no `test-<UUID>.plist` or `cycling-<UUID>.plist` file; `make perf` still passes its own guard; the UI suite passes (app code changes)
   - [ ] The leftovers are removed after the human's OK; the real preferences are byte-identical to the backup
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
-
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+- **Notes (2026-11-26):**
+  - Test first, on the code before the fix (two runs): the guard failed with 53 lines in the test sources and 176 new files per `make ci` (166 `test-<UUID>`, 10 `cycling-<UUID>`). The first run also showed a guard bug, fixed before the second: a failing `xcodebuild test` ended the step before the files were counted; the step now reports every check and then fails.
+  - Both test-first runs also failed three `AccessibilityAuditUITests` popup audits on an unlabelled 84×77 dialog-type element that followed the popup; the human had changed something on the Mac after 17:00 and set it back; both gate UI suites then passed.
+  - `InMemoryDefaults.throwaway()` holds one `preconditionFailure` for a case `NSUserDefaults.h` rules out (a refused suite name), because the lint rules forbid `!` and `init!` and throwing helpers would change about 170 call sites.
+  - Gate 3 attempt 1 on the working tree before the commit: `make ci` 11/11, package tests 648, Unit plan 152/0/2, guard ok (17,293 and 1,030 before and after); `make perf` 14/0/0 (one test moved to the package), no perftests file; UI suite 20/0/2 twice; real preferences byte-identical after each run.
 ---
 
 ## M4: Release pipeline

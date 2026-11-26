@@ -18,7 +18,7 @@ struct PreviewEditingTests {
         let store: HistoryStore
         let index = SearchIndex()
         let actions = SpyActions()
-        let suiteName = "test-\(UUID().uuidString)"
+        let defaults = InMemoryDefaults.throwaway()
         let settings: SettingsStore
         let viewModel: PopupViewModel
         let ids: [ItemID]
@@ -32,7 +32,7 @@ struct PreviewEditingTests {
                 try await ids.append(store.insertManualText(text, at: start.addingTimeInterval(Double(offset))))
             }
             self.ids = ids.reversed()
-            settings = SettingsStore(defaults: UserDefaults(suiteName: suiteName) ?? UserDefaults())
+            settings = SettingsStore(defaults: defaults)
             settings.previewAutoOpen = false
             viewModel = PopupViewModel(
                 reader: store, editor: store, search: index, settings: settings, actions: actions, clock: ManualClock()
@@ -40,10 +40,6 @@ struct PreviewEditingTests {
             try await index.replaceAll(store.searchDocuments())
             viewModel.willOpen()
             await waitUntil { self.viewModel.rows.count == texts.count }
-        }
-
-        deinit {
-            UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName)
         }
 
         var preview: PreviewModel {
@@ -168,7 +164,7 @@ struct PreviewEditingTests {
         await history.setContent(ClipContent(id: ItemID(3), kind: .text, representations: [
             Representation(pasteboardItemIndex: 0, type: PasteboardType.plainText, data: Data("text pin".utf8)),
         ]))
-        let settings = SettingsStore(defaults: UserDefaults(suiteName: "test-\(UUID().uuidString)") ?? UserDefaults())
+        let settings = SettingsStore(defaults: InMemoryDefaults.throwaway())
         let model = PreviewModel(reader: history, editor: history, settings: settings, clock: ManualClock())
         var editable: [ItemID: Bool] = [:]
         for id in 1 ... 3 {

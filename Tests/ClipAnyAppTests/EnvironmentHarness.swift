@@ -117,7 +117,7 @@ final class EnvironmentHarness {
     let apps = FakeAppActivation()
     /// Sleep and wake (EC-13), never on the system's centre.
     let workspaceNotifications = NotificationCenter()
-    let suiteName = "test-\(UUID().uuidString)"
+    let defaults = InMemoryDefaults.throwaway()
     private(set) var activations = 0
     private(set) var terminations = 0
     /// The answers to `applicationShouldTerminate` (F-44; no app ever quits), and the
@@ -171,8 +171,8 @@ final class EnvironmentHarness {
         }
         let providedPaths: (@Sendable () throws -> AppPaths)? = dataPaths.map { paths in { @Sendable in paths } }
         var dependencies = AppDependencies(
-            defaults: UserDefaults(suiteName: suiteName) ?? UserDefaults(),
-            defaultsDomain: suiteName,
+            defaults: defaults,
+            defaultsDomain: defaults.suiteName,
             openStore: openStore ?? defaultOpenStore,
             dataPaths: providedPaths,
             pasteboard: { pasteboard },
@@ -370,7 +370,6 @@ final class EnvironmentHarness {
         environment.settingsWindow.close()
         environment.statusItem?.remove()
         await environment.shutdown()
-        UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName)
     }
 }
 

@@ -88,12 +88,37 @@ step_lipo() {
 
 step_test_unit() {
     use_xcode
-    swift test --package-path "$PACKAGE" --enable-code-coverage
+    # T-112: the test suites must leave no test-<UUID> or cycling-<UUID> preferences
+    # file, and no test source may create a real UserDefaults suite. Both are reported
+    # after the tests, so one run shows everything. The guard only reads.
+    # The guard reports even when a test fails, so its counts are never lost.
+    local listing scan_status=0 files_status=0 package_status=0 app_status=0
+    scripts/check-test-preferences.py --self-test
+    listing="$(mktemp)"
+    scripts/check-test-preferences.py --snapshot "$listing"
+    scripts/check-test-preferences.py --scan || scan_status=$?
+
+    swift test --package-path "$PACKAGE" --enable-code-coverage || package_status=$?
     rm -rf "$RESULT_BUNDLE"
-    xcodebuild_app -testPlan Unit -resultBundlePath "$RESULT_BUNDLE" test
+    xcodebuild_app -testPlan Unit -resultBundlePath "$RESULT_BUNDLE" test || app_status=$?
     xcrun xcresulttool get test-results summary --path "$RESULT_BUNDLE" 2>/dev/null |
         python3 -I -c 'import json, sys; d = json.load(sys.stdin); print("xcodebuild test (Unit plan): {result}: {passedTests} passed, {failedTests} failed, {skippedTests} skipped of {totalTestCount}".format(**d))' ||
         true
+
+    # A test process writes its preferences out as it exits, after the tools return.
+    sleep 5
+    scripts/check-test-preferences.py --compare "$listing" || files_status=$?
+    rm -f "${listing:?}"
+    if ((scan_status != 0 || files_status != 0)); then
+        echo "ci-local: test-unit FAILED the preferences guard (T-112): see the check-test-preferences lines above" >&2
+    fi
+    if ((package_status != 0)); then
+        echo "ci-local: test-unit FAILED: swift test exited $package_status" >&2
+    fi
+    if ((app_status != 0)); then
+        echo "ci-local: test-unit FAILED: xcodebuild test (Unit plan) exited $app_status" >&2
+    fi
+    ((scan_status == 0 && files_status == 0 && package_status == 0 && app_status == 0))
 }
 
 step_coverage() {

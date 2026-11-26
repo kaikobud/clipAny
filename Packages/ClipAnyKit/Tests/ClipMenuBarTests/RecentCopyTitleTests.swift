@@ -1,6 +1,7 @@
 import AppKit
 import ClipSettings
 import ClipShared
+import ClipTestSupport
 import Foundation
 import Testing
 @testable import ClipMenuBar
@@ -25,18 +26,14 @@ struct RecentCopyTitleTests {
     /// A controller on a private status bar with throwaway settings.
     @MainActor
     final class Fixture {
-        let suiteName = "test-\(UUID().uuidString)"
+        let defaults = InMemoryDefaults.throwaway()
         let settings: SettingsStore
         let actions = NoActions()
         let item: StatusItemController
 
         init() {
-            settings = SettingsStore(defaults: UserDefaults(suiteName: suiteName) ?? UserDefaults())
+            settings = SettingsStore(defaults: defaults)
             item = StatusItemController(settings: settings, actions: actions, statusBar: NSStatusBar(), productName: "clipAny")
-        }
-
-        deinit {
-            UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName)
         }
 
         func settle() async {

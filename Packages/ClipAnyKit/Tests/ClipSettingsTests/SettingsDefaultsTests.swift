@@ -72,6 +72,7 @@ struct SettingsDefaultsTests {
         "Paste previous item shortcut": "KeyboardShortcuts (ADR-0007)",
         "Delete item shortcut": "KeyboardShortcuts (ADR-0007)",
         "Pin item shortcut": "KeyboardShortcuts (ADR-0007)",
+        "Protect item shortcut": "KeyboardShortcuts (ADR-0007; F-67, added to §5 on 2026-11-26)",
         "Preview shortcut": "KeyboardShortcuts (ADR-0007)",
         "Database size on disk": "read-only, HistoryReading.databaseSizeBytes",
         "Export… / Import…": "buttons (F-62)",
@@ -83,7 +84,7 @@ struct SettingsDefaultsTests {
 
     @Test func testEveryKeyHasDocumentedDefault() {
         #expect(Set(Self.documented.keys) == Set(SettingsKey.allCases))
-        #expect(Self.ownedElsewhere.count == 13)
+        #expect(Self.ownedElsewhere.count == 14)
 
         let suite = TestDefaults()
         defer { suite.remove() }

@@ -20,8 +20,8 @@ struct EraseAllDataTests {
         let temp = try TempDataDirectory()
         defer { temp.remove() }
         let (harness, paths) = try await makeHarness(temp)
-        let defaults = try #require(UserDefaults(suiteName: harness.suiteName))
-        #expect(!keys(defaults, harness.suiteName).isEmpty)
+        let defaults = harness.defaults
+        #expect(!keys(defaults, harness.defaults.suiteName).isEmpty)
         let blobs = try blobNames(paths)
         #expect(blobs.count == 1)
         #expect(try !temp.filesContaining(Data(Self.secret.utf8)).isEmpty)
@@ -33,7 +33,7 @@ struct EraseAllDataTests {
 
         #expect(!FileManager.default.fileExists(atPath: paths.dataDirectory.path))
         #expect(temp.allFiles().isEmpty)
-        #expect(keys(defaults, harness.suiteName).isEmpty)
+        #expect(keys(defaults, harness.defaults.suiteName).isEmpty)
         #expect(advanced.eraseFailure == nil)
         // Scrubbed, not just unlinked: the database and the blob held only zeros
         // before they were removed.
@@ -62,7 +62,7 @@ struct EraseAllDataTests {
         let environment = harness.environment
         let store = try #require(environment.store)
         let monitor = try #require(environment.monitor)
-        let defaults = try #require(UserDefaults(suiteName: harness.suiteName))
+        let defaults = harness.defaults
         #expect(await monitor.isRunning)
         #expect(environment.hotkeys.isRunning)
         await harness.openPopup()
@@ -75,7 +75,7 @@ struct EraseAllDataTests {
             observed.popupOpen = harness.popup.isOpen
             observed.storeUsable = await (try? store.integrityCheck()) != nil
             observed.environmentStore = environment.store != nil
-            observed.preferencesPresent = !keys(defaults, harness.suiteName).isEmpty
+            observed.preferencesPresent = !keys(defaults, harness.defaults.suiteName).isEmpty
         }
         await environment.settingsWindow.advanced.confirmErase()
 
@@ -112,8 +112,8 @@ struct EraseAllDataTests {
         let temp = try TempDataDirectory()
         defer { temp.remove() }
         let (harness, paths) = try await makeHarness(temp)
-        let defaults = try #require(UserDefaults(suiteName: harness.suiteName))
-        let keysBefore = keys(defaults, harness.suiteName)
+        let defaults = harness.defaults
+        let keysBefore = keys(defaults, harness.defaults.suiteName)
         let blobs = try blobNames(paths)
 
         let advanced = harness.environment.settingsWindow.advanced
@@ -126,7 +126,7 @@ struct EraseAllDataTests {
         #expect(harness.terminations == 0)
         #expect(FileManager.default.fileExists(atPath: paths.databaseURL.path))
         #expect(try blobNames(paths) == blobs)
-        #expect(keys(defaults, harness.suiteName) == keysBefore)
+        #expect(keys(defaults, harness.defaults.suiteName) == keysBefore)
         #expect(try await harness.environment.history.summaries(sort: .lastCopied).count == 2)
         let monitor = try #require(harness.environment.monitor)
         #expect(await monitor.isRunning)
@@ -141,7 +141,7 @@ struct EraseAllDataTests {
         let temp = try TempDataDirectory()
         defer { temp.remove() }
         let (harness, _) = try await makeHarness(temp)
-        let defaults = try #require(UserDefaults(suiteName: harness.suiteName))
+        let defaults = harness.defaults
         harness.eraseFailure = HarnessError.scrubFailed
 
         let advanced = harness.environment.settingsWindow.advanced
@@ -149,7 +149,7 @@ struct EraseAllDataTests {
 
         #expect(harness.steps == ["erase"])
         #expect(harness.terminations == 0)
-        #expect(!keys(defaults, harness.suiteName).isEmpty)
+        #expect(!keys(defaults, harness.defaults.suiteName).isEmpty)
         let message = try #require(advanced.eraseFailure)
         #expect(message.contains(EraseError.scrubFailed("").recoverySuggestion ?? "\u{0}"))
         await harness.tearDown()

@@ -1,6 +1,7 @@
 import ClipHotkeys
 import ClipSettings
 import ClipShared
+import ClipTestSupport
 import Foundation
 import KeyboardShortcuts
 @testable import ClipSettingsUI
@@ -20,15 +21,11 @@ final class FakeConflictChecker: ShortcutConflictChecking {
 /// A `SettingsStore` over a throwaway suite, so tests never touch `.standard`.
 @MainActor
 final class TestSettings {
-    let suiteName = "test-\(UUID().uuidString)"
+    let defaults = InMemoryDefaults.throwaway()
     let store: SettingsStore
 
     init() {
-        store = SettingsStore(defaults: UserDefaults(suiteName: suiteName) ?? UserDefaults())
-    }
-
-    deinit {
-        UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName)
+        store = SettingsStore(defaults: defaults)
     }
 }
 

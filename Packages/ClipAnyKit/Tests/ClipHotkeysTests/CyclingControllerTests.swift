@@ -10,7 +10,7 @@ import Testing
 /// five, and what was committed. Applies each decision like the app does.
 @MainActor
 private final class CyclingDriver {
-    let suiteName = "cycling-\(UUID().uuidString)"
+    let defaults = InMemoryDefaults.throwaway()
     let settings: SettingsStore
     let clock = ManualClock()
     let controller: CyclingController
@@ -25,7 +25,7 @@ private final class CyclingDriver {
     static let hotkey = LocalShortcut(keyCode: UInt16(kVK_ANSI_C), modifiers: [.shift, .command])
 
     init(cycling: Bool = true) {
-        settings = SettingsStore(defaults: UserDefaults(suiteName: suiteName) ?? UserDefaults())
+        settings = SettingsStore(defaults: defaults)
         settings.historyCycling = cycling
         let box = ModifierBox()
         controller = CyclingController(
@@ -36,10 +36,6 @@ private final class CyclingDriver {
         )
         modifierBox = box
         controller.onDecision = { [weak self] decision in self?.apply(decision) }
-    }
-
-    deinit {
-        UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName)
     }
 
     /// Holds ⇧⌘ (if not yet) and presses C.

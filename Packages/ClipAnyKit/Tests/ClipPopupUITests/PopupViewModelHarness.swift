@@ -71,7 +71,7 @@ final class Harness {
     let index = SearchIndex()
     let spy: SpySearch
     let actions = SpyActions()
-    let suiteName = "test-\(UUID().uuidString)"
+    let defaults = InMemoryDefaults.throwaway()
     /// The view model's clock (the preview's auto-open timer).
     let clock = ManualClock()
     let settings: SettingsStore
@@ -88,7 +88,7 @@ final class Harness {
     ) async {
         history = randomPinKeys ? FakeHistory(summaries) : FakeHistory(summaries) { _ in pinKey }
         spy = SpySearch(index)
-        settings = SettingsStore(defaults: UserDefaults(suiteName: suiteName) ?? UserDefaults())
+        settings = SettingsStore(defaults: defaults)
         viewModel = PopupViewModel(
             reader: history,
             editor: history,
@@ -101,10 +101,6 @@ final class Harness {
         await index.replaceAll(history.searchDocuments())
         viewModel.willOpen()
         await waitUntil { !self.viewModel.isLoading && self.viewModel.rows.count == summaries.count }
-    }
-
-    deinit {
-        UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName)
     }
 
     var titles: [String] {

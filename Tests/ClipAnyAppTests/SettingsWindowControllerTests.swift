@@ -62,13 +62,13 @@ private final class StubLoginItem: LoginItemControlling {
 @MainActor
 @Suite(.serialized)
 struct SettingsWindowControllerTests {
-    private let suiteName = "test-\(UUID().uuidString)"
+    private let defaults = InMemoryDefaults.throwaway()
     private let maintenance = NoMaintenance()
     private let loginItem = StubLoginItem()
 
     private func makeController(activate: @escaping @MainActor () -> Void = { NSApp.activate() }) -> SettingsWindowController {
         SettingsWindowController(
-            settings: SettingsStore(defaults: UserDefaults(suiteName: suiteName) ?? UserDefaults()),
+            settings: SettingsStore(defaults: defaults),
             accessibility: StubAccessibility(),
             conflicts: NoConflicts(),
             loginItem: loginItem,
@@ -100,7 +100,6 @@ struct SettingsWindowControllerTests {
         }
         defer {
             controller.close()
-            UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName)
         }
         #expect(!controller.isVisible)
 
@@ -126,7 +125,6 @@ struct SettingsWindowControllerTests {
         let controller = makeController(activate: {})
         defer {
             controller.close()
-            UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName)
         }
         controller.show()
         func press(_ modifiers: NSEvent.ModifierFlags) throws -> Bool {
@@ -155,7 +153,6 @@ struct SettingsWindowControllerTests {
         let controller = makeController()
         defer {
             controller.close()
-            UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName)
         }
         controller.show(tab: .advanced)
         let window = controller.window

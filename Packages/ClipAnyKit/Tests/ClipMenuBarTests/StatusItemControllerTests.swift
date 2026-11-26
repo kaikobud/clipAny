@@ -1,6 +1,7 @@
 import AppKit
 import ClipSettings
 import ClipShared
+import ClipTestSupport
 import Foundation
 import Testing
 @testable import ClipMenuBar
@@ -47,20 +48,16 @@ private final class SpyStatusActions: StatusItemActions {
 /// A controller on a private status bar (not the real menu bar) and throwaway settings.
 @MainActor
 private final class Harness {
-    let suiteName = "test-\(UUID().uuidString)"
+    let defaults = InMemoryDefaults.throwaway()
     let settings: SettingsStore
     let actions = SpyStatusActions()
     let statusBar = NSStatusBar()
     let controller: StatusItemController
 
     init() {
-        settings = SettingsStore(defaults: UserDefaults(suiteName: suiteName) ?? UserDefaults())
+        settings = SettingsStore(defaults: defaults)
         actions.settings = settings
         controller = StatusItemController(settings: settings, actions: actions, statusBar: statusBar, productName: "clipAny")
-    }
-
-    deinit {
-        UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName)
     }
 
     /// Lets the observation re-registration run.

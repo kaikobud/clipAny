@@ -1,4 +1,5 @@
 import ClipSettings
+import ClipTestSupport
 import CoreGraphics
 import Foundation
 import Testing
@@ -16,10 +17,10 @@ struct PopupSizeTests {
     /// F-49 AC1: the size the popup was resized to (600 × 400) is saved with the
     /// settings and is the size it opens at next time, also after a relaunch (a new
     /// settings store over the same preferences).
-    @Test func testResizedFrameRestored() throws {
-        let suite = "test-\(UUID().uuidString)"
-        defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
-        let settings = try SettingsStore(defaults: #require(UserDefaults(suiteName: suite)))
+    @Test func testResizedFrameRestored() {
+        // One preferences store for both, as the app has one for its domain.
+        let defaults = InMemoryDefaults.throwaway()
+        let settings = SettingsStore(defaults: defaults)
         #expect(PopupSizing.openingSize(saved: settings.popupFrame?.size, maxVisibleRows: 0, chrome: chrome) == CGSize(
             width: 450,
             height: 500
@@ -27,7 +28,7 @@ struct PopupSizeTests {
 
         settings.popupFrame = CGRect(x: 100, y: 200, width: 600, height: 400)
 
-        let relaunched = try SettingsStore(defaults: #require(UserDefaults(suiteName: suite)))
+        let relaunched = SettingsStore(defaults: defaults)
         let size = PopupSizing.openingSize(saved: relaunched.popupFrame?.size, maxVisibleRows: relaunched.maxVisibleRows, chrome: chrome)
         #expect(size == CGSize(width: 600, height: 400))
     }
@@ -62,7 +63,7 @@ struct PopupSizeTests {
 
     /// F-50 AC4: "Maximum visible rows" = 0 (unlimited, the default) uses the saved
     /// size, whatever the item count; the setting is 0 or 3…100.
-    @Test func testMaxVisibleRowsZeroUsesSavedSize() throws {
+    @Test func testMaxVisibleRowsZeroUsesSavedSize() {
         #expect(SettingsDefaults.maxVisibleRows == 0)
         #expect(PopupSizing.openingSize(saved: CGSize(width: 600, height: 400), maxVisibleRows: 0, chrome: chrome) == CGSize(
             width: 600,
@@ -70,9 +71,7 @@ struct PopupSizeTests {
         ))
         #expect(PopupSizing.openingSize(saved: nil, maxVisibleRows: 0, chrome: chrome) == SettingsDefaults.popupSize)
 
-        let suite = "test-\(UUID().uuidString)"
-        defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
-        let settings = try SettingsStore(defaults: #require(UserDefaults(suiteName: suite)))
+        let settings = SettingsStore(defaults: InMemoryDefaults.throwaway())
         settings.maxVisibleRows = 2
         #expect(settings.maxVisibleRows == 3)
         settings.maxVisibleRows = -4

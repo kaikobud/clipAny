@@ -93,10 +93,14 @@
         }
 
         /// A wiped settings suite, so UI tests start from the defaults (apart from the
-        /// options above) and never change the app's own preferences.
+        /// options above) and never change the app's own preferences. Tests pass their
+        /// own in-memory `defaults` (T-112), so no suite file is created for them.
         @MainActor
-        func makeSettingsDefaults(suiteName name: String = UITestLaunchOptions.settingsSuiteName) -> UserDefaults {
-            let defaults = UserDefaults(suiteName: name) ?? UserDefaults()
+        func makeSettingsDefaults(
+            suiteName name: String = UITestLaunchOptions.settingsSuiteName,
+            defaults given: UserDefaults? = nil
+        ) -> UserDefaults {
+            let defaults = given ?? UserDefaults(suiteName: name) ?? UserDefaults()
             defaults.removePersistentDomain(forName: name)
             if let historySize {
                 SettingsStore(defaults: defaults).historySize = historySize

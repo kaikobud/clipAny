@@ -18,7 +18,7 @@ final class LoadingHarness {
     let clock = ManualClock()
     let viewModel: PopupViewModel
     private let indexed: Bool
-    private let suiteName = "test-\(UUID().uuidString)"
+    private let defaults = InMemoryDefaults.throwaway()
 
     init(_ summaries: [ClipSummary], indexed: Bool = true) {
         history = FakeHistory(summaries)
@@ -28,14 +28,10 @@ final class LoadingHarness {
             reader: gated,
             editor: gated,
             search: index,
-            settings: SettingsStore(defaults: UserDefaults(suiteName: suiteName) ?? UserDefaults()),
+            settings: SettingsStore(defaults: defaults),
             actions: actions,
             clock: clock
         )
-    }
-
-    deinit {
-        UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName)
     }
 
     /// The store opens: the history reaches the view model.

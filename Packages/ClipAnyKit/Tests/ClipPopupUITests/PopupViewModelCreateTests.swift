@@ -19,7 +19,7 @@ private final class CreateHarness {
     let pasteboard: PasteboardService
     let monitor: ClipboardMonitor
     let actions: CopyingActions
-    let suiteName = "test-\(UUID().uuidString)"
+    let defaults = InMemoryDefaults.throwaway()
     let settings: SettingsStore
     let viewModel: PopupViewModel
 
@@ -41,7 +41,7 @@ private final class CreateHarness {
             rules: CaptureRules()
         )
         actions = CopyingActions(reader: store, pasteboard: pasteboard)
-        settings = SettingsStore(defaults: UserDefaults(suiteName: suiteName) ?? UserDefaults())
+        settings = SettingsStore(defaults: defaults)
         settings.previewAutoOpen = false
         configure(settings)
         viewModel = PopupViewModel(reader: store, editor: store, search: index, settings: settings, actions: actions, clock: ManualClock())
@@ -50,10 +50,6 @@ private final class CreateHarness {
         await monitor.tick()
         viewModel.willOpen()
         await waitUntil { !self.viewModel.isLoading && self.viewModel.rows.count == texts.count }
-    }
-
-    deinit {
-        UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName)
     }
 
     func type(_ text: String) async {

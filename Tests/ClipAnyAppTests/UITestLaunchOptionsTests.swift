@@ -9,20 +9,23 @@ struct UITestLaunchOptionsTests {
     /// `-ClipAnyUITestHistorySize N` starts the wiped settings suite with History
     /// size N, clamped like Settings (the T-077 memory test keeps 1,000 items).
     @Test func testHistorySizeOptionSeedsWipedSuite() {
-        let suite = "test-\(UUID().uuidString)"
-        defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
+        // One in-memory suite for the three launches, as the UI tests reuse theirs.
+        let suite = InMemoryDefaults.throwaway()
         let mode = ["-ClipAnyUITestMode", "YES"]
 
         let sized = UITestLaunchOptions(arguments: mode + ["-ClipAnyUITestHistorySize", "2000"], environment: [:])
         #expect(sized.historySize == 2000)
-        #expect(SettingsStore(defaults: sized.makeSettingsDefaults(suiteName: suite)).historySize == 2000)
+        #expect(SettingsStore(defaults: sized.makeSettingsDefaults(suiteName: suite.suiteName, defaults: suite)).historySize == 2000)
 
         let clamped = UITestLaunchOptions(arguments: mode + ["-ClipAnyUITestHistorySize", "20000"], environment: [:])
-        #expect(SettingsStore(defaults: clamped.makeSettingsDefaults(suiteName: suite)).historySize == 9999)
+        #expect(SettingsStore(defaults: clamped.makeSettingsDefaults(suiteName: suite.suiteName, defaults: suite)).historySize == 9999)
 
         let plain = UITestLaunchOptions(arguments: mode, environment: [:])
         #expect(plain.historySize == nil)
-        #expect(SettingsStore(defaults: plain.makeSettingsDefaults(suiteName: suite)).historySize == 200, "wiped back to the default")
+        #expect(
+            SettingsStore(defaults: plain.makeSettingsDefaults(suiteName: suite.suiteName, defaults: suite)).historySize == 200,
+            "wiped back to the default"
+        )
         #expect(UITestLaunchOptions(arguments: mode + ["-ClipAnyUITestHistorySize", "many"], environment: [:]).historySize == nil)
     }
 
