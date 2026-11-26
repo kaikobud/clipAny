@@ -1699,12 +1699,13 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - Today `PerfHarness.tearDown` calls `removePersistentDomain`, which empties the `com.clipany.app.perftests.<UUID>` domain but leaves an empty `~/Library/Preferences/<suite>.plist` behind: four per run.
   - Test first: a test shows that the file is still there after `tearDown`, and fails on the code before the fix.
   - The fix deletes that one file by its literal path, built only for names that start with `com.clipany.app.perftests.`. It can never name `com.clipany.app.plist`.
+  - **Changed after gate attempt 1:** deleting the file isn't enough, because the emptied domain is written out again when the test host exits. The harness keeps its settings in memory instead (`InMemoryDefaults`, a `UserDefaults` subclass initialised with the perf suite's name), so no preferences file is created at all; `make perf` waits 5 s after the run before counting.
   - `make perf` counts the `com.clipany.app.perftests.*.plist` files before and after the run and fails if the count grew.
   - After the gate, the leftover files are listed and counted for the human, then removed one by one by literal path. `com.clipany.app.plist` is never touched.
 - **Definition of Done:**
   - [ ] Tests:
     - `PerfHarnessCleanupTests.testTearDownLeavesNoPreferencesFile` (fails before the fix)
-    - `PerfHarnessCleanupTests.testPreferencesFileOnlyForPerfSuites` (the removed path can never name `com.clipany.app.plist`)
+    - `PerfHarnessCleanupTests.testSettingsStayInMemory` (no file appears; removing another domain, such as `com.clipany.app`, changes nothing)
   - [ ] A `make perf` run adds no `com.clipany.app.perftests.*.plist` file
   - [ ] The leftovers are removed; the real preferences are byte-identical to the backup
   - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green

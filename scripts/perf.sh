@@ -87,6 +87,9 @@ for test in json.load(sys.stdin):
                     test["testIdentifier"], metric["displayName"], sum(values) / len(values),
                     metric.get("unitOfMeasurement", ""), len(values), ", ".join("{:.3f}".format(v) for v in values)))
 ' || true
+# A test host writes its preferences out as it exits, after xcodebuild has returned
+# (T-104 found them a second later): wait before counting.
+sleep 5
 preferences_after="$(perf_preferences_files)"
 if ((preferences_after > preferences_before)); then
     echo "perf: FAILED: the run left $((preferences_after - preferences_before)) com.clipany.app.perftests.*.plist file(s) in ~/Library/Preferences ($preferences_before before, $preferences_after after)"

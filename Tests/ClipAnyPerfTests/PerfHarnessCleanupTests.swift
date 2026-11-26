@@ -1,79 +1,64 @@
 import Foundation
 import XCTest
+@testable import ClipAnyApp
 
-/// T-104: a performance run leaves nothing in `~/Library/Preferences`. Each
-/// ``PerfHarness`` keeps its settings in a throwaway `com.clipany.app.perftests.<UUID>`
-/// suite; its ``PerfHarness/tearDown()`` must remove the suite's file, not only empty it.
+/// T-104: a performance run leaves nothing in `~/Library/Preferences`.
+///
+/// Before the fix each ``PerfHarness`` kept its settings in a real
+/// `com.clipany.app.perftests.<UUID>` suite and emptied it in its teardown, which left an
+/// empty plist behind: four or five per run. Deleting the file in the teardown wasn't
+/// enough (gate attempt 1), because the emptied domain is written out again when the test
+/// host exits. The harness now keeps its settings in memory (``InMemoryDefaults``).
+/// What happens at exit is checked by `make perf`, which counts the files before and
+/// after the run.
 @MainActor
 final class PerfHarnessCleanupTests: XCTestCase {
+    /// As the performance tests use it: started, a setting changed, the popup opened and
+    /// closed. No file appears while it runs or for 3 s after the teardown.
     func testTearDownLeavesNoPreferencesFile() async throws {
         let harness = try await PerfHarness()
         let file = URL(fileURLWithPath: NSHomeDirectory())
             .appendingPathComponent("Library/Preferences/\(harness.suiteName).plist")
-        // Something in the suite, so the file exists before the teardown.
-        let suite = try XCTUnwrap(UserDefaults(suiteName: harness.suiteName))
-        suite.set(true, forKey: "perfHarnessCleanupProbe")
-        CFPreferencesAppSynchronize(harness.suiteName as CFString)
-        let written = await Self.wait(seconds: 5) { FileManager.default.fileExists(atPath: file.path) }
-        XCTAssertTrue(written, "the suite's file exists before the teardown: \(file.path)")
-
-        await harness.tearDown()
-
-        let removed = await Self.wait(seconds: 5) { !FileManager.default.fileExists(atPath: file.path) }
-        XCTAssertTrue(removed, "the teardown leaves \(file.lastPathComponent) behind")
-        // And it doesn't come back once the preferences daemon has caught up.
-        try await Task.sleep(for: .seconds(2))
-        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path), "\(file.lastPathComponent) came back after the teardown")
-    }
-
-    /// As the performance tests use it: started, with the popup opened and closed. The
-    /// file must stay gone for 5 s after the teardown (gate attempt 1 found it rewritten
-    /// empty after the teardown of every started harness).
-    func testStartedHarnessLeavesNoPreferencesFile() async throws {
-        let harness = try await PerfHarness()
-        let file = URL(fileURLWithPath: NSHomeDirectory())
-            .appendingPathComponent("Library/Preferences/\(harness.suiteName).plist")
         await harness.start(expectingRows: 0)
+        harness.environment.settings.historySize = 321
+        XCTAssertEqual(harness.environment.settings.historySize, 321, "the setting is kept")
         harness.popup.open(from: .hotkey)
         harness.popup.close(reason: .escape)
-        let written = await Self.wait(seconds: 5) { FileManager.default.fileExists(atPath: file.path) }
+        try await Task.sleep(for: .seconds(1))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path), "a file was written while the harness ran")
 
         let tornDown = ContinuousClock.now
         await harness.tearDown()
-
-        var seen: [Duration] = []
-        while ContinuousClock.now - tornDown < .seconds(5) {
+        var seen: Duration?
+        while seen == nil, ContinuousClock.now - tornDown < .seconds(3) {
             if FileManager.default.fileExists(atPath: file.path) {
-                seen.append(ContinuousClock.now - tornDown)
+                seen = ContinuousClock.now - tornDown
             }
             try await Task.sleep(for: .milliseconds(50))
         }
-        let when = seen.first.map { "first seen \($0) after the teardown, \(seen.count) samples" } ?? ""
-        XCTAssertTrue(seen.isEmpty, "the file was there after the teardown (written before: \(written)): \(when)")
+        XCTAssertNil(seen, "\(file.lastPathComponent) appeared after the teardown")
     }
 
-    /// The file is named only for a perf suite: never the app's own preferences.
-    func testPreferencesFileOnlyForPerfSuites() {
-        let suite = "com.clipany.app.perftests.\(UUID().uuidString)"
-        XCTAssertEqual(PerfHarness.preferencesFile(of: suite)?.lastPathComponent, "\(suite).plist")
-        let others = [
-            "com.clipany.app", "com.clipany.app.debug", "com.clipany.app.perftests.", "com.clipany.app.perftests.x",
-            "com.clipany.app.perftests./../com.clipany.app",
-        ]
-        for name in others {
-            XCTAssertNil(PerfHarness.preferencesFile(of: name), name)
-        }
-    }
+    /// The harness's settings never reach the preferences system (no file appears), and
+    /// removing the domain clears only the store's values.
+    func testSettingsStayInMemory() throws {
+        let suiteName = "com.clipany.app.perftests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(InMemoryDefaults(suiteName: suiteName))
+        defaults.set("one", forKey: "a")
+        defaults.set(true, forKey: "b")
+        defaults.set(Data([1, 2]), forKey: "c")
+        XCTAssertEqual(defaults.string(forKey: "a"), "one")
+        XCTAssertTrue(defaults.bool(forKey: "b"))
+        XCTAssertEqual(defaults.data(forKey: "c"), Data([1, 2]))
+        let file = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Preferences/\(suiteName).plist")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path), "the values never reach the preferences system")
 
-    /// Polls `condition` every 100 ms for up to `seconds`.
-    private static func wait(seconds: Double, until condition: () -> Bool) async -> Bool {
-        let deadline = ContinuousClock.now + .seconds(seconds)
-        while ContinuousClock.now < deadline {
-            if condition() {
-                return true
-            }
-            try? await Task.sleep(for: .milliseconds(100))
-        }
-        return condition()
+        defaults.removeObject(forKey: "a")
+        XCTAssertNil(defaults.object(forKey: "a"))
+        defaults.removePersistentDomain(forName: "com.clipany.app")
+        XCTAssertTrue(defaults.bool(forKey: "b"), "another domain's name changes nothing")
+        defaults.removePersistentDomain(forName: suiteName)
+        XCTAssertNil(defaults.object(forKey: "b"))
+        XCTAssertTrue(defaults.dictionaryRepresentation().isEmpty)
     }
 }

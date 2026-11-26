@@ -14,7 +14,8 @@ import XCTest
 /// - the pasteboard is a **uniquely named private `NSPasteboard`** (never the general
 ///   one), polled by the real `ClipboardMonitor` on the real `ContinuousClock`,
 ///   released by ``tearDown()``;
-/// - settings live in a throwaway `UserDefaults` suite;
+/// - settings live in memory (``InMemoryDefaults``), so nothing is written to
+///   `~/Library/Preferences` (T-104);
 /// - hotkeys, Accessibility, key posting, notifications and the updater are fakes,
 ///   and the status item sits on a private `NSStatusBar`.
 @MainActor
@@ -25,11 +26,17 @@ final class PerfHarness {
     let pasteboard: NSPasteboard
     let signposts = SignpostRecorder()
     let suiteName = "com.clipany.app.perftests.\(UUID().uuidString)"
+    /// The settings, in memory only.
+    let defaults: InMemoryDefaults
     let environment: AppEnvironment
     private let registry = FakeHotkeyRegistry()
 
     /// Opens an empty on-disk history; ``load(_:)`` fills it before ``start()``.
     init() async throws {
+        guard let defaults = InMemoryDefaults(suiteName: suiteName) else {
+            throw CocoaError(.featureUnsupported)
+        }
+        self.defaults = defaults
         directory = try TempDataDirectory()
         store = try await HistoryStore.openOnDisk(paths: directory.paths)
         pasteboardName = NSPasteboard.Name("com.clipany.app.perftests.\(UUID().uuidString)")
@@ -38,7 +45,7 @@ final class PerfHarness {
         let store = store
         let paths = directory.paths
         var dependencies = AppDependencies(
-            defaults: UserDefaults(suiteName: suiteName) ?? UserDefaults(),
+            defaults: defaults,
             defaultsDomain: suiteName,
             openStore: { store },
             dataPaths: { paths },
@@ -120,26 +127,10 @@ final class PerfHarness {
         await environment.shutdown()
         try? await store.close()
         pasteboard.releaseGlobally()
-        UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName)
-        // Emptying the domain leaves an empty plist behind (T-104): flush, then remove
-        // exactly that file.
-        CFPreferencesAppSynchronize(suiteName as CFString)
-        if let file = Self.preferencesFile(of: suiteName) {
-            try? FileManager.default.removeItem(at: file)
-        }
+        // In memory only: a real suite's removePersistentDomain would leave an empty
+        // plist behind, written when the test host exits (T-104).
+        defaults.removePersistentDomain(forName: suiteName)
         directory.remove()
-    }
-
-    private static let suitePrefix = "com.clipany.app.perftests."
-
-    /// The suite's file in `~/Library/Preferences` (the test host isn't sandboxed). Only
-    /// for a perf suite's own name, so it can never name the app's real preferences.
-    static func preferencesFile(of suiteName: String) -> URL? {
-        let id = suiteName.dropFirst(suitePrefix.count)
-        guard suiteName.hasPrefix(suitePrefix), UUID(uuidString: String(id)) != nil else {
-            return nil
-        }
-        return URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Preferences/\(suiteName).plist")
     }
 }
 
