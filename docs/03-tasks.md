@@ -4,7 +4,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 
 ## Conventions
 
-- **IDs:** T-001…T-114. T-001…T-100 are in execution order. T-101 and T-102 were added on 2026-11-24 and run in M3, after T-084 and before T-085. T-103, T-104 (M3) and T-105 (M4) were added on 2026-11-26 and run after T-095. T-106 to T-112 were added later on 2026-11-26. T-106 to T-110 (Mac App Store) were removed the same day; their IDs stay listed under §Removed tasks and are never reused. T-111 is in M5 and T-112 in M3. T-113 and T-114 (M4) were added on 2026-11-26. The order agreed for the open tasks is T-113 → T-098 → T-099 → T-100 → T-111 → T-114 (T-112 and T-105 are done). **Every dependency points to a lower ID**, so the numeric order is a valid topological order (see §Dependency check at the end).
+- **IDs:** T-001…T-115. T-001…T-100 are in execution order. T-101 and T-102 were added on 2026-11-24 and run in M3, after T-084 and before T-085. T-103, T-104 (M3) and T-105 (M4) were added on 2026-11-26 and run after T-095. T-106 to T-112 were added later on 2026-11-26. T-106 to T-110 (Mac App Store) were removed the same day; their IDs stay listed under §Removed tasks and are never reused. T-111 is in M5 and T-112 in M3. T-113 and T-114 (M4) were added on 2026-11-26, T-115 (M4) on 2026-11-27. The order agreed for the open tasks is T-115 → T-098 → T-099 → T-100 → T-111 → T-114 (T-112, T-105 and T-113 are done). **Every dependency points to a lower ID**, so the numeric order is a valid topological order (see §Dependency check at the end).
 - **Paths:**
   - `Kit/` = `Packages/ClipAnyKit/`
   - `Kit/S/<T>` = `Packages/ClipAnyKit/Sources/<T>/`
@@ -30,9 +30,9 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 | M1 P0 core | T-009 – T-044 | 36 |
 | M2 P1 parity | T-045 – T-072 | 28 |
 | M3 Polish, perf, a11y, l10n | T-073 – T-084, T-101 – T-104, T-112 | 17 |
-| M4 Release pipeline | T-085 – T-090, T-105, T-113, T-114 | 9 |
+| M4 Release pipeline | T-085 – T-090, T-105, T-113 – T-115 | 10 |
 | M5 P2 extras | T-091 – T-100, T-111 | 11 |
-| **Total** | | **109** (T-106 to T-110 removed) |
+| **Total** | | **110** (T-106 to T-110 removed) |
 
 ---
 
@@ -1987,6 +1987,30 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 
 ---
 
+### - [ ] T-115 · CI and release workflows on `macos-15` (macOS 14 runners retired)
+- **Module:** INFRA · **Covers:** NFR-16, INFRA (CI, ADR-0012) · **Depends on:** T-090 · **Size:** S
+- **Added:** 2026-11-27, human decision. GitHub retired its macOS 14 runners on 2026-11-02; the first CI run (45873870909) was cancelled before any step ran ("configuration `macos-14-arm64-us-xl` is not supported").
+- **Files:** `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `scripts/select-xcode.sh`, `scripts/ci-local.sh` (`--check-parity`), `docs/adr/0012-toolchain-ci-and-test-frameworks.md` (a note), `docs/02-architecture.md` §12, `docs/release-checklist.md`, `docs/03-tasks.md` (a T-090 note)
+- **Outline:**
+  - Every macOS job runs on `macos-15`; `ubuntu-latest` stays where it is. The deployment target stays macOS 14 (NFR-16).
+  - **Swift 6.0 baseline kept (ADR-0012):** on CI, `select-xcode.sh` picks the newest Xcode 16.0, 16.1 or 16.2 (Swift 6.0.x). If none is installed, it fails and says so. It does not quietly take 16.3 or 16.4 (Swift 6.1). Local behaviour is unchanged.
+  - `ci-local.sh --check-parity` also fails if a workflow names a runner label outside an allowed list (`macos-15`, `ubuntu-latest`), so a retired label is caught locally.
+  - **macOS 14 is no longer tested by CI:**
+    - release-checklist row B-1 becomes "`ci.yml` green on `macos-15`";
+    - a new row: the Unit test plan passes on a real macOS 14 Mac before a release;
+    - S-1 to S-4 name `macos-15`.
+  - ADR-0012 gets a dated note. The architecture's CI section names `macos-15`.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `scripts/select-xcode.sh --self-test`: with 16.0, 16.2 and 16.4 installed, CI picks 16.2; with only 16.4 and 26.x installed, CI fails with the message; local behaviour unchanged
+    - `scripts/ci-local.sh --check-parity` fails on a workflow with `macos-14` (self-test) and passes on the real workflows
+    - `actionlint` accepts both workflows
+  - [ ] `make ci` green locally
+  - [ ] After a push (with the maintainer's OK), `ci.yml` runs on GitHub. Green: S-1 to S-4 are recorded from that run's log. Red: the cause is reported, and nothing is ticked.
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+---
+
 ## M5: P2 extras
 
 ### - [x] T-091 · Schema migration v2 (expiry, protected, collection)
@@ -2213,7 +2237,7 @@ IDs kept so they are never reused. The full texts are in git history (ab7a103), 
 
 **Method:** every task's dependencies were checked to be strictly smaller IDs. The numeric order T-001 → T-112 is therefore a valid topological order, and no cycle is possible.
 
-**Checked order:** T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008 (M0) → T-009 … T-044 (M1) → T-045 … T-072 (M2) → T-073 … T-084, T-101, T-102 (M3) → T-085 … T-090 (M4) → T-091 … T-100 (M5). No task in M4 or M5 is a dependency of T-101 or T-102. T-103 (needs T-083), T-104 (needs T-073) and T-105 (needs T-089) were added later and depend only on lower IDs, as do T-111 (needs T-021), T-112 (needs T-104), T-113 (needs T-105) and T-114 (needs T-089). T-106 to T-110 were removed.
+**Checked order:** T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008 (M0) → T-009 … T-044 (M1) → T-045 … T-072 (M2) → T-073 … T-084, T-101, T-102 (M3) → T-085 … T-090 (M4) → T-091 … T-100 (M5). No task in M4 or M5 is a dependency of T-101 or T-102. T-103 (needs T-083), T-104 (needs T-073) and T-105 (needs T-089) were added later and depend only on lower IDs, as do T-111 (needs T-021), T-112 (needs T-104), T-113 (needs T-105), T-114 (needs T-089) and T-115 (needs T-090). T-106 to T-110 were removed.
 
 The edges that cross milestones all point backwards:
 

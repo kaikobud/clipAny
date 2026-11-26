@@ -225,6 +225,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. It links `docs/01-requirements.md` �
 | T-112 | M3 | INFRA (test isolation) |
 | T-113 | M4 | INFRA (publication) |
 | T-114 | M4 | NFR-17, NFR-12, F-55 |
+| T-115 | M4 | NFR-16, INFRA (CI) |
 | T-085 | M4 | NFR-12, NFR-17 |
 | T-086 | M4 | NFR-17, NFR-16 |
 | T-087 | M4 | NFR-17 |
@@ -249,7 +250,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. It links `docs/01-requirements.md` �
 | T-110 | — | Removed 2026-11-26 (no App Store) |
 | T-111 | M5 | F-01, INFRA (macOS clipboard privacy) |
 
-**Check:** 109 of 109 active T-IDs map to at least one F-ID, NFR-ID or INFRA; T-106 to T-110 are removed. No orphan tasks.
+**Check:** 110 of 110 active T-IDs map to at least one F-ID, NFR-ID or INFRA; T-106 to T-110 are removed. No orphan tasks.
 
 ### 4.1 INFRA tasks: checks and tests (real names, filled in by the executor)
 
@@ -314,7 +315,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. It links `docs/01-requirements.md` �
 
 1. **F-ID coverage:** F-01 … F-68 all present in §1, each with ≥1 T-ID. ✔
 2. **NFR coverage:** NFR-01 … NFR-19 all present in §2, each with ≥1 T-ID. ✔
-3. **No orphan tasks:** T-001 … T-114 all present in §4 with a reason (T-106 to T-114 added 2026-11-26; T-106 to T-110 removed the same day). ✔
+3. **No orphan tasks:** T-001 … T-115 all present in §4 with a reason (T-106 to T-114 added 2026-11-26, T-115 on 2026-11-27; T-106 to T-110 removed the same day). ✔
 4. **Dependency graph:**
    - Every `Depends on` in `docs/03-tasks.md` names a strictly lower T-ID, so the order T-001 → T-102 is topological and acyclic.
    - M0 has no prerequisites outside M0, and T-001 has none.
