@@ -263,16 +263,22 @@ public enum PerfFixtures {
         let width = size.width
         let height = size.height
         let pixelBytes = width * height
+        // Typed constants first: Swift 6.1 can't type-check the array below in
+        // reasonable time with the conversions and the arithmetic inline (T-116).
+        let width32 = UInt32(width)
+        let height32 = UInt32(height)
+        let pixelBytes32 = UInt32(pixelBytes)
+        let stripOffset: UInt32 = 8 + 2 + 9 * 12 + 4 // header, entry count, 9 entries, next-IFD offset
         let entries: [TIFFEntry] = [
-            TIFFEntry(tag: 256, value: UInt32(width)), // ImageWidth
-            TIFFEntry(tag: 257, value: UInt32(height)), // ImageLength
+            TIFFEntry(tag: 256, value: width32), // ImageWidth
+            TIFFEntry(tag: 257, value: height32), // ImageLength
             TIFFEntry(tag: 258, short: 8), // BitsPerSample
             TIFFEntry(tag: 259, short: 1), // Compression: none
             TIFFEntry(tag: 262, short: 1), // PhotometricInterpretation: BlackIsZero
-            TIFFEntry(tag: 273, value: UInt32(8 + 2 + 9 * 12 + 4)), // StripOffsets: right after the IFD
+            TIFFEntry(tag: 273, value: stripOffset), // StripOffsets: right after the IFD
             TIFFEntry(tag: 277, short: 1), // SamplesPerPixel
-            TIFFEntry(tag: 278, value: UInt32(height)), // RowsPerStrip: one strip
-            TIFFEntry(tag: 279, value: UInt32(pixelBytes)), // StripByteCounts
+            TIFFEntry(tag: 278, value: height32), // RowsPerStrip: one strip
+            TIFFEntry(tag: 279, value: pixelBytes32), // StripByteCounts
         ]
         var data = Data()
         data.reserveCapacity(8 + 2 + entries.count * 12 + 4 + pixelBytes)
