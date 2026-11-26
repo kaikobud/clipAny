@@ -1711,7 +1711,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - [x] The leftovers are removed; the real preferences are byte-identical to the backup
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-112 · The app and package test suites leave no preferences files
+### - [x] T-112 · The app and package test suites leave no preferences files
 - **Module:** Tests + INFRA · **Covers:** INFRA (test isolation, architecture §11) · **Depends on:** T-104 · **Size:** M
 - **Added:** 2026-11-26, human decision. Runs first among the open tasks: every `make ci` until then adds a few hundred files.
 - **Files:**
@@ -1734,13 +1734,14 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `SettingsDefaultsTests.testEveryKeyHasDocumentedDefault` (14 rows owned elsewhere)
     - `PopupSizeTests` and `EraseAllDataTests` still check persistence and removal, through the shared instance
   - [x] A `make ci` run adds no `test-<UUID>.plist` or `cycling-<UUID>.plist` file; `make perf` still passes its own guard; the UI suite passes (app code changes)
-  - [ ] The leftovers are removed after the human's OK; the real preferences are byte-identical to the backup
+  - [x] The leftovers are removed after the human's OK; the real preferences are byte-identical to the backup
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 - **Notes (2026-11-26):**
   - Test first, on the code before the fix (two runs): the guard failed with 53 lines in the test sources and 176 new files per `make ci` (166 `test-<UUID>`, 10 `cycling-<UUID>`). The first run also showed a guard bug, fixed before the second: a failing `xcodebuild test` ended the step before the files were counted; the step now reports every check and then fails.
   - Both test-first runs also failed three `AccessibilityAuditUITests` popup audits on an unlabelled 84×77 dialog-type element that followed the popup; the human had changed something on the Mac after 17:00 and set it back; both gate UI suites then passed.
   - `InMemoryDefaults.throwaway()` holds one `preconditionFailure` for a case `NSUserDefaults.h` rules out (a refused suite name), because the lint rules forbid `!` and `init!` and throwing helpers would change about 170 call sites.
   - Gate 3 attempt 1 on the working tree before the commit: `make ci` 11/11, package tests 648, Unit plan 152/0/2, guard ok (17,293 and 1,030 before and after); `make perf` 14/0/0 (one test moved to the package), no perftests file; UI suite 20/0/2 twice; real preferences byte-identical after each run.
+  - Leftovers, after the human's OK: 18,323 listed (17,280 empty and 13 with clipAny keys only `test-`, 1,030 empty `cycling-`), each re-checked and removed by its literal path; 0 kept. None remains, and `com.clipany.app.plist` is byte-identical to the backup.
 ---
 
 ## M4: Release pipeline
