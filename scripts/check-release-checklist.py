@@ -54,10 +54,11 @@ def self_test():
     tasks = "### - [x] T-900 · One\n  - [x] a\n  - [ ] Manual: b\n### - [ ] T-901 · Not done\n  - [ ] c\n"
     extra = "| A-2 | " + ", ".join(ALSO) + " | x | me | open |\n"
     good = f"{FIRST_PUSH}\n| A-1 | T-900 | x | me | open |\n{extra}"
+    without_noted = good.replace(", ".join(ALSO), ", ".join(task for task in ALSO if task != "T-082"))
     cases = [
         ("a complete checklist passes", good, None),
         ("a missing task is caught", good.replace("T-900", "T-902"), "T-900: has an open manual check"),
-        ("a missing noted task is caught", good.replace("T-082, ", ""), "T-082: has an open manual check"),
+        ("a missing noted task is caught", without_noted, "T-082: has an open manual check"),
         ("a missing owner is caught", good.replace("| me | open |\n| A-2", "|  | open |\n| A-2"), "A-1: no owner"),
         ("a missing result is caught", good.replace("| me | open |\n| A-2", "| me |  |\n| A-2"), "A-1: no result"),
         ("a missing column is caught", good.replace("| T-900 | x |", "| T-900 |"), "A-1: 4 columns"),
