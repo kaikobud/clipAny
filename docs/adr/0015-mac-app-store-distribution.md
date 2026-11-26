@@ -1,8 +1,8 @@
 # ADR-0015: Mac App Store distribution
 
-- **Status:** Accepted, 2026-11-26, with the maintainer's decisions below (proposed earlier the same day). The plan, tasks T-106 to T-111 and the account steps are in [docs/app-store-plan.md](../app-store-plan.md).
+- **Status:** Withdrawn 2026-11-26: no Mac App Store for now (maintainer's decision). Accepted earlier the same day. The research and the decisions table are kept as history; a new ADR can reopen the question. Nothing here is in the backlog: T-106 to T-110 were removed, and T-111 continues on its own in M5.
 - **Requirements weighed:** §1 out of scope ("App Store sandbox distribution"), NFR-08 (no network except Sparkle), NFR-09 (data location), NFR-12 (Hardened Runtime, Accessibility prompt only on explicit action), NFR-17 (Developer ID, notarized, Sparkle), F-22 to F-24 (auto-paste), F-08 (global hotkey), F-28 (conflict names), F-54 (launch at login), F-55 (updates), F-59 (notifications), F-60 (App Intents), F-62 (export/import, T-097), F-68 (save image, T-100), EC-03 (missing files).
-- **Supersedes:** parts of ADR-0003 (no sandbox), ADR-0004 (Sparkle in every build) and ADR-0014 (trust check through `AXIsProcessTrusted`).
+- **Superseded while accepted:** parts of ADR-0003, ADR-0004 and ADR-0014. Since the withdrawal, those ADRs stand unchanged.
 
 ## How sure each finding is
 
@@ -50,7 +50,7 @@ The user wants to ship clipAny on the Mac App Store (decision of 2026-11-26). Th
 
 macOS 15.4 added `NSPasteboard.accessBehavior`. Its default for the general pasteboard is to ask the user when an app reads it programmatically, outside a paste the user started. Apple's documentation describes the property; whether macOS 26 and 27 show the alert by default is **unconfirmed**: some developers say it is still an opt-in preview. A clipboard manager reads the pasteboard in the background, so it is exactly the case the alert is for. This affects the Developer ID build as much as the App Store build, so it gets its own task (T-111) whichever way the user decides.
 
-## The maintainer's decisions (2026-11-26)
+## The maintainer's decisions (2026-11-26, withdrawn the same day)
 
 | # | Question | Decision |
 |---|---|---|

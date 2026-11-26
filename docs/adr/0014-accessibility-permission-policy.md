@@ -1,7 +1,7 @@
 # ADR-0014: The Accessibility (TCC) prompt is triggered only by two explicit user actions
 
 - **Status:** Accepted, 2026-11-14
-- **Note, 2026-11-26:** [ADR-0015](0015-mac-app-store-distribution.md) replaces `AXIsProcessTrusted` and `AXIsProcessTrustedWithOptions` with `CGPreflightPostEventAccess` and `CGRequestPostEventAccess` in both builds (T-107). The rule of this ADR stays: the prompt comes only from the two explicit user actions, from one call site.
+- **Note, 2026-11-26:** [ADR-0015](0015-mac-app-store-distribution.md) was withdrawn on 2026-11-26; this ADR stands unchanged.
 - **Requirements weighed:** NFR-12, F-22 AC2, F-24 AC3 / AC4, EC-29.
 
 ## Context

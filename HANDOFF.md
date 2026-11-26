@@ -1,6 +1,6 @@
 # HANDOFF: clipAny
 
-Written 2026-11-24, about 01:50; brought up to date 2026-11-26, about 16:50, at the end of the fifth session, and again in the sixth session (2026-11-26, documents only); for a fresh Claude Code session that knows nothing about this project. "The user" is the human; "Coordinator" is the main Claude session; "executor" is the `task-executor` sub-agent.
+Written 2026-11-24, about 01:50; brought up to date 2026-11-26, about 16:50, at the end of the fifth session, and again in the sixth session (2026-11-26, documents only) and the seventh session (2026-11-26); for a fresh Claude Code session that knows nothing about this project. "The user" is the human; "Coordinator" is the main Claude session; "executor" is the `task-executor` sub-agent.
 
 **Read in this order:** this file → [docs/STATUS.md](docs/STATUS.md) (gate log) → [docs/03-tasks.md](docs/03-tasks.md) (backlog) → [docs/02-architecture.md](docs/02-architecture.md) when you need it.
 
@@ -15,29 +15,31 @@ The work runs as a pipeline with quality gates, with the main session as Coordin
 | Stage | What | State |
 |---|---|---|
 | 1 | Requirements (`docs/01-requirements.md`) | PASS (attempt 2) |
-| 2 | Architecture, 14 ADRs, backlog, traceability | PASS (attempt 2) |
-| 3 | Implementation, milestones M0–M6 | M0, M1, M2 PASS; every M3 task verified except T-112 (added); every M4 task (T-085 to T-090) verified; M5: T-091 to T-097 verified; added 2026-11-26: T-103 and T-104 verified, T-105 not started; M6 (Mac App Store, T-106 to T-111) not started |
+| 2 | Architecture, 15 ADRs (ADR-0015 withdrawn), backlog, traceability | PASS (attempt 2) |
+| 3 | Implementation, milestones M0–M5 | M0, M1, M2 PASS; every M3 task verified except T-112 (added); every M4 task (T-085 to T-090) verified, T-105 not started; M5: T-091 to T-097 verified, T-098 to T-100 and T-111 not started; added 2026-11-26: T-103 and T-104 verified. The Mac App Store milestone M6 was removed on 2026-11-26 (T-106 to T-110) |
 | 4 | Final verification by the Coordinator, `docs/04-final-report.md` | Not started |
 
-**The original prompt is in [Appendix A](#appendix-a-the-original-prompt-word-for-word), word for word.** It was recovered from the session transcript and nothing is missing. It contains no numbered task list: the 112 numbered tasks (T-001…T-112) come from the architect's backlog plus twelve the user added (T-101, T-102 on 2026-11-24; T-103 to T-112 on 2026-11-26). Full task texts, with Definitions of Done, are in `docs/03-tasks.md`.
+**The original prompt is in [Appendix A](#appendix-a-the-original-prompt-word-for-word), word for word.** It was recovered from the session transcript and nothing is missing. It contains no numbered task list: the 112 numbered tasks (T-001…T-112) come from the architect's backlog plus twelve the user added (T-101, T-102 on 2026-11-24; T-103 to T-112 on 2026-11-26). T-106 to T-110 were removed on 2026-11-26 (no App Store); their IDs are never reused. Full task texts, with Definitions of Done, are in `docs/03-tasks.md`.
 
 ## 2. Where things stand, and the exact next step
 
-Counts (112 tasks): **101 Done and verified · 0 Done but not verified · 0 In progress · 11 Not started (T-098, T-099, T-100, T-105, T-106 to T-112) · 0 Blocked.**
+Counts (112 IDs, 107 tasks; T-106 to T-110 removed): **101 Done and verified · 0 Done but not verified · 0 In progress · 6 Not started (T-098, T-099, T-100, T-105, T-111, T-112) · 0 Blocked.**
+
+**Seventh session (2026-11-26):** the user's new decisions: no Mac App Store for now; clipAny ships only as the Developer ID download (notarized, Sparkle updates), offered on a website called clipAny (a separate project, made later; placeholder URLs here); licence MIT; the GitHub project will be public. Eight tasks in order (section 5). **Task 1 done** (documents only, no gate): ADR-0015 withdrawn (research and decisions kept as history; ADR-0003, 0004 and 0014 stand unchanged), `docs/app-store-plan.md` shelved, T-106 to T-110 removed (IDs kept, never reused), T-111 kept and moved to M5, requirements §1, F-22 to F-24, F-55, NFR-08, NFR-17 and §5 restored to before ab7a103 (the Protect row and F-67's ⌥L kept), traceability updated.
 
 **Sixth session (2026-11-26), documents only, no gate:** the user's answers of the fifth session written into the documents: ADR-0015 accepted with the seven App Store decisions (notes in ADR-0003, 0004, 0014); requirements §1, F-22 to F-24 (review-risk note), F-55, F-67, NFR-08, NFR-17 and §5 (the "Protect item" recorder; only the default ⌥L gives way to typing, a recorded shortcut always acts); T-105 amended for "all rights reserved"; new T-112 (M3, test suites' preferences files) and M6 T-106 to T-111 in `docs/03-tasks.md` and `docs/traceability.md`; `docs/app-store-plan.md` §4 answered and §5 adjusted. Then the account steps of `docs/app-store-plan.md` §5 with the user, one at a time.
 
 **Fifth session (2026-11-26), stopped as agreed after five tasks:** T-103 (English only, gate attempt 2), T-104 (`make perf` leaves no preferences files, attempt 2; the 135 leftovers removed with the user's OK), T-096 (snippets, attempt 1), T-097 (JSON export and import, attempt 1) and T-093 (maximum item size, attempt 3) are verified; see `docs/STATUS.md` for every attempt. Also written, as documents only: proposed ADR-0015 and `docs/app-store-plan.md` (Mac App Store), not accepted.
 
-**Exact next step:** **T-112** (test first: its `make ci` guard must fail on today's code; ask the user's OK before that run). Agreed order after it: T-098 → T-099 → T-100 → T-105 → T-111 → T-106 → T-107 → T-109 → T-108 → T-110. Notes:
-- **T-098:** `TODO(T-098)` in `App/Sources/PopupCoordinator.swift`; it posts ⌘V like auto-paste (F-22), so it needs the same Accessibility rules (ADR-0014) and is no more at risk on the App Store than auto-paste (ADR-0015).
-- **T-100:** `TODO(T-100)` in `App/Sources/PopupCoordinator.swift`; save through `NSSavePanel` only and keep no paths (App Sandbox, ADR-0015).
+**Exact next step:** task 2: ADR-0016 (distribution through the clipAny website and GitHub Releases, placeholder URLs) and the user's answers on the appcast host and the Apple Developer Program. Then **T-112**, amended first: `CyclingControllerTests` names its suites `cycling-<UUID>`, and 1,010 such files are in `~/Library/Preferences`, which the written guard and cleanup (exact `test-<UUID>` names) would miss; then its test first (the `make ci` guard must fail on today's code; ask the user's OK before that run). Then T-105 (MIT), T-113 (public-readiness audit), `main` fast-forwarded to `wip/handoff` (with the user's OK), the GitHub publication (step by step, with the user's OK at each irreversible step), then T-098 → T-099 → T-100 → T-111. Notes:
+- **T-098:** `TODO(T-098)` in `App/Sources/PopupCoordinator.swift`; it posts ⌘V like auto-paste (F-22), so it needs the same Accessibility rules (ADR-0014).
+- **T-100:** `TODO(T-100)` in `App/Sources/PopupCoordinator.swift`; save through `NSSavePanel` only and keep no paths.
 - SwiftLint's 400-line limit: `AppEnvironment.swift` and `EnvironmentHarness.swift` have exactly 400 lines, `PopupViewModel.swift` 399 (its class body is at the 250-line limit), `PreviewModel.swift` 386. New code goes into extensions in their own files; wiring in `AppEnvironment` has to reuse existing lines (as T-093 did with one `copyNotice` hook).
 - A new menu in the popup, preview or Settings: an AppKit pull-down (`ExpiryMenu`), or a toggle, so the audit needs no new filter entry. Don't hide a unit label from VoiceOver inside a `LabeledContent` row (T-093: parent/child mismatch); and avoid ", " in a Settings label (the pseudo-localization test splits on it).
 - Screenshots: popup, preview and Settings tabs are rendered offscreen by a temporary package test (`Tests/ClipPopupUITests/ZZTmpRenderTests.swift` or `Tests/ClipSettingsUITests/…`), removed afterwards, using `UserDefaults(suiteName: "zztmp-…")` that is never written or removed, so no preferences file appears. Never render the whole General tab (its recorders would register ⇧⌘C).
 - New strings go into `App/Resources/Localizable.xcstrings` (English only, `extractionState: manual`); `LocalizationCatalogTests` compares catalog and sources both ways.
 
-Rules from the user (2026-11-24): commit to `wip/handoff` only, never `main`, never push. Ask for the OK before **every** `make ci`, `make perf` or UI run (one OK may cover a listed set). After each run compare the real preferences with the backup: `cmp ~/Library/Preferences/com.clipany.app.plist ~/ClipAny-prefs-backup-20261124/com.clipany.app.file-copy.plist` (never change or restore them without asking). Log the HID idle time in every UI run. Don't weaken or skip tests; don't assume a failure was the desktop in use. Never mark a manual check as passed; **19** tasks have open ones (†; T-087 and T-089 were added in the third session; T-083's German review went with German, T-103); all are in `docs/release-checklist.md`, and all stay listed. A task is done only after its gate; otherwise "Done but not verified". Update this file and commit after each task. If blocked, record why and go on. Work without sub-agents unless the user asks.
+Rules from the user (2026-11-24): commit to `wip/handoff` only, never `main`, never push (until tasks 6 and 7 of the seventh session say otherwise). Ask for the OK before **every** `make ci`, `make perf` or UI run (one OK may cover a listed set). After each run compare the real preferences with the backup: `cmp ~/Library/Preferences/com.clipany.app.plist ~/ClipAny-prefs-backup-20261124/com.clipany.app.file-copy.plist` (never change or restore them without asking). Log the HID idle time in every UI run. Don't weaken or skip tests; don't assume a failure was the desktop in use. Never mark a manual check as passed; **19** tasks have open ones (†; T-087 and T-089 were added in the third session; T-083's German review went with German, T-103); all are in `docs/release-checklist.md`, and all stay listed. A task is done only after its gate; otherwise "Done but not verified". Update this file and commit after each task. If blocked, record why and go on. Work without sub-agents unless the user asks.
 
 ## 3. Task table
 
@@ -162,7 +164,7 @@ Rules from the user (2026-11-24): commit to `wip/handoff` only, never `main`, ne
 | T-088 | Sparkle appcast and EdDSA signing pipeline | Done and verified | efeaa30 | `scripts/make-appcast.sh`, `Tests/ClipAnyAppTests/AppcastSignatureTests.swift` | T-087, T-072 |
 | T-089 † | Release workflow and release checklist | Done and verified | a945fa6 | `.github/workflows/release.yml`, `docs/release-checklist.md` | T-088 |
 | T-090 | Compatibility checks for macOS 14 and arm64 | Done and verified | 3b73b18 | `scripts/check-architectures.sh`, `.github/workflows/ci.yml` | T-007 |
-| T-105 | README, CONTRIBUTING, CHANGELOG, LICENSE (all rights reserved), app icon, third-party notices | Not started | — | `README.md`, `LICENSE`, `App/Resources/Assets.xcassets/AppIcon.appiconset/` | T-089 |
+| T-105 | README, CONTRIBUTING, CHANGELOG, LICENSE (MIT; T-105 to be amended), app icon, third-party notices | Not started | — | `README.md`, `LICENSE`, `App/Resources/Assets.xcassets/AppIcon.appiconset/` | T-089 |
 
 ### M5: P2 extras
 
@@ -178,17 +180,17 @@ Rules from the user (2026-11-24): commit to `wip/handoff` only, never `main`, ne
 | T-098 | "Paste previous item" hotkey | Not started | — | `Kit/S/ClipHotkeys/HotkeyService.swift` | T-039, T-027 |
 | T-099 | Native colour pasteboard capture | Not started | — | `Kit/S/ClipMonitor/ClipBuilder+Color.swift` | T-067, T-020 |
 | T-100 | Save an image to a file from the preview | Not started | — | `Kit/S/ClipPopupUI/Views/PreviewView.swift`, `App/Sources/PopupCoordinator+SaveImage.swift` | T-059 |
+| T-111 | Clipboard privacy (`NSPasteboard.accessBehavior`); moved from M6 on 2026-11-26 | Not started | — | `Kit/S/ClipMonitor/PasteboardAccess.swift` | T-021 |
 
-### M6: Mac App Store (added 2026-11-26, ADR-0015)
+### Removed 2026-11-26 (no App Store)
 
-| Task | Name | Status | Commit | Main files | Depends on |
-|---|---|---|---|---|---|
-| T-106 | Mac App Store build flavour | Not started | — | `project.yml`, `App/clipAny-AppStore.entitlements` | T-085, T-072 |
-| T-107 | Paste permission through PostEvent, and a switch that leaves auto-paste out | Not started | — | `Kit/S/ClipPermissions/{AccessibilityPermission,AccessibilityPrompter}.swift` | T-039, T-098, T-106 |
-| T-108 | Sandbox behaviour | Not started | — | `Kit/S/ClipShared/{AppPaths,FileAvailability}.swift`, `App/Sources/EraseAllDataService.swift` | T-106, T-097, T-100 |
-| T-109 | App Store release route | Not started | — | `scripts/build-release.sh`, `scripts/verify-signature.sh` | T-106, T-089 |
-| T-110 | App Store listing material | Not started | — | `docs/app-store/`, `App/Resources/PrivacyInfo.xcprivacy` | T-105, T-106 |
-| T-111 | Clipboard privacy (`NSPasteboard.accessBehavior`) in both builds | Not started | — | `Kit/S/ClipMonitor/PasteboardAccess.swift` | T-021 |
+| Task | Name | Status |
+|---|---|---|
+| T-106 | Mac App Store build flavour | Removed 2026-11-26 (no App Store) |
+| T-107 | Paste permission through PostEvent, and a switch that leaves auto-paste out | Removed 2026-11-26 (no App Store) |
+| T-108 | Sandbox behaviour | Removed 2026-11-26 (no App Store) |
+| T-109 | App Store release route | Removed 2026-11-26 (no App Store) |
+| T-110 | App Store listing material | Removed 2026-11-26 (no App Store) |
 
 ## 4. M3 batch 3 (finished; history)
 
@@ -255,7 +257,9 @@ See docs/STATUS.md and the T-084 note in `docs/03-tasks.md`. `PopupNotice` on th
 
 ## 5. Remaining work in order
 
-**Current (2026-11-26, end of the fifth session):** T-103, T-104, T-096, T-097 and T-093 done; next T-098 → T-099 → T-100 (the user's order of 2026-11-26; it fits every dependency). T-105 after the licence choice; the App Store tasks (proposed T-106 to T-111) after the user's decisions. Before (2026-11-24, fourth session): (T-085 to T-092, T-094 and T-095 done) T-096 → T-097 → T-093 → T-098 → T-099 → T-100. Items 1 to 3 below are done; item 3 had no run of its own, the T-102 gate covered the whole tree. The manual checks are rows of `docs/release-checklist.md`.
+**Current (seventh session, 2026-11-26):** the user's order: task 1 (withdraw the App Store plan, done) → task 2 (ADR-0016, distribution through the clipAny website) → T-112 (amended first, see section 2) → T-105 (MIT) → T-113 (public-readiness audit, to be proposed) → `main` fast-forwarded to `wip/handoff` → GitHub publication → T-098 → T-099 → T-100 → T-111.
+
+**Before (2026-11-26, end of the fifth session):** T-103, T-104, T-096, T-097 and T-093 done; next T-098 → T-099 → T-100 (the user's order of 2026-11-26; it fits every dependency). T-105 after the licence choice; the App Store tasks (proposed T-106 to T-111) after the user's decisions. Before (2026-11-24, fourth session): (T-085 to T-092, T-094 and T-095 done) T-096 → T-097 → T-093 → T-098 → T-099 → T-100. Items 1 to 3 below are done; item 3 had no run of its own, the T-102 gate covered the whole tree. The manual checks are rows of `docs/release-checklist.md`.
 
 1. **T-083** → **T-084** → watch items → batch 3 gate (with T-082).
 2. **T-101** (needs T-013, T-020) → **T-102** (needs T-021, T-070, T-084). New executor batch, own gate.
@@ -266,12 +270,12 @@ See docs/STATUS.md and the T-084 note in `docs/03-tasks.md`. `PopupNotice` on th
 
 Notes for later tasks:
 
-- **No task covers README, LICENSE, CHANGELOG, CONTRIBUTING or the app icon,** which Stage 4 item 7 requires. None of them exists (checked: only four menu bar glyphs are in `Assets.xcassets`). Add a task, probably in M4. The licence is the user's decision.
+- **(Now T-105, added 2026-11-26.) No task covered README, LICENSE, CHANGELOG, CONTRIBUTING or the app icon,** which Stage 4 item 7 requires. None of them exists (checked: only four menu bar glyphs are in `Assets.xcassets`). Add a task, probably in M4. The licence is the user's decision.
 - **T-085 (both answered):** the Release build had `get-task-allow`; fixed, and `verify-signature.sh` checks for it. An ad-hoc Hardened Runtime build can't load Sparkle, so the T-086 dry-run artefacts can be packaged and checked but not started.
 - **T-086 (fixed):** `docs/02-architecture.md` named `OWNER.github.io`; it now names the `project.yml` placeholder.
 - **T-101 (done; code as it was before):** code reading is done. `ClipBuilder.imageClip` hashes only `ContentHasher.primaryImage(in:)` as `SHA256("i\0" + SHA256(bytes))`; `HistoryStore.upsert` merges on `contentHash` and replaces representations only when the new clip has more. Single-image hashes must stay identical. No migration unless something has been released. Bug tests must fail before the fix.
 - **T-102 (done; code as it was before):** `ClipboardMonitor.capture` catches record errors and only calls `logFailure`; `MonitorEvent` has no disk-full case; `HistoryStoreError` has `blobIO(String)`; a `recordFaultHook` exists. Tests inject errors, never fill a disk.
-- TODOs in code, each linked to a task: T-093, T-098, T-100.
+- TODOs in code, each linked to a task: T-098, T-100 (T-093's is gone).
 - **T-089 manual checklist (open †):** T-002 Xcode 16 build; T-004 status-item UI tests on macOS 14; T-007 first CI run on GitHub; T-008 coverage upload; T-037 signed login item; T-038 hotkey over a full-screen app; T-039 real Accessibility permission flow; T-042 network watch for 24 h; T-043 fs_usage; T-047 Universal Clipboard; T-053 Japanese IME; T-055 two displays; T-071 Shortcuts.app; T-072 Check now with a test appcast; T-080 VoiceOver loading announcement; T-081 overnight lock; T-082 VoiceOver script; T-087 real signature, notarization and stapling; T-089 dry run on GitHub; perf runs on an M1. All are rows of `docs/release-checklist.md`, checked by `scripts/check-release-checklist.py`.
 
 ## 6. Decisions and rules
@@ -306,6 +310,7 @@ Baseline to compare with (T-077 gate, 51559f6): CI 9/9, 0 warnings, Unit plan 11
 | 2026-11-26 | English only (T-103); `make perf` cleans up (T-104); keep ⌃Space; T-102 gate stands for M3; T-094 rules accepted; watch items 4 and 5 left |
 | 2026-11-26 (sixth session) | "go" to the proposed wording: T-112 (test suites' preferences files; leftovers removed by a script that re-checks each listed literal path), ADR-0015 accepted, T-106 to T-111 into M6, requirements changes, T-105 amended. Order: T-112 first, then T-098 → T-099 → T-100 → T-105 → T-111 → T-106 → T-107 → T-109 → T-108 → T-110 |
 | 2026-11-26 (end) | Licence: all rights reserved. ⌥L keeps giving way; the Protect recorder stays (add to §5). Fix the test suites' preferences files, then remove the leftovers. App Store: both builds, appeal once then drop auto-paste, free, individual, com.clipany.app shared, name clipAny, policy pages as files. Snippets share content with the history: keep |
+| 2026-11-26 (seventh session) | No Mac App Store for now: ADR-0015 withdrawn, T-106 to T-110 removed, T-111 kept in M5. Developer ID download only (notarized, Sparkle), offered on a website called clipAny (a separate project, made later; placeholder URLs here). Licence MIT (replaces all rights reserved); the GitHub project will be public. "No GitHub for now" ends at task 7: creating the remote, making it public and every push need the user's OK at that moment |
 
 The user also asked for [docs/storage-guide.md](docs/storage-guide.md) (written). Keep it in step: T-101 changes gap 3, T-102 gap 2, T-093 gap 4, T-084 the "missing" badge.
 
@@ -313,8 +318,9 @@ The user also asked for [docs/storage-guide.md](docs/storage-guide.md) (written)
 
 (C) marks rules the Coordinator set for safety; the others come from the user or the prompt. Keep all of them.
 
-- No pushes, no GitHub remote.
-- Never commit secrets, Team IDs, keys or signing identities; placeholders only.
+- No pushes and no GitHub remote before task 7 of the seventh session. After that: creating the remote, making it public and every push only with the user's explicit OK at that moment.
+- Never commit secrets, Team IDs, keys, certificates or signing identities; placeholders only.
+- Never ask the user to paste a private key, password or certificate.
 - No network calls except Sparkle update checks; no analytics.
 - (C) Never touch the real `~/Library/Application Support/clipAny`, the real `com.clipany.app` defaults, or the real (general) pasteboard. Use `CLIPANY_DATA_DIR` and private named pasteboards, in perf tests too.
 - Never store content marked concealed, transient or auto-generated.
@@ -329,7 +335,7 @@ The user also asked for [docs/storage-guide.md](docs/storage-guide.md) (written)
 
 ### Architecture in brief
 
-Swift 6 strict concurrency with code limited to Swift 6.0 features (CI target is Xcode 16, ADR-0012); SwiftUI plus AppKit; XcodeGen (`project.yml`; the `.xcodeproj` is generated and git-ignored). App shell in `App/`, 14 package targets in `Packages/ClipAnyKit` with enforced dependencies (`scripts/check-module-deps.sh`; UI targets never reach `ClipHistory` or GRDB). Storage is GRDB/SQLite with `secure_delete`, plus blob files above 256 KB. Non-sandboxed, Developer ID, Hardened Runtime; a second, sandboxed Mac App Store build is planned (ADR-0015, M6). Dependencies are exactly GRDB 7.12.0, KeyboardShortcuts 2.4.0 and Sparkle 2.10.1. Reasons are in `docs/adr/0001`–`0014`.
+Swift 6 strict concurrency with code limited to Swift 6.0 features (CI target is Xcode 16, ADR-0012); SwiftUI plus AppKit; XcodeGen (`project.yml`; the `.xcodeproj` is generated and git-ignored). App shell in `App/`, 14 package targets in `Packages/ClipAnyKit` with enforced dependencies (`scripts/check-module-deps.sh`; UI targets never reach `ClipHistory` or GRDB). Storage is GRDB/SQLite with `secure_delete`, plus blob files above 256 KB. Non-sandboxed, Developer ID, Hardened Runtime, notarized; distributed only as the download with Sparkle updates (the Mac App Store plan, ADR-0015, was withdrawn on 2026-11-26). Dependencies are exactly GRDB 7.12.0, KeyboardShortcuts 2.4.0 and Sparkle 2.10.1. Reasons are in `docs/adr/0001`–`0014`; 0015 is kept as history.
 
 ## 7. Known bugs, failing tests, failed approaches
 
@@ -387,7 +393,7 @@ To see the app safely, launch the Debug build from a directory outside the repo 
 
 ## 9. Git state
 
-**Current (2026-11-26, end of the fifth session):** branch `wip/handoff`, clean tree, not pushed; `main` still at 20d3deb. Fifth session's scratch data (still there, may vanish): `<scratchpad>`: `gate.sh` and `check.sh` (copied from the fourth session, unchanged), `addstrings.py` (adds English catalog entries from a JSON list), gate logs `gate103*`, `gate104*`, `gate096`, `gate097`, `gate093*`, the screenshots `shots096`, `shots097`, `shots093`, the App Store drafts in `appstore/`. Before: (2026-11-24) fourth session's scratch data (gate logs in `gate09*/`; `gate.sh <folder> ci|perf|ui` runs one step with the HID log and the preferences check, `check.sh <folder>` reads a finished gate; `shot.sh` and `shotset.sh` capture popup and Settings windows, `rendertab.sh` renders a Settings tab offscreen; `done.py` edits the documents): `<scratchpad>`. Branch `wip/handoff`, clean tree, not pushed; `main` is still at 20d3deb. The text below describes the first handoff. Debug builds (and all tests) are `com.clipany.app.debug`; Release is `com.clipany.app` (ADR-0002). Scratch data of the third session (`gate.sh` runs a step with HID log and preferences check, `check.sh` reads the result; gate logs in `gate*/`): `<scratchpad>`. Of the second session: `<scratchpad>` (gate logs, result bundles, screenshots; not needed, may vanish). The leftover `com.clipany.app.perftests.*.plist` files from `make perf` were removed on 2026-11-26 (T-104). Fifth session's scratch data (gate logs `gate103*/`, `gate104*/`, the App Store drafts, `perftests-leftovers.txt`): `<scratchpad>`.
+**Current (2026-11-26, seventh session):** branch `wip/handoff`, no remote, nothing pushed; `main` still at 20d3deb. Before (end of the fifth session): branch `wip/handoff`, clean tree, not pushed; `main` still at 20d3deb. Fifth session's scratch data (still there, may vanish): `<scratchpad>`: `gate.sh` and `check.sh` (copied from the fourth session, unchanged), `addstrings.py` (adds English catalog entries from a JSON list), gate logs `gate103*`, `gate104*`, `gate096`, `gate097`, `gate093*`, the screenshots `shots096`, `shots097`, `shots093`, the App Store drafts in `appstore/`. Before: (2026-11-24) fourth session's scratch data (gate logs in `gate09*/`; `gate.sh <folder> ci|perf|ui` runs one step with the HID log and the preferences check, `check.sh <folder>` reads a finished gate; `shot.sh` and `shotset.sh` capture popup and Settings windows, `rendertab.sh` renders a Settings tab offscreen; `done.py` edits the documents): `<scratchpad>`. Branch `wip/handoff`, clean tree, not pushed; `main` is still at 20d3deb. The text below describes the first handoff. Debug builds (and all tests) are `com.clipany.app.debug`; Release is `com.clipany.app` (ADR-0002). Scratch data of the third session (`gate.sh` runs a step with HID log and preferences check, `check.sh` reads the result; gate logs in `gate*/`): `<scratchpad>`. Of the second session: `<scratchpad>` (gate logs, result bundles, screenshots; not needed, may vanish). The leftover `com.clipany.app.perftests.*.plist` files from `make perf` were removed on 2026-11-26 (T-104). Fifth session's scratch data (gate logs `gate103*/`, `gate104*/`, the App Store drafts, `perftests-leftovers.txt`): `<scratchpad>`.
 
 - Folder: `~/Documents/ClipAny`. One worktree. Branch before the handoff commit: `main`, last commit `20d3deb` (T-082).
 - No remote, so no PRs and nothing pushed. No stashes.
@@ -411,18 +417,19 @@ To see the app safely, launch the Debug build from a directory outside the repo 
 3. ~~T-082: the contrast and parent/child filters~~ **Answered 2026-11-24 ("go" to the recommendation): keep both, wording corrected.** Also accepted: Debug builds get the bundle id `com.clipany.app.debug`.
 4. ~~F-31: keep ⌃Space as the default preview shortcut?~~ **Answered 2026-11-26: yes, keep it.**
 5. ~~Who reviews the German text?~~ **Answered 2026-11-26: remove every language except English.** Done: T-103 (verified 2026-11-26).
-6. ~~Which licence~~ **Answered 2026-11-26 (end of the fifth session): all rights reserved** (closed source). T-105 can start: LICENSE says all rights reserved; CONTRIBUTING is a short note that contributions aren't accepted; the dependencies' notices go into About.
+6. ~~Which licence~~ **Answered 2026-11-26 (end of the fifth session): all rights reserved** (closed source). T-105 can start: LICENSE says all rights reserved; CONTRIBUTING is a short note that contributions aren't accepted; the dependencies' notices go into About. **Changed 2026-11-26 (seventh session): MIT; the project will be public** (item 18).
 7. ~~Add a task for README, LICENSE, CHANGELOG, CONTRIBUTING and the app icon?~~ **Answered 2026-11-26: yes** (the licence itself still open, see 6).
 8. ~~Leftover `com.clipany.app.perftests.*.plist` files~~ **Answered 2026-11-26: yes to both**: remove the leftovers (127 at the end of the fourth session) and make `make perf` stop leaving them. Never touch `com.clipany.app.plist`.
 9. ~~Watch items 4 and 5~~ **Answered 2026-11-26: leave them.**
 10. ~~May the T-102 gate stand for the M3 milestone gate?~~ **Answered 2026-11-26: yes.**
 11. ~~T-094: the age rule spares protected items and snippets; a per-item expiry applies to any item.~~ **Answered 2026-11-26: yes.**
 12. ~~T-095's ⌥L and the "Protect item" recorder~~ **Answered 2026-11-26: keep both as they are.** The default ⌥L keeps giving way where it types text; the recorder in Settings › General stays and is to be **added to requirements §5** (a docs change, no code).
-13. **Signing credentials and distribution. 2026-11-26: the user wants to ship on the Mac App Store and asked for help with signing.** This changes the plan made so far (Developer ID, notarization, Sparkle, no sandbox; ADR-0003, T-085 to T-089). Before any code: a researched plan (App Sandbox and its entitlements, what it means for the data folder, auto-paste with Accessibility, global hotkeys, launch at login, the save and open panels of T-097 and T-100; no Sparkle in an App Store build; App Store Connect, certificates and profiles, review guidelines, privacy details, app icon) as a proposed ADR and tasks, plus a step-by-step guide for the user to create the credentials themselves. Credentials stay with the user: placeholders only in the repository. **Fifth session:** researched (public Apple pages through search; tagged by confidence) and written as proposed `docs/adr/0015-mac-app-store-distribution.md` and `docs/app-store-plan.md` (file-by-file changes, proposed T-106 to T-111, review risks, the user's account steps 1 to 11). Key findings: posting ⌘V works in the sandbox (DTS), the `AXIsProcessTrusted` APIs don't; clipboard managers were rejected under 2.4.5 for `CGEvent.post` in 2026 (unresolved); clipboard privacy (`NSPasteboard.accessBehavior`) affects every build (T-111). Waiting for the decisions in 16.
+13. **Signing credentials and distribution. 2026-11-26: the user wants to ship on the Mac App Store and asked for help with signing.** This changes the plan made so far (Developer ID, notarization, Sparkle, no sandbox; ADR-0003, T-085 to T-089). Before any code: a researched plan (App Sandbox and its entitlements, what it means for the data folder, auto-paste with Accessibility, global hotkeys, launch at login, the save and open panels of T-097 and T-100; no Sparkle in an App Store build; App Store Connect, certificates and profiles, review guidelines, privacy details, app icon) as a proposed ADR and tasks, plus a step-by-step guide for the user to create the credentials themselves. Credentials stay with the user: placeholders only in the repository. **Fifth session:** researched (public Apple pages through search; tagged by confidence) and written as proposed `docs/adr/0015-mac-app-store-distribution.md` and `docs/app-store-plan.md` (file-by-file changes, proposed T-106 to T-111, review risks, the user's account steps 1 to 11). Key findings: posting ⌘V works in the sandbox (DTS), the `AXIsProcessTrusted` APIs don't; clipboard managers were rejected under 2.4.5 for `CGEvent.post` in 2026 (unresolved); clipboard privacy (`NSPasteboard.accessBehavior`) affects every build (T-111). Waiting for the decisions in 16. **Replaced 2026-11-26 by item 18.**
 14. **Added 2026-11-26 after the user's "go": T-103 (done), T-104, T-105.** The App Store tasks are proposed in `docs/app-store-plan.md` (T-106 to T-111), not yet in the backlog. Original wording of the request: English only (remove German from the catalogs, the German tests and checklist row S-8, and update T-083, F-56/NFR-15 and the requirements; keep String Catalogs, NFR-15); `make perf` cleans up its preferences files (and the leftovers go); README, CONTRIBUTING, CHANGELOG, app icon and LICENSE; and the App Store tasks of 13.
 15. ~~The `test-<UUID>.plist` leftovers~~ **Answered 2026-11-26: fix the tests, then remove the files.** New task (wording to propose): the app and package test suites keep their settings in memory as T-104 did, `make ci` fails if it leaves such a file; then, after showing the exact list and count, remove only files named exactly `test-` + UUID + `.plist` that are empty or hold only clipAny keys, one by one by literal path. 16,961 files at the end of the fifth session.
-16. ~~App Store decisions~~ **Answered 2026-11-26:** (1) **both** builds: Mac App Store and the Developer ID download; (2) if review refuses auto-paste: **appeal once, then ship the App Store build without it**; (3) **free**; (4) membership as an **individual**; (5) bundle id **com.clipany.app, shared** by both builds; (6) app name **clipAny**; (7) privacy policy and support pages: **written now as files in the repository with a placeholder URL**, published by the user later. ADR-0015 can be marked accepted with these, and T-106 to T-111 proposed for the backlog (wording to show the user first).
+16. ~~App Store decisions~~ **Answered 2026-11-26:** (1) **both** builds: Mac App Store and the Developer ID download; (2) if review refuses auto-paste: **appeal once, then ship the App Store build without it**; (3) **free**; (4) membership as an **individual**; (5) bundle id **com.clipany.app, shared** by both builds; (6) app name **clipAny**; (7) privacy policy and support pages: **written now as files in the repository with a placeholder URL**, published by the user later. ADR-0015 can be marked accepted with these, and T-106 to T-111 proposed for the backlog (wording to show the user first). **Replaced 2026-11-26 by item 18.**
 17. ~~Snippets share content with the history~~ **Answered 2026-11-26: yes, keep it** (one copy of each content; a used snippet counts its uses).
+18. ~~Distribution and licence~~ **Decided 2026-11-26 (seventh session):** no Mac App Store for now: ADR-0015 withdrawn, T-106 to T-110 removed, the research kept as history; T-111 kept and moved to M5. clipAny ships only as the Developer ID download (notarized, Sparkle updates), offered on a website called clipAny (a separate project, made later; this repository keeps placeholder URLs). Licence MIT (replaces all rights reserved); the GitHub project will be public. "No GitHub for now" ends at task 7; creating the remote, making it public and every push need the user's explicit OK at that moment. **Open for task 2:** where the Sparkle appcast is hosted (the website, GitHub Releases or GitHub Pages), and whether to enrol in the Apple Developer Program now or ship unsigned for the time being.
 
 ## Appendix A: The original prompt, word for word
 

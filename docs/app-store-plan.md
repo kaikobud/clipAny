@@ -1,5 +1,7 @@
 # Mac App Store: plan, tasks and the maintainer's steps
 
+> **Shelved 2026-11-26.** The maintainer decided against the Mac App Store for now, and ADR-0015 was withdrawn. This plan is kept for reference only. Nothing in it is in the backlog: T-106 to T-110 were removed, and T-111 continues on its own in M5. Don't follow its steps unless a new ADR reopens the App Store.
+
 Proposed 2026-11-26; **accepted the same day** with the maintainer's decisions (§4, ADR-0015). The research and the reasons are in [ADR-0015](adr/0015-mac-app-store-distribution.md), with each finding tagged by how sure it is. Nothing here is built yet. The tasks are in [docs/03-tasks.md](03-tasks.md), milestone M6; the full texts there replace the summary in §2.
 
 ## 1. What changes, file by file
