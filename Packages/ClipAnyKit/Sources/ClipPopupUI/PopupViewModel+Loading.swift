@@ -1,6 +1,7 @@
 import ClipHotkeys
 import ClipSettings
 import ClipShared
+import Observation
 import os
 
 /// The popup before the history has loaded (NFR-19): it opens at once and says that
@@ -91,5 +92,27 @@ extension PopupViewModel {
         case .select, .quickSelect, .pin, .deleteSelected, .togglePinSelected, .toggleProtectSelected, .clear: true
         default: false
         }
+    }
+}
+
+extension PopupViewModel {
+    /// F-36: a new sort order in Settings re-subscribes, so the list (and a shown
+    /// search's rows) reorder live; the selection stays on the same item (EC-30).
+    func observeSortOrder(generation: Int) {
+        _ = withObservationTracking {
+            settings.sortOrder
+        } onChange: { [weak self] in
+            Task { @MainActor [weak self] in
+                self?.sortOrderDidChange(generation: generation)
+            }
+        }
+    }
+
+    /// A method, not the body inline: Swift 6.1 rejects implicit `self` in a
+    /// `[weak self]` Task inside another `[weak self]` closure (T-116).
+    private func sortOrderDidChange(generation: Int) {
+        guard settingsGeneration == generation, observation != nil else { return }
+        observeSortOrder(generation: generation)
+        subscribe()
     }
 }

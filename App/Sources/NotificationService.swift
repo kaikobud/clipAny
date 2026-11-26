@@ -51,13 +51,19 @@ final class NotificationService {
         generation &+= 1
     }
 
+    /// A method, not the body inline: Swift 6.1 rejects implicit `self` in a
+    /// `[weak self]` Task inside another `[weak self]` closure (T-116).
+    private func settingDidChange(generation: Int) {
+        guard self.generation == generation else { return }
+        observe(generation: generation)
+    }
+
     private func observe(generation: Int) {
         let enabled = withObservationTracking {
             settings.notificationsEnabled
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in
-                guard let self, self.generation == generation else { return }
-                observe(generation: generation)
+                self?.settingDidChange(generation: generation)
             }
         }
         defer { wasEnabled = enabled }

@@ -78,11 +78,17 @@ extension PopupViewModel {
             settings.searchMode
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in
-                guard let self, settingsGeneration == generation else { return }
-                observeSearchMode(generation: generation)
-                searchModeDidChange()
+                self?.searchModeSettingDidChange(generation: generation)
             }
         }
+    }
+
+    /// A method, not the body inline: Swift 6.1 rejects implicit `self` in a
+    /// `[weak self]` Task inside another `[weak self]` closure (T-116).
+    private func searchModeSettingDidChange(generation: Int) {
+        guard settingsGeneration == generation else { return }
+        observeSearchMode(generation: generation)
+        searchModeDidChange()
     }
 
     /// A new mode: the shown query is searched again with it (the first row is

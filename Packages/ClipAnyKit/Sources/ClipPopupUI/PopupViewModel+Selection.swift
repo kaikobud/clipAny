@@ -18,10 +18,16 @@ extension PopupViewModel {
             settings.pinPlacement
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in
-                guard let self, settingsGeneration == generation else { return }
-                observePinPlacement(generation: generation)
-                rebuild(selecting: .keep)
+                self?.pinPlacementDidChange(generation: generation)
             }
         }
+    }
+
+    /// A method, not the body inline: Swift 6.1 rejects implicit `self` in a
+    /// `[weak self]` Task inside another `[weak self]` closure (T-116).
+    private func pinPlacementDidChange(generation: Int) {
+        guard settingsGeneration == generation else { return }
+        observePinPlacement(generation: generation)
+        rebuild(selecting: .keep)
     }
 }

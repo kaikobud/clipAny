@@ -139,20 +139,6 @@ public final class PopupViewModel {
         subscribe()
     }
 
-    /// F-36: a new sort order in Settings re-subscribes, so the list (and a shown
-    /// search's rows) reorder live; the selection stays on the same item (EC-30).
-    private func observeSortOrder(generation: Int) {
-        _ = withObservationTracking {
-            settings.sortOrder
-        } onChange: { [weak self] in
-            Task { @MainActor [weak self] in
-                guard let self, settingsGeneration == generation, observation != nil else { return }
-                observeSortOrder(generation: generation)
-                subscribe()
-            }
-        }
-    }
-
     public func stop() {
         settingsGeneration &+= 1
         observation?.cancel()
