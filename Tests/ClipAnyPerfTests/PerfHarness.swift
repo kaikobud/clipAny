@@ -121,7 +121,25 @@ final class PerfHarness {
         try? await store.close()
         pasteboard.releaseGlobally()
         UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName)
+        // Emptying the domain leaves an empty plist behind (T-104): flush, then remove
+        // exactly that file.
+        CFPreferencesAppSynchronize(suiteName as CFString)
+        if let file = Self.preferencesFile(of: suiteName) {
+            try? FileManager.default.removeItem(at: file)
+        }
         directory.remove()
+    }
+
+    private static let suitePrefix = "com.clipany.app.perftests."
+
+    /// The suite's file in `~/Library/Preferences` (the test host isn't sandboxed). Only
+    /// for a perf suite's own name, so it can never name the app's real preferences.
+    static func preferencesFile(of suiteName: String) -> URL? {
+        let id = suiteName.dropFirst(suitePrefix.count)
+        guard suiteName.hasPrefix(suitePrefix), UUID(uuidString: String(id)) != nil else {
+            return nil
+        }
+        return URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Preferences/\(suiteName).plist")
     }
 }
 

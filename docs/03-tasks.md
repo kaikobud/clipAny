@@ -1704,6 +1704,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 - **Definition of Done:**
   - [ ] Tests:
     - `PerfHarnessCleanupTests.testTearDownLeavesNoPreferencesFile` (fails before the fix)
+    - `PerfHarnessCleanupTests.testPreferencesFileOnlyForPerfSuites` (the removed path can never name `com.clipany.app.plist`)
   - [ ] A `make perf` run adds no `com.clipany.app.perftests.*.plist` file
   - [ ] The leftovers are removed; the real preferences are byte-identical to the backup
   - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green

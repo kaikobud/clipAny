@@ -21,6 +21,8 @@
 # Every test isolates itself: a uniquely named private pasteboard, a temporary
 # history directory and a throwaway defaults suite (Tests/ClipAnyPerfTests/PerfHarness.swift).
 # The measured values are collected in $DERIVED_DATA/perf-report.txt and printed.
+# The run fails if it leaves a `com.clipany.app.perftests.*.plist` file in
+# ~/Library/Preferences (T-104); it only counts them and never removes any.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -38,6 +40,12 @@ export DEVELOPER_DIR
 
 mkdir -p "$DERIVED_DATA"
 rm -rf "$REPORT" "$RESULT_BUNDLE"
+
+# The perf suites' preferences files (PerfHarness): counted, never removed here.
+perf_preferences_files() {
+    find "$HOME/Library/Preferences" -maxdepth 1 -type f -name 'com.clipany.app.perftests.*.plist' | wc -l | tr -d ' '
+}
+preferences_before="$(perf_preferences_files)"
 echo "perf: PERF_BUDGET_MULTIPLIER=$MULTIPLIER IDLE_CPU_SECONDS=$IDLE_SECONDS"
 
 status=0
@@ -79,4 +87,11 @@ for test in json.load(sys.stdin):
                     test["testIdentifier"], metric["displayName"], sum(values) / len(values),
                     metric.get("unitOfMeasurement", ""), len(values), ", ".join("{:.3f}".format(v) for v in values)))
 ' || true
+preferences_after="$(perf_preferences_files)"
+if ((preferences_after > preferences_before)); then
+    echo "perf: FAILED: the run left $((preferences_after - preferences_before)) com.clipany.app.perftests.*.plist file(s) in ~/Library/Preferences ($preferences_before before, $preferences_after after)"
+    status=1
+else
+    echo "perf: no preferences file left behind ($preferences_after com.clipany.app.perftests.*.plist before and after)"
+fi
 exit "$status"
