@@ -27,6 +27,11 @@ private final class NoConflicts: ShortcutConflictChecking {
 @MainActor
 private final class NoMaintenance: SettingsMaintenanceActions {
     func applyRetention(_: RetentionPolicy) async {}
+    func exportHistory(to _: URL) async throws {}
+    func importHistory(from _: URL) async throws -> HistoryImportSummary {
+        HistoryImportSummary(imported: 0, skipped: 0)
+    }
+
     func databaseSizeBytes() async -> Int64? {
         nil
     }

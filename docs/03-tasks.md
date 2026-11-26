@@ -1984,6 +1984,14 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `ExportImportTests.testMalformedFileChangesNothing` (F-62 AC3)
     - `ExportImportTests.testBinaryRepresentationsBase64RoundTrip`
     - `ExportImportTests.testImportDedupsAgainstExisting`
+    - `ExportImportTests.testExportFileIsOwnerOnly`
+    - `StorageTransferTests.testExportAndImportReportTheResult`
+    - `HistoryTransferTests.testExportThenImportIntoAnotherApp` (app-hosted: export from one app, import into another, found by search)
+    (T-097, done but not verified:
+    - **Format** (`ExportSchema.swift`): `format`, `version` 1, `items` in the order stored, each with every representation (`item`, `type`, `base64`), title and custom title, the content hash (hex), timestamps (seconds since 1970, exact), copy count, pin flag, key and order, collection, protection, source, search text, OCR text, colour, file count, image size and thumbnail. **No expiry**, as the outline lists. Sorted keys, UTF-8.
+    - **Import** (`HistoryImporter.swift`): the whole file is checked first (format, version, kind, collection, hash, base64, pin key, counts); then blobs are written and every new item is inserted in **one transaction**; on any error the written blobs are scrubbed. Content already stored, or repeated in the file, is skipped (counted). Pins go after the existing pins in their order; a key another pin holds is dropped, the pin kept; a pinned snippet is unpinned. "More lines" (F-50 AC2) is worked out again from the text. The search index is rebuilt after an import.
+    - **Export file**: written with mode 0600, also when it replaces a file. Settings › Storage › Export and import: Export… and Import… through the save and open panels (only the file the user chooses is touched, which also suits the App Sandbox), a warning that clipAny never scrubs the file, and a line saying what happened. The storage guide says so too.
+    - **Fixtures:** the tests build their files in code (from a real export, then broken in eight ways) instead of `Fixtures/export-v1.json` and `malformed.json`.)
   - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-098 · "Paste previous item" hotkey

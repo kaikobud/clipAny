@@ -56,4 +56,25 @@ final class SpyMaintenance: SettingsMaintenanceActions {
             throw eraseError
         }
     }
+
+    private(set) var exports: [URL] = []
+    private(set) var imports: [URL] = []
+    /// Thrown by export and import when set.
+    var transferError: (any Error)?
+    var importSummary = HistoryImportSummary(imported: 12, skipped: 0)
+
+    func exportHistory(to url: URL) async throws {
+        exports.append(url)
+        if let transferError {
+            throw transferError
+        }
+    }
+
+    func importHistory(from url: URL) async throws -> HistoryImportSummary {
+        imports.append(url)
+        if let transferError {
+            throw transferError
+        }
+        return importSummary
+    }
 }

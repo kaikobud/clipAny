@@ -29,6 +29,27 @@ public protocol HistoryReading: Sendable {
     func databaseSizeBytes() async throws -> Int64
 }
 
+/// F-62: what an import did.
+public struct HistoryImportSummary: Sendable, Equatable {
+    /// New items.
+    public let imported: Int
+    /// Items already stored, or repeated in the file.
+    public let skipped: Int
+
+    public init(imported: Int, skipped: Int) {
+        self.imported = imported
+        self.skipped = skipped
+    }
+}
+
+/// F-62: the history as a JSON export, and back.
+public protocol HistoryTransferring: Sendable {
+    func exportData() async throws -> Data
+    /// All or nothing: a file that fails its check throws and changes nothing.
+    @discardableResult
+    func importData(_ data: Data) async throws -> HistoryImportSummary
+}
+
 /// UI-facing mutations.
 public protocol HistoryEditing: Sendable {
     /// Scrubbing delete (NFR-13).

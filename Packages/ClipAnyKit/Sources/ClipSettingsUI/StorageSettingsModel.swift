@@ -14,9 +14,11 @@ public final class StorageSettingsModel {
 
     /// "12.3 MB", or `nil` until loaded.
     public private(set) var databaseSizeText: String?
+    /// What the last export or import did (F-62), shown under its buttons.
+    public internal(set) var transferMessage: String?
 
     @ObservationIgnored private let settings: SettingsStore
-    @ObservationIgnored private weak var maintenance: (any SettingsMaintenanceActions)?
+    @ObservationIgnored private(set) weak var maintenance: (any SettingsMaintenanceActions)?
     @ObservationIgnored private let clock: any Clock<Duration>
     @ObservationIgnored private(set) var pendingRetention: Task<Void, Never>?
 

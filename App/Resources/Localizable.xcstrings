@@ -313,6 +313,18 @@
         }
       }
     },
+    "An export holds your clipboard history unencrypted. clipAny never scrubs or deletes that file: keep it safe, and delete it when you no longer need it." : {
+      "comment" : "Settings › Storage: warning under Export… (F-62).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An export holds your clipboard history unencrypted. clipAny never scrubs or deletes that file: keep it safe, and delete it when you no longer need it."
+          }
+        }
+      }
+    },
     "Another item already has this text." : {
       "comment" : "Preview: an edited pin would be identical to another history item, so it isn't saved (F-29).",
       "extractionState" : "manual",
@@ -1201,6 +1213,42 @@
         }
       }
     },
+    "Export and import" : {
+      "comment" : "Settings › Storage section title (F-62).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export and import"
+          }
+        }
+      }
+    },
+    "Exported to “%@”." : {
+      "comment" : "Settings › Storage: the export was written (F-62). The argument is the file's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exported to “%@”."
+          }
+        }
+      }
+    },
+    "Export…" : {
+      "comment" : "Settings › Storage: saves the history to a JSON file (F-62).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export…"
+          }
+        }
+      }
+    },
     "File" : {
       "comment" : "VoiceOver: the kind of a history item.",
       "extractionState" : "manual",
@@ -1465,6 +1513,30 @@
         }
       }
     },
+    "Imported. New items: %lld. Already there: %lld." : {
+      "comment" : "Settings › Storage: an import finished (F-62). The arguments are counts of items.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imported. New items: %lld. Already there: %lld."
+          }
+        }
+      }
+    },
+    "Import…" : {
+      "comment" : "Settings › Storage: adds the items of an exported JSON file (F-62).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import…"
+          }
+        }
+      }
+    },
     "In the popup" : {
       "comment" : "Settings › General section title.",
       "extractionState" : "manual",
@@ -1521,6 +1593,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Italic"
+          }
+        }
+      }
+    },
+    "Item %lld of the file is damaged. Nothing was imported." : {
+      "comment" : "Settings › Storage: an item of the imported file is invalid (F-62). The argument is its number, from 1.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Item %lld of the file is damaged. Nothing was imported."
           }
         }
       }
@@ -2085,6 +2169,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nothing was copied. The original files were moved or deleted."
+          }
+        }
+      }
+    },
+    "Nothing was imported. %@" : {
+      "comment" : "Settings › Storage: an import failed and changed nothing (F-62 AC3). The argument is the reason.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing was imported. %@"
           }
         }
       }
@@ -3229,6 +3325,42 @@
         }
       }
     },
+    "The export failed: %@" : {
+      "comment" : "Settings › Storage: the export couldn't be written (F-62). The argument is the reason.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The export failed: %@"
+          }
+        }
+      }
+    },
+    "The file is from a newer version of clipAny (format %lld)." : {
+      "comment" : "Settings › Storage: importing an export of a later format version (F-62). The argument is the version.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file is from a newer version of clipAny (format %lld)."
+          }
+        }
+      }
+    },
+    "The file isn’t a clipAny export." : {
+      "comment" : "Settings › Storage: importing a file that isn't a clipAny export (F-62).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file isn’t a clipAny export."
+          }
+        }
+      }
+    },
     "The history can’t be read. Trying again…" : {
       "comment" : "Popup: reading the history failed; it is tried again by itself. Also read by VoiceOver.",
       "extractionState" : "manual",
@@ -3261,6 +3393,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The history is empty."
+          }
+        }
+      }
+    },
+    "The history isn’t open yet. Try again in a moment." : {
+      "comment" : "Settings › Storage: export or import before the history has opened (F-62).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The history isn’t open yet. Try again in a moment."
           }
         }
       }
@@ -3537,6 +3681,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "another app"
+          }
+        }
+      }
+    },
+    "clipAny History.json" : {
+      "comment" : "Settings › Storage: the suggested name of an export file (F-62).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "clipAny History.json"
           }
         }
       }

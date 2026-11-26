@@ -65,6 +65,8 @@ Everything is in `~/Library/Application Support/clipAny/`. Only your user accoun
 
 Content is **not encrypted** by clipAny itself.
 
+**Exports** (Settings › Storage › Export…) are wherever you save them: one JSON file with the whole history, readable only by your account, not encrypted. clipAny never scrubs or deletes an export, not even with Erase all data; delete it yourself when you no longer need it.
+
 ## When things are removed
 
 - **The history is full:** the item at the end of your sort order goes first, never the one you just copied.
@@ -74,6 +76,7 @@ Content is **not encrypted** by clipAny itself.
 - **You copy the same thing again:** no second copy is stored. The existing item's count and time are updated.
 - **You delete or clear:** "Clear" keeps pinned and protected items, and "Clear all" removes both. The content is overwritten with zeros before removal. On an SSD, macOS may still keep old data that no app can reach. Settings › Advanced › About Secure Deletion says so too.
 - **Erase all data** (Settings › Advanced): removes the whole folder and your preferences.
+- **Snippets** (⌘0 in the popup, Settings › Pins): never removed when the history is full, by "Clear", "Clear all" or the number of days; only when you delete one.
 - **Protected items** (⌥L in the popup, a lock in the row): not removed when the history is full, and not counted.
 - **Deleting items after a number of days** (Settings › Storage, off by default): unpinned items last copied longer ago are removed when the app starts and once an hour. Pinned and protected items are kept. A changed number takes effect at the next check.
 - **One item after 1 hour, 1 day or 7 days** (preview, "Expire after…"): removed at that time, also if it is pinned. "Never" takes it back. If the app isn't running then, it is removed at the next start.

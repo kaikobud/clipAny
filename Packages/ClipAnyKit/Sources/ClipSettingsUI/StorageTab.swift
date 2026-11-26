@@ -1,7 +1,10 @@
+import AppKit
 import ClipShared
 import SwiftUI
+import UniformTypeIdentifiers
 
-/// Settings › Storage (requirements §5): saved content types, history size, sort order, database size.
+/// Settings › Storage (requirements §5): saved content types, history size, sort order, database size,
+/// automatic deletion, and export and import (F-62).
 struct StorageTab: View {
     @Bindable var model: StorageSettingsModel
 
@@ -68,6 +71,7 @@ struct StorageTab: View {
                 }
             }
             expirySection
+            transferSection
         }
         .formStyle(.grouped)
         .task { await model.refreshDatabaseSize() }
@@ -111,5 +115,57 @@ struct StorageTab: View {
             .font(.caption)
             .settingsNoteStyle()
         }
+    }
+
+    /// F-62: the whole history to a JSON file, and back, through the save and open panels.
+    private var transferSection: some View {
+        Section(String(localized: "Export and import", comment: "Settings › Storage section title (F-62).")) {
+            HStack {
+                Button(
+                    String(localized: "Export…", comment: "Settings › Storage: saves the history to a JSON file (F-62)."),
+                    action: chooseExport
+                )
+                .accessibilityIdentifier("exportHistoryButton")
+                Button(
+                    String(localized: "Import…", comment: "Settings › Storage: adds the items of an exported JSON file (F-62)."),
+                    action: chooseImport
+                )
+                .accessibilityIdentifier("importHistoryButton")
+            }
+            Text(String(
+                localized: """
+                An export holds your clipboard history unencrypted. clipAny never scrubs or deletes that file: \
+                keep it safe, and delete it when you no longer need it.
+                """,
+                comment: "Settings › Storage: warning under Export… (F-62)."
+            ))
+            .font(.caption)
+            .settingsNoteStyle()
+            .fixedSize(horizontal: false, vertical: true)
+            if let message = model.transferMessage {
+                Text(message)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("transferMessage")
+            }
+        }
+    }
+
+    private func chooseExport() {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.json]
+        panel.nameFieldStringValue = String(
+            localized: "clipAny History.json",
+            comment: "Settings › Storage: the suggested name of an export file (F-62)."
+        )
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        Task { await model.exportHistory(to: url) }
+    }
+
+    private func chooseImport() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.json]
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        Task { await model.importHistory(from: url) }
     }
 }

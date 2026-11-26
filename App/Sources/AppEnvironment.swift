@@ -229,7 +229,7 @@ final class AppEnvironment {
         await seed(store)
         await startExpiry(of: store)
         history.attach(store)
-        maintenance.attach(store)
+        maintenance.attach(store) { [capture] in await capture.rebuildIndex() }
         milestones.append(.storeOpened)
 
         await capture.rebuildIndex()
