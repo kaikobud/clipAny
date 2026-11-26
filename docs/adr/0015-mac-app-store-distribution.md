@@ -1,8 +1,8 @@
-# ADR-0015: Mac App Store distribution (proposed)
+# ADR-0015: Mac App Store distribution
 
-- **Status:** Proposed, 2026-11-26. Not accepted: it waits for the decisions in [docs/app-store-plan.md](../app-store-plan.md) §4. Until then ADR-0003 stands unchanged.
+- **Status:** Accepted, 2026-11-26, with the maintainer's decisions below (proposed earlier the same day). The plan, tasks T-106 to T-111 and the account steps are in [docs/app-store-plan.md](../app-store-plan.md).
 - **Requirements weighed:** §1 out of scope ("App Store sandbox distribution"), NFR-08 (no network except Sparkle), NFR-09 (data location), NFR-12 (Hardened Runtime, Accessibility prompt only on explicit action), NFR-17 (Developer ID, notarized, Sparkle), F-22 to F-24 (auto-paste), F-08 (global hotkey), F-28 (conflict names), F-54 (launch at login), F-55 (updates), F-59 (notifications), F-60 (App Intents), F-62 (export/import, T-097), F-68 (save image, T-100), EC-03 (missing files).
-- **Supersedes, if accepted:** parts of ADR-0003 (no sandbox), ADR-0004 (Sparkle in every build) and ADR-0014 (trust check through `AXIsProcessTrusted`).
+- **Supersedes:** parts of ADR-0003 (no sandbox), ADR-0004 (Sparkle in every build) and ADR-0014 (trust check through `AXIsProcessTrusted`).
 
 ## How sure each finding is
 
@@ -50,12 +50,26 @@ The user wants to ship clipAny on the Mac App Store (decision of 2026-11-26). Th
 
 macOS 15.4 added `NSPasteboard.accessBehavior`. Its default for the general pasteboard is to ask the user when an app reads it programmatically, outside a paste the user started. Apple's documentation describes the property; whether macOS 26 and 27 show the alert by default is **unconfirmed**: some developers say it is still an opt-in preview. A clipboard manager reads the pasteboard in the background, so it is exactly the case the alert is for. This affects the Developer ID build as much as the App Store build, so it gets its own task (T-111) whichever way the user decides.
 
-## Decision (proposed)
+## The maintainer's decisions (2026-11-26)
 
-1. **Two builds from one code base. Recommended.**
+| # | Question | Decision |
+|---|---|---|
+| 1 | App Store only, or both builds | **Both**: the Mac App Store build and the Developer ID download |
+| 2 | If App Review refuses auto-paste | **Appeal once**, with the review notes; if the appeal fails, ship the App Store build **without auto-paste** |
+| 3 | Price | **Free** |
+| 4 | Membership | **Individual** (the seller name on the App Store is the maintainer's legal name) |
+| 5 | Bundle id | **`com.clipany.app`, shared by both builds** |
+| 6 | App name | **clipAny** |
+| 7 | Privacy policy and support pages | **Written now as files in the repository with a placeholder URL**; the maintainer publishes them later |
+| — | Licence (T-105) | All rights reserved (closed source); no effect on the App Store |
+
+## Decision
+
+1. **Two builds from one code base** (decision 1).
    - **The App Store build:** sandboxed, no Sparkle, signed with Apple Distribution, packaged as a `.pkg`, uploaded to App Store Connect.
    - **The Developer ID build:** today's, unchanged (ADR-0003), with Sparkle and notarization.
-   - Why both: if App Review refuses auto-paste, the App Store build ships without it, and users who want it have the Developer ID build. If the user chooses App Store only, item 1 drops the Developer ID build, and a refusal means no auto-paste anywhere.
+   - Why both: if App Review refuses auto-paste, the App Store build ships without it, and users who want it have the Developer ID build.
+   - Both builds use the bundle id `com.clipany.app` and the name clipAny (decisions 5 and 6). The App Store build is free (decision 3).
 2. **The App Store build's entitlements are exactly two:**
    - `com.apple.security.app-sandbox` = true
    - `com.apple.security.files.user-selected.read-write` = true, for T-097, T-100 and the Ignore tab's app picker
@@ -67,9 +81,13 @@ macOS 15.4 added `NSPasteboard.accessBehavior`. Its default for the general past
    - The explainer keeps saying "Accessibility", because that's where macOS lists the permission **[DTS]**. Reports that the preflight answer can lag behind a change made while the app runs **[Forum]** are handled by checking again when the popup opens, as today.
 4. **Sparkle only in the Developer ID build.** The App Store target doesn't link `ClipUpdates` or Sparkle, its Info.plist has no `SU…` keys, and Settings hides the Updates section under a compile-time condition.
 5. **Data stays where macOS puts it.** The App Store build keeps its data in its container. Nothing is migrated: nothing has been released, and a user who switches builds starts with an empty history; the README says so. NFR-09, the storage guide, Erase all data and release check R-7 name both locations.
-6. **Debug builds and tests stay unsandboxed.** App-hosted tests need `CLIPANY_DATA_DIR` folders in `/private/tmp`. A sandboxed Debug variant is used for a manual smoke test (release checklist).
+6. **Auto-paste can be left out of the App Store build at compile time** (decision 2). A build switch removes auto-paste (F-22 to F-24 posting ⌘V) and "paste previous item" (F-10) from the App Store build, together with the paste permission's prompt and explainer; the popup then copies only. The switch is off until App Review refuses auto-paste and one appeal fails. Both settings of the switch are tested (T-107).
+7. **Privacy policy and support pages are files in the repository** (decision 7), with a placeholder URL in a build setting and in the listing material. The maintainer publishes them and replaces the placeholder (T-110).
+8. **Debug builds and tests stay unsandboxed.** App-hosted tests need `CLIPANY_DATA_DIR` folders in `/private/tmp`. A sandboxed Debug variant is used for a manual smoke test (release checklist).
 
 ## Consequences
+
+- **A shared bundle id means one installed copy.** Both builds are `clipAny.app` with `com.clipany.app`, so installing one replaces the other. Each keeps its own data and preferences: the App Store build in its container, the Developer ID build in `~/Library/Application Support/clipAny` and `~/Library/Preferences`. A user who switches builds starts with an empty history; the README says so. How the Mac App Store treats an installed Developer ID copy with the same bundle id (for example, showing it as installed) is **[Unconfirmed]**; it is checked on the first TestFlight install (release checklist).
 
 - **Requirements to change:**
   - §1 drops "App Store sandbox distribution" from out of scope.
@@ -77,6 +95,7 @@ macOS 15.4 added `NSPasteboard.accessBehavior`. Its default for the general past
   - NFR-17 gains the App Store route.
   - F-55 applies to the Developer ID build only.
   - F-22 to F-24 get a note on review risk.
+  - §5 gains the "Protect item" recorder (a separate decision of the same day, F-67).
 - **ADRs:** ADR-0003, ADR-0004 and ADR-0014 get a note pointing here.
 - **Release pipeline:** gains an App Store route (see the plan, §3).
 - **Release checklist:** new rows: a sandboxed smoke test, the first upload, TestFlight, review notes. The Developer ID rows stay if the Developer ID build stays.

@@ -4,7 +4,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 
 ## Conventions
 
-- **IDs:** T-001…T-105. T-001…T-100 are in execution order; T-101 and T-102 were added on 2026-11-24 and run in M3, after T-084 and before T-085. T-103, T-104 (M3) and T-105 (M4) were added on 2026-11-26 and run after T-095. **Every dependency points to a lower ID**, so the numeric order is a valid topological order (see §Dependency check at the end).
+- **IDs:** T-001…T-112. T-001…T-100 are in execution order; T-101 and T-102 were added on 2026-11-24 and run in M3, after T-084 and before T-085. T-103, T-104 (M3) and T-105 (M4) were added on 2026-11-26 and run after T-095. T-106 to T-111 (M6) and T-112 (M3) were added later on 2026-11-26; the order agreed for the open tasks is T-112 → T-098 → T-099 → T-100 → T-105 → T-111 → T-106 → T-107 → T-109 → T-108 → T-110. **Every dependency points to a lower ID**, so the numeric order is a valid topological order (see §Dependency check at the end).
 - **Paths:**
   - `Kit/` = `Packages/ClipAnyKit/`
   - `Kit/S/<T>` = `Packages/ClipAnyKit/Sources/<T>/`
@@ -29,10 +29,11 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 | M0 Scaffold and CI | T-001 – T-008 | 8 |
 | M1 P0 core | T-009 – T-044 | 36 |
 | M2 P1 parity | T-045 – T-072 | 28 |
-| M3 Polish, perf, a11y, l10n | T-073 – T-084, T-101 – T-104 | 16 |
+| M3 Polish, perf, a11y, l10n | T-073 – T-084, T-101 – T-104, T-112 | 17 |
 | M4 Release pipeline | T-085 – T-090, T-105 | 7 |
 | M5 P2 extras | T-091 – T-100 | 10 |
-| **Total** | | **105** |
+| M6 Mac App Store | T-106 – T-111 | 6 |
+| **Total** | | **112** |
 
 ---
 
@@ -1711,6 +1712,32 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - [x] The leftovers are removed; the real preferences are byte-identical to the backup
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
+### - [ ] T-112 · The app and package test suites leave no preferences files
+- **Module:** Tests + INFRA · **Covers:** INFRA (test isolation, architecture §11) · **Depends on:** T-104 · **Size:** M
+- **Added:** 2026-11-26, human decision. Runs first among the open tasks: every `make ci` until then adds a few hundred files.
+- **Files:**
+  - `Kit/S/ClipTestSupport/InMemoryDefaults.swift` (moved from `Tests/ClipAnyPerfTests/`, so package, app and perf tests share it)
+  - Package tests that create `test-<UUID>` suites: `Kit/T/ClipSettingsTests/{TestDefaults,SettingsDefaultsTests}.swift`, `Kit/T/ClipSettingsUITests/SettingsTestSupport.swift`, `Kit/T/ClipPopupUITests/{PopupViewModelHarness,LoadingHarness,PopupViewModelCreateTests,PreviewEditingTests,PopupSizeTests,HexSwatchTests,IncreaseContrastTests}.swift`, `Kit/T/ClipMenuBarTests/{StatusItemControllerTests,RecentCopyTitleTests}.swift`, `Kit/T/ClipHotkeysTests/CyclingControllerTests.swift`
+  - App tests: `Tests/ClipAnyAppTests/{EnvironmentHarness,EraseAllDataTests,PreviewPanelTests,SettingsWindowControllerTests,UITestLaunchOptionsTests}.swift`; `App/Sources/UITestLaunchOptions.swift` (`makeSettingsDefaults` takes the defaults to use)
+  - `scripts/ci-local.sh` (the guard)
+- **Outline:**
+  - Cause, as in T-104: `UserDefaults(suiteName: "test-<UUID>")` creates `~/Library/Preferences/test-<UUID>.plist`, and `removePersistentDomain` only empties it; the emptied domain is written out when the test process exits. 16,961 such files had collected by 2026-11-26 (16,952 empty, 9 holding only clipAny settings keys).
+  - **Test first:** `make ci` counts the files in `~/Library/Preferences` whose names are exactly `test-` + UUID + `.plist`, before the test steps and 5 s after them, and fails if the count grew. The guard is run once on the code before the fix and must fail there; the count it reports goes into the T-112 note.
+  - Every `test-<UUID>` suite keeps its settings in `InMemoryDefaults` instead of `UserDefaults(suiteName:)`. Tests that reopen a suite to check that a value persists or is removed (`PopupSizeTests`' relaunch, `EraseAllDataTests`) get the same instance, so they still check what they checked. No test is removed or weakened.
+  - `UITestLaunchOptionsTests` goes through the app's `makeSettingsDefaults`, which creates its own suite; that function gets a parameter for the defaults to use. The UI tests' fixed suite (`com.clipany.app.debug.uitests`) is unchanged.
+  - `SettingsDefaultsTests.ownedElsewhere` gains "Protect item shortcut", the requirements §5 row added on 2026-11-26 (14 rows).
+  - Out of scope: fixed-name files that don't pile up (`com.clipany.app.debug.plist`, `com.clipany.app.debug.uitests.plist`, `com.clipany.app.uitests.plist`). `com.clipany.app.plist` is never touched.
+  - **After the gate, the leftovers:** the exact list is written to a file and its count shown to the human, split into empty `{}` and holding only clipAny settings keys. After the human's OK, a script reads that list and, for each entry, checks again that the name is exactly `test-` + UUID + `.plist`, that it is a regular file (not a link) directly in `~/Library/Preferences`, and that it parses to an empty dictionary or one whose keys are all `SettingsKey` names; then it removes that one literal path. An entry that fails a check is left and reported. No wildcard, no directory-level delete.
+- **Definition of Done:**
+  - [ ] Tests:
+    - the `make ci` guard in `scripts/ci-local.sh`, failing on the code before the fix with the count it found
+    - `InMemoryDefaultsTests.testSettingsStayInMemory` (moved with the type; `PerfHarnessCleanupTests` keeps its started-harness test)
+    - `SettingsDefaultsTests.testEveryKeyHasDocumentedDefault` (14 rows owned elsewhere)
+    - `PopupSizeTests` and `EraseAllDataTests` still check persistence and removal, through the shared instance
+  - [ ] A `make ci` run adds no `test-<UUID>.plist` file; `make perf` still passes its own guard; the UI suite passes (app code changes)
+  - [ ] The leftovers are removed after the human's OK; the real preferences are byte-identical to the backup
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
 ---
 
 ## M4: Release pipeline
@@ -1830,18 +1857,20 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 
 ### - [ ] T-105 · README, CONTRIBUTING, CHANGELOG, LICENSE, app icon and third-party notices
 - **Module:** App + docs · **Covers:** INFRA (Stage 4 release readiness), NFR-17 · **Depends on:** T-089 · **Size:** M
-- **Added:** 2026-11-26, human decision. **Waits for the human's choice of licence.**
+- **Added:** 2026-11-26, human decision. **Licence decided 2026-11-26: all rights reserved (closed source).**
 - **Files:** `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `LICENSE`, `App/Resources/Assets.xcassets/AppIcon.appiconset/`, the icon's source file, the About window
 - **Outline:**
   - An original app icon of our own, nothing from Maccy, at every macOS size, generated from a source file kept in the repository.
-  - `LICENSE` with the licence the human chooses; `CONTRIBUTING.md` matched to it.
-  - `README.md`: features, install, shortcuts, build from source, privacy statement, data location, and the signing, notarization, DMG and update steps with placeholders only.
+  - `LICENSE`: all rights reserved, with the copyright holder's name as the maintainer gives it (a placeholder until then).
+  - `CONTRIBUTING.md`: a short note that the project is closed source and contributions aren't accepted.
+  - `README.md`: features, install, shortcuts, build from source, privacy statement, data location, the two builds (ADR-0015: one installed copy at a time, separate data), and the signing, notarization, DMG and update steps with placeholders only.
   - `CHANGELOG.md` in the Keep a Changelog format.
-  - The third-party licences (GRDB, KeyboardShortcuts, Sparkle) are shown in the app's About window.
+  - The third-party licence notices (GRDB, KeyboardShortcuts, Sparkle, and anything Sparkle's licence names) are shown in the app's About window, from notice files kept in the repository.
 - **Definition of Done:**
   - [ ] Tests:
     - `InfoPlistTests.testAppIconPresent` (the built app has an icon at every size)
     - `AboutWindowTests.testShowsThirdPartyNotices`
+    - `AboutWindowTests.testEveryResolvedDependencyHasANotice` (every package in `Package.resolved` has its notice)
   - [ ] Window-only screenshots of About and the icon in light and dark
   - [ ] No real Team ID, key or signing identity in any file
   - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
@@ -2038,11 +2067,126 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 
 ---
 
+## M6: Mac App Store
+
+Added 2026-11-26 from [docs/app-store-plan.md](app-store-plan.md) after ADR-0015 was accepted with the human's decisions: both builds, appeal once then drop auto-paste, free, individual membership, `com.clipany.app` shared, name clipAny, privacy and support pages as files with a placeholder URL. **Order:** T-111 runs before the others (it matters for both builds), then T-106 → T-107 → T-109 → T-108 → T-110. Placeholders only: no Team ID, key, certificate, profile or password goes into any file.
+
+### - [ ] T-106 · Mac App Store build flavour
+- **Module:** App + INFRA · **Covers:** NFR-17, NFR-08, F-55 · **Depends on:** T-085, T-072 · **Size:** M
+- **Files:** `project.yml` (target `clipAny-AppStore`), `App/clipAny-AppStore.entitlements`, `Kit/S/ClipSettingsUI/GeneralTab.swift` (Updates controls behind the compile-time condition), `scripts/check-module-deps.sh`, `Tests/ClipAnyAppTests/{EntitlementsTests,AppStoreBuildTests}.swift`, `Kit/T/ClipSharedTests/NetworkPolicyTests.swift`, `docs/02-architecture.md`
+- **Outline:**
+  - A second app target from the same sources: bundle id `com.clipany.app`, product name clipAny, Swift condition `CLIPANY_APP_STORE`, no `ClipUpdates` or Sparkle, no `SU…` keys, `ITSAppUsesNonExemptEncryption = NO`. Release signing: Apple Distribution, manual, the profile name from a build setting (placeholder). The Developer ID target is unchanged.
+  - Its entitlements are exactly `com.apple.security.app-sandbox` and `com.apple.security.files.user-selected.read-write`.
+  - Settings shows no update controls in this build.
+  - Debug builds and tests stay unsandboxed (ADR-0015). `make ci` also builds the App Store target, unsigned.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `EntitlementsTests.testAppStoreEntitlementsAreExactlyTwo`
+    - `EntitlementsTests.testEntitlementsFileIsEmpty` (Developer ID, unchanged)
+    - `AppStoreBuildTests.testLinksNoSparkle` (no Sparkle framework in the built bundle)
+    - `AppStoreBuildTests.testInfoPlistHasNoSparkleKeysAndDeclaresNoEncryption`
+    - `NetworkPolicyTests.testNoNetworkAPIsInAppStoreBuild` (no network API in any source the App Store target compiles)
+    - `scripts/check-module-deps.sh --self-test`: `ClipUpdates` in the App Store target is rejected
+  - [ ] Settings › General of the App Store build, window-only screenshots in light and dark
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-107 · Paste permission through PostEvent, and a switch that leaves auto-paste out
+- **Module:** Permissions + Paster + App · **Covers:** F-22, F-23, F-24, F-10, NFR-12 · **Depends on:** T-039, T-098, T-106 · **Size:** M
+- **Files:** `Kit/S/ClipPermissions/{AccessibilityPermission,AccessibilityPrompter}.swift`, `Kit/S/ClipTestSupport/SpyAccessibilityPermission.swift`, `.swiftlint.yml` and `scripts/lint-fixtures/` (`ax_prompt_single_site`), `Kit/S/ClipShared/AppConfig.swift`, `project.yml` (build setting `CLIPANY_AUTOPASTE`), `Kit/S/ClipSettingsUI/GeneralTab.swift`, `App/Sources/AccessibilityExplainerWindow.swift`, `Tests/ClipAnyAppTests/AutoPasteSwitchTests.swift`
+- **Outline:**
+  - In both builds, `CGPreflightPostEventAccess` replaces `AXIsProcessTrusted` and `CGRequestPostEventAccess` replaces `AXIsProcessTrustedWithOptions`. The request is still made only from `AccessibilityPrompter`, only on the two explicit actions (ADR-0014). The explainer still says "Accessibility", where macOS lists the permission. The state is checked again whenever the popup opens, because the answer can lag behind a change.
+  - The build setting `CLIPANY_AUTOPASTE` (YES in both targets) sets `AppConfig.autoPasteAvailable` through Info.plist, so tests can inject both values without a second build. With NO: no "Paste automatically" toggle and no paste-previous recorder; ⌥↩, ⌥⇧↩, ⌥-click and paste previous copy only; no permission call and no explainer.
+  - The App Store target is set to NO only if App Review refuses auto-paste and the one appeal fails (ADR-0015, decision 2).
+- **Definition of Done:**
+  - [ ] Tests:
+    - `AccessibilityPermissionTests.testPreflightNeverPrompts`
+    - `AccessibilityPrompterTests.testRequestPassesThroughPostEventAccess`
+    - `AccessibilityPromptPolicyTests.testFreshInstallLaunchCopySelectDeleteNeverPrompts` (unchanged, still green)
+    - `AutoPasteSwitchTests.testWithoutAutoPasteEveryPasteActionCopiesOnly` (no key event, no permission call)
+    - `AutoPasteSwitchTests.testWithoutAutoPasteSettingsHideThePasteControls`
+    - `scripts/test-lint-rules.sh`: `ax_prompt_single_site` fires on `CGRequestPostEventAccess` outside `AccessibilityPrompter`
+  - [ ] The explainer and Settings › General, window-only screenshots in light and dark, with the switch on and off
+  - [ ] Manual (release checklist): the real grant on a sandboxed build
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-108 · Sandbox behaviour
+- **Module:** App + Shared + Hotkeys + Settings · **Covers:** NFR-09, NFR-10, F-08 (conflict names), F-54, F-59, F-60, F-62, F-68, EC-03 · **Depends on:** T-106, T-097, T-100 · **Size:** L
+- **Files:** `Kit/S/ClipShared/{AppPaths,FileAvailability}.swift`, `App/Sources/EraseAllDataService.swift`, `Kit/S/ClipHotkeys/SymbolicHotkeyNames.swift`, `project.yml` (a sandboxed Debug variant for the manual smoke test), `docs/storage-guide.md`, `docs/release-checklist.md`
+- **Outline:**
+  - The App Store build keeps its data and preferences in its container. `AppPaths`, Erase all data, NFR-09, the storage guide and release check R-7 name both locations. Nothing is migrated between builds.
+  - Shortcut conflict names fall back to the built-in names when `com.apple.symbolichotkeys` can't be read.
+  - The "missing" badge (EC-03): its behaviour when `lstat` is refused outside the container is decided, tested and written in the storage guide.
+  - The panels of T-097 and T-100 and the Ignore tab's app picker work through `files.user-selected.read-write`; no path or bookmark is kept.
+  - Launch at login, App Intents and notifications are checked in the sandboxed Debug variant.
+  - A written smoke test for the sandboxed build in the release checklist.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `AppPathsTests.testSandboxedContainerPath` (injected home and container)
+    - `EraseAllDataTests.testErasesTheContainerDataInTheAppStoreBuild`
+    - `ShortcutConflictDetectorTests.testUnreadableSymbolicHotkeysFallBackToBuiltInNames`
+    - `FileAvailabilityTests.testRefusedLookupInTheSandbox`
+  - [ ] Manual (release checklist): the sandboxed smoke test (launch, copy, popup by hotkey, export and import, save image, Ignore tab picker, launch at login, App Intents, notifications)
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-109 · App Store release route
+- **Module:** INFRA · **Covers:** NFR-17 · **Depends on:** T-106, T-089 · **Size:** M
+- **Files:** `scripts/build-release.sh` (`--app-store`), `scripts/ExportOptions-AppStore.plist`, `scripts/verify-signature.sh` (App Store mode), `.github/workflows/release.yml` (`channel` input), `docs/release-checklist.md`
+- **Outline:**
+  - `build-release.sh --app-store`: `clean archive` of the App Store target, then `-exportArchive` with method `app-store-connect`. The result is a `.pkg` signed with Mac Installer Distribution. No ZIP, DMG, notarization or appcast on this route. `--dry-run` builds it unsigned and checks the bundle; `make ci`'s `release-dry-run` step runs that too.
+  - `verify-signature.sh` App Store mode: exactly the two entitlements, no `get-task-allow`, an embedded provisioning profile whose team matches, no Sparkle in the bundle, the `.pkg` signed with an installer identity. The Developer ID mode is unchanged.
+  - `release.yml`: a `channel` input (`developer-id`, `app-store`, or both). The upload uses an App Store Connect API key; secrets by name only (`APPLE_DISTRIBUTION_P12`, `MAC_INSTALLER_P12`, `P12_PASSWORD`, `APPSTORE_PROFILE`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_PRIVATE_KEY`).
+- **Definition of Done:**
+  - [ ] Tests:
+    - `scripts/verify-signature.sh --self-test` covers App Store mode (a third entitlement, Sparkle inside, `get-task-allow` and a missing profile each fail)
+    - the `release-dry-run` step builds and checks the App Store bundle
+    - `actionlint` accepts `release.yml`
+    - `EntitlementsTests.testNoSigningIdentityIsCommitted` (still green)
+  - [ ] Release checklist rows: the first upload by hand from Xcode, a TestFlight install (including how the App Store treats an installed Developer ID copy), the review notes
+  - [ ] No real Team ID, key, certificate, profile or signing identity in any file
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-110 · App Store listing material
+- **Module:** docs + App · **Covers:** NFR-17, NFR-08 · **Depends on:** T-105, T-106 · **Size:** M
+- **Files:** `docs/app-store/privacy.html`, `docs/app-store/support.html`, `docs/app-store/listing.md`, `docs/app-store/screenshots/`, `App/Resources/PrivacyInfo.xcprivacy`, `project.yml` (`CLIPANY_PRIVACY_URL`, `CLIPANY_SUPPORT_URL`, placeholders), `Tests/ClipAnyAppTests/PrivacyManifestTests.swift`
+- **Outline:**
+  - The privacy policy and support pages are files in the repository, published later by the maintainer; until then the URLs are a placeholder (`https://example.invalid/…`). The policy says nothing leaves the Mac, where each build keeps its data, and how to erase it. The support page covers the paste permission, the two builds and a contact placeholder.
+  - `listing.md`: name clipAny, subtitle, description, keywords, category, price free, the privacy answers ("Data Not Collected"), the review notes (auto-paste off by default, why it needs the permission and how to try it), and the text of the one appeal, ready if App Review refuses auto-paste.
+  - `PrivacyInfo.xcprivacy` in both builds, declaring the required-reason APIs the code actually uses (found by a scan).
+  - Screenshots from seeded fake data only, window only, light and dark, at the sizes App Store Connect accepts. Nothing in the listing names or resembles another app (guideline 4.1).
+- **Definition of Done:**
+  - [ ] Tests:
+    - `PrivacyManifestTests.testDeclaresEveryRequiredReasonAPIUsed`
+    - `PrivacyManifestTests.testManifestInBothBuilds`
+  - [ ] The texts reviewed by the maintainer; no other app named in `docs/app-store/`
+  - [ ] Screenshots from seeded data, window only, light and dark
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-111 · Clipboard privacy (`NSPasteboard.accessBehavior`) in both builds
+- **Module:** Monitor + App + PopupUI · **Covers:** F-01, INFRA (macOS clipboard privacy) · **Depends on:** T-021 · **Size:** M
+- **Files:** `Kit/S/ClipMonitor/PasteboardAccess.swift` (reads the state through an injected function), `Kit/S/ClipMonitor/ClipboardMonitor.swift`, `App/Sources/CaptureCoordinator.swift`, `Kit/S/ClipPopupUI/PopupNotice.swift`, `Kit/T/ClipMonitorTests/PasteboardAccessTests.swift`
+- **Outline:**
+  - On macOS 15.4 and later, read the general pasteboard's `accessBehavior`. On earlier versions nothing changes.
+  - Explain once, in clipAny's own words, why a clipboard manager reads the clipboard.
+  - "Always deny": recording pauses with a notice in the popup; no crash, no loop, no repeated alert. "Ask": no system alert on every poll. "Always allow": as today.
+  - Whether macOS 26 and 27 ask by default is checked on this Mac, without changing any system setting, and recorded in ADR-0015.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `PasteboardAccessTests.testDenyPausesRecordingWithNotice`
+    - `PasteboardAccessTests.testAskStateNeverReadsOnEveryPoll`
+    - `PasteboardAccessTests.testAllowRecordsAsBefore`
+    - `PasteboardAccessTests.testBefore15_4Unchanged`
+    - `PasteboardAccessTests.testExplanationShownOnce`
+    - the notice is covered by `AccessibilityAuditUITests`
+  - [ ] The notice, window-only screenshots in light and dark
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+---
+
 ## Dependency check (self-check)
 
-**Method:** every task's dependencies were checked to be strictly smaller IDs. The numeric order T-001 → T-105 is therefore a valid topological order, and no cycle is possible.
+**Method:** every task's dependencies were checked to be strictly smaller IDs. The numeric order T-001 → T-112 is therefore a valid topological order, and no cycle is possible.
 
-**Checked order:** T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008 (M0) → T-009 … T-044 (M1) → T-045 … T-072 (M2) → T-073 … T-084, T-101, T-102 (M3) → T-085 … T-090 (M4) → T-091 … T-100 (M5). No task in M4 or M5 is a dependency of T-101 or T-102. T-103 (needs T-083), T-104 (needs T-073) and T-105 (needs T-089) were added later and depend only on lower IDs.
+**Checked order:** T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008 (M0) → T-009 … T-044 (M1) → T-045 … T-072 (M2) → T-073 … T-084, T-101, T-102 (M3) → T-085 … T-090 (M4) → T-091 … T-100 (M5). No task in M4 or M5 is a dependency of T-101 or T-102. T-103 (needs T-083), T-104 (needs T-073) and T-105 (needs T-089) were added later and depend only on lower IDs, as do T-106 to T-111 (M6; the highest is T-107 → T-106) and T-112 (needs T-104).
 
 The edges that cross milestones all point backwards:
 
@@ -2054,6 +2198,7 @@ The edges that cross milestones all point backwards:
 | M3 | M1 and M2 only |
 | M4 | M0 (T-004, T-007) and M2 (T-072) |
 | M5 | M1, M2 and M3 only (e.g. T-091 → T-044, T-099 → T-067) |
+| M6 | M1 to M5 (e.g. T-106 → T-085, T-108 → T-100, T-110 → T-105, T-111 → T-021) |
 
 **No forward references.** Spot-checks of the longest chains:
 - T-001 → T-002 → T-009 → T-010 → T-012 → T-013 → T-014 → T-015 → T-038 → T-039 → T-098

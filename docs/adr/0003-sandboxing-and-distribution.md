@@ -1,6 +1,7 @@
 # ADR-0003: Non-sandboxed, Developer ID signed, notarized, Hardened Runtime without exceptions
 
 - **Status:** Accepted, 2026-11-14
+- **Note, 2026-11-26:** [ADR-0015](0015-mac-app-store-distribution.md) adds a second, sandboxed build for the Mac App Store. This ADR still describes the Developer ID build. Its claim that `CGEvent.post` is blocked in the sandbox is out of date: posting events has its own privilege that works in the sandbox (ADR-0015).
 - **Requirements weighed:** F-22 / F-24 (synthetic ⌘V), NFR-12 (Hardened Runtime; Accessibility prompt only on explicit user action), NFR-17 (Developer ID, notarized, stapled DMG/ZIP, Sparkle 2), NFR-08 (no network except Sparkle), §1 out of scope ("App Store sandbox distribution").
 
 ## Context

@@ -40,7 +40,9 @@ clipAny aims for feature parity with Maccy, a popular MIT-licensed clipboard man
 4. **Privacy-conscious users** who use password managers and need secrets never to persist.
 5. **Keyboard-centric power users** who rarely touch the mouse and want every action on a shortcut.
 
-**Out of scope for v1:** iCloud or any cloud sync, iOS companion, Intel Macs, macOS earlier than 14, App Store sandbox distribution (clipAny ships Developer ID + notarization; see NFR-17).
+**Out of scope for v1:** iCloud or any cloud sync, iOS companion, Intel Macs, macOS earlier than 14.
+
+**Distribution** (*changed by human decision of 2026-11-26, ADR-0015; until then App Store sandbox distribution was out of scope*): clipAny ships in two builds from one code base, both named clipAny with the bundle id `com.clipany.app`: a free **Mac App Store build** (sandboxed, updated through the App Store) and a **Developer ID download** (notarized, updated through Sparkle). See NFR-08 and NFR-17.
 
 ---
 
@@ -104,7 +106,7 @@ Priority: **P0** = MVP parity, **P1** = full parity, **P2** = clipAny improvemen
 | F-52 | Show special whitespace symbols | Renders newlines, tabs and leading/trailing spaces as visible symbols in rows. | — | Off (**ASSUMPTION**) | [R4 0.30.0](https://github.com/p0deje/Maccy/releases?page=4), [R6 0.21.0](https://github.com/p0deje/Maccy/releases?page=6), [I#978](https://github.com/p0deje/Maccy/issues/978) | P1 | Present |
 | F-53 | Header / footer visibility | Toggles for the title/header and the footer (Clear, Settings, About, Quit). Their shortcuts work even when hidden. | — | Both shown | [README](https://github.com/p0deje/Maccy), [R8 0.8.0, 0.9.0](https://github.com/p0deje/Maccy/releases?page=8), [R2 2.0.1](https://github.com/p0deje/Maccy/releases?page=2) | P1 | Present |
 | F-54 | Launch at login | Registers as a login item (SMAppService). | — | Off (**ASSUMPTION**) | [R8 0.7.0](https://github.com/p0deje/Maccy/releases?page=8), [R5 0.25.0](https://github.com/p0deje/Maccy/releases?page=5) | P0 | Present |
-| F-55 | Automatic updates (Sparkle) | Periodic signed update checks with a manual "Check now" option. Maccy's notes don't name the framework, so using Sparkle is a clipAny decision. | — | Auto-check on, every 24 h (**ASSUMPTION**) | [R8 0.9.0](https://github.com/p0deje/Maccy/releases?page=8), [R6 0.21.0](https://github.com/p0deje/Maccy/releases?page=6) | P1 | Present (framework: Assumption) |
+| F-55 | Automatic updates (Sparkle) | Periodic signed update checks with a manual "Check now" option. Maccy's notes don't name the framework, so using Sparkle is a clipAny decision. Developer ID build only (ADR-0015); the App Store updates the App Store build. | — | Auto-check on, every 24 h (**ASSUMPTION**) | [R8 0.9.0](https://github.com/p0deje/Maccy/releases?page=8), [R6 0.21.0](https://github.com/p0deje/Maccy/releases?page=6) | P1 | Present (framework: Assumption) |
 | F-56 | Localization | All UI strings localizable. English first. Maccy has 30+ languages via Weblate. | — | System language | [README](https://github.com/p0deje/Maccy), [AS](https://apps.apple.com/us/app/maccy/id1527619437) | P1 | Present |
 | F-57 | VoiceOver accessibility | Popup rows, search field, preview and Settings fully labelled for VoiceOver. | — | — | [R1 2.8.0](https://github.com/p0deje/Maccy/releases) | P1 | Present |
 | F-58 | Create item from search text | Pressing ↩ when a search has no results adds the typed text as a new clipboard item and copies it. | ↩ (no results) | On | [R5 0.24.0](https://github.com/p0deje/Maccy/releases?page=5), [R3 2.0.0.beta.9](https://github.com/p0deje/Maccy/releases?page=3) | P1 | Present |
@@ -116,7 +118,7 @@ Priority: **P0** = MVP parity, **P1** = full parity, **P2** = clipAny improvemen
 | F-64 | Favorites / snippets group | A named group of reusable snippets, separate from history and pins, shown as a section or tab. | ⌘0 toggles group view (proposal) | Empty | Not present: open request [I#1408](https://github.com/p0deje/Maccy/issues/1408) (tab/group management) | P2 | Not present |
 | F-65 | Secure deletion | Deleting, evicting or clearing items scrubs their bytes from disk (no orphaned rows, no free-page remnants). | — | On | Maccy gap: [I#1496](https://github.com/p0deje/Maccy/issues/1496), [I#1603](https://github.com/p0deje/Maccy/issues/1603) | P2 | Not present |
 | F-66 | Maximum item size | Copies larger than a limit are skipped or stored truncated, with a visible notice. | — | 50 MB; behaviour: skip (**ASSUMPTION**) | Maccy gap: [I#861](https://github.com/p0deje/Maccy/issues/861) | P2 | Not present |
-| F-67 | Protected (non-evictable) items | Mark items as protected from size-limit eviction and normal Clear without pinning them. | ⌥L (proposal) | — | Maccy request, PR pending: [I#1637](https://github.com/p0deje/Maccy/issues/1637) | P2 | Not present |
+| F-67 | Protected (non-evictable) items | Mark items as protected from size-limit eviction and normal Clear without pinning them. | ⌥L | — | Maccy request, PR pending: [I#1637](https://github.com/p0deje/Maccy/issues/1637) | P2 | Not present |
 | F-68 | Save image to file | Save an image item as PNG via the preview toolbar. | ⌘S in preview | — | Maccy request: [I#1518](https://github.com/p0deje/Maccy/issues/1518) | P2 | Not present |
 
 ---
@@ -241,6 +243,8 @@ Conventions: "the popup" is the floating history panel. "Item N" is the N-th vis
 3. Given Accessibility is not granted, when I turn "Paste automatically" on, then clipAny shows a short explanation of why the permission is needed and the system Accessibility prompt appears.
 4. Given a fresh install with "Paste automatically" off, when I launch clipAny and copy, select (↩) and delete items, then no system Accessibility prompt appears at any point. The only other trigger is the "Grant access…" button after a failed paste action (F-22 AC2, NFR-12).
 
+*Review risk for F-22 to F-24 (and F-10), added 2026-11-26, ADR-0015:* in the Mac App Store build, pasting posts ⌘V through the PostEvent privilege, which App Review has refused for other clipboard managers under guideline 2.4.5. If App Review refuses it, the maintainer appeals once; if the appeal fails, the App Store build ships without these paste actions (it copies only, and the user presses ⌘V), while the Developer ID build keeps them. The acceptance criteria above then apply to the Developer ID build only.
+
 **F-25 Delete item.** As a user, I want to remove an item.
 1. Given item 2 is selected, when I press ⌥⌫, then item 2 is removed from the list and from disk, and the next item becomes selected.
 2. Given I rebind delete to ⌘⌫ in Settings, then ⌘⌫ deletes and ⌥⌫ no longer does.
@@ -337,7 +341,7 @@ Conventions: "the popup" is the floating history panel. "Item N" is the N-th vis
 
 **F-54 Launch at login.** 1. Given "Launch at login" is on, when I log out and in, then clipAny is running and appears in System Settings › General › Login Items.
 
-**F-55 Automatic updates.** 1. Given a newer signed version is in the appcast, when "Check for updates now" is clicked, then the update dialog offers it. 2. With auto-check off, clipAny makes zero network requests over 24 h (NFR-08).
+**F-55 Automatic updates.** *Developer ID build only (human decision of 2026-11-26, ADR-0015).* 1. Given a newer signed version is in the appcast, when "Check for updates now" is clicked, then the update dialog offers it. 2. With auto-check off, clipAny makes zero network requests over 24 h (NFR-08). 3. In the Mac App Store build, Settings shows no update controls, and the build contains no Sparkle.
 
 **F-56 Localization.** *Changed by human decision of 2026-11-26: clipAny ships in English only. The strings stay in String Catalogs (NFR-15), so a language can be added later.* 1. Whatever the system language (for example German or Polish), the interface is in English. No raw key is shown. 2. The String Catalogs hold English only. (Until 2026-11-26: 1. given the system language is German and a German catalog exists, all Settings labels are in German; 2. a missing translation falls back to English.)
 
@@ -378,7 +382,7 @@ Conventions: "the popup" is the floating history panel. "Item N" is the N-th vis
 | NFR-05 | Performance | Clipboard polling reads `changeCount` on a background queue (default 500 ms, user range 100–2,000 ms). Pasteboard reads and storage writes never block the main thread. | Main Thread Checker clean. Hang detector shows 0 hangs >250 ms during 100 rapid copies. |
 | NFR-06 | Performance | A 10 MB text copy is recorded without a UI hang >250 ms. Search indexes at most the first 100,000 characters of each item (Maccy issue I#861 informs this). | Paste a 10 MB file via `pbcopy` and measure with Instruments Hangs. |
 | NFR-07 | Performance | Fuzzy search never crashes on long queries. Patterns longer than the fuzzy engine's limit fall back to exact substring matching. | Unit test: 1,000-char query in Fuzzy and Mixed modes (Maccy gap I#1605). |
-| NFR-08 | Privacy | No network traffic except the Sparkle appcast and update download. No telemetry, analytics or crash-upload SDKs. | Little Snitch / `nettop` over 24 h with auto-update off shows 0 connections. Code review of dependencies. |
+| NFR-08 | Privacy | The Mac App Store build makes no network connection at all. The Developer ID build connects only for the Sparkle appcast and update download. No telemetry, analytics or crash-upload SDKs in either build. (*Changed 2026-11-26, ADR-0015.*) | Little Snitch / `nettop` over 24 h with auto-update off shows 0 connections. The App Store build has no network entitlement and links no Sparkle. Code review of dependencies. |
 | NFR-09 | Privacy | All data lives in `~/Library/Application Support/clipAny/` (database and image blobs) and the app's preferences domain. | `fs_usage` filtered on the process during 100 copies shows writes only there. |
 | NFR-10 | Privacy | "Erase all data" in Settings › Advanced deletes the entire directory and preferences, then relaunches with defaults. | After erasing, the directory doesn't exist or is empty, and `defaults read <bundle-id>` shows no keys. |
 | NFR-11 | Privacy | Concealed, Transient and AutoGenerated copies are never written to disk, not even temporarily. | Copy with the marker via a test helper, then grep the store for the payload: 0 matches. |
@@ -387,7 +391,7 @@ Conventions: "the popup" is the floating history panel. "Item N" is the N-th vis
 | NFR-14 | Accessibility | Every control has a VoiceOver label. The popup is fully operable with keyboard only. Respects Reduce Motion and Increase Contrast. | Accessibility Inspector audit with 0 warnings. Manual VoiceOver script for F-57. |
 | NFR-15 | Localization | All user-facing strings are in String Catalogs (`.xcstrings`). English is the base language. No hard-coded strings. | Build with "Localization prefers String Catalogs". A pseudo-localisation run shows no un-localised text. |
 | NFR-16 | Compatibility | macOS 14.0+ on Apple Silicon (arm64). | Tests pass on macOS 14 and the current macOS. `lipo -info` shows arm64. |
-| NFR-17 | Distribution | Developer ID signed, notarized and stapled DMG/ZIP. Updates via Sparkle 2 with EdDSA-signed appcast over HTTPS. | `spctl -a -vv` reports "Notarized Developer ID". `stapler validate` passes. Sparkle signature check passes. |
+| NFR-17 | Distribution | Two builds, both `com.clipany.app`, named clipAny (*changed 2026-11-26, ADR-0015*). **Developer ID:** signed, notarized and stapled DMG/ZIP; updates via Sparkle 2 with an EdDSA-signed appcast over HTTPS. **Mac App Store:** free; sandboxed with exactly two entitlements (`app-sandbox`, `files.user-selected.read-write`); signed with Apple Distribution and uploaded as a `.pkg` signed with Mac Installer Distribution; updated through the App Store only (guideline 2.4.5(vii)). | Developer ID: `spctl -a -vv` reports "Notarized Developer ID", `stapler validate` passes, Sparkle signature check passes. App Store: `verify-signature.sh` in App Store mode (the two entitlements, the provisioning profile, no Sparkle, the installer signature); the build is accepted by App Store Connect and installs from TestFlight. |
 | NFR-18 | Reliability | No history loss across sleep/wake, screen lock, fast user switching or crash. Writes are transactional. | Lock overnight, then verify the item count is unchanged (Maccy I#1397). Kill -9 during 100 rapid copies leaves the database intact. |
 | NFR-19 | Reliability | On a cold start with 9,999 items and 100 images (cold file cache): the status item shows in <1 s; the popup window opens in <300 ms, showing a visible loading state (never a false "no history"); the history is listed in <1 s. The integrity check runs before any history is shown. (Human decision of 2026-11-23; it replaces "the first popup in <300 ms".) | Signposts measured on a cold launch, from the process start, on fresh clones of the history. |
 
@@ -401,7 +405,7 @@ Maccy 2.8 uses the tabs General, Storage, Appearance, Ignore and Advanced. Its P
 | Setting | Type | Default | Range / options | F-ID |
 |---|---|---|---|---|
 | Launch at login | Toggle | Off (A) | On/Off | F-54 |
-| Check for updates automatically | Toggle | On (A) | On/Off. "Check now" button | F-55 |
+| Check for updates automatically | Toggle | On (A) | On/Off. "Check now" button. Developer ID build only; hidden in the App Store build | F-55 |
 | Open popup shortcut | Shortcut recorder | ⇧⌘C | Any valid combination, or none | F-08 |
 | History cycling | Toggle | On (A) | On/Off | F-09 |
 | Paste previous item shortcut (P2) | Shortcut recorder | None | Any | F-10 |
@@ -410,6 +414,7 @@ Maccy 2.8 uses the tabs General, Storage, Appearance, Ignore and Advanced. Its P
 | Always paste without formatting | Toggle | Off (A) | On/Off | F-23 |
 | Delete item shortcut | Shortcut recorder | ⌥⌫ | Any | F-25 |
 | Pin item shortcut | Shortcut recorder | ⌥P | Any | F-26 |
+| Protect item shortcut (P2) | Shortcut recorder | ⌥L | Any, or none. In the popup only. The default ⌥L gives way to typing where it types a character (for example German or Polish layouts); a shortcut the user records always acts. Added 2026-11-26 | F-67 |
 | Preview shortcut | Shortcut recorder | ⌃Space | Any | F-31 |
 | Notifications on copy/select | Toggle | Off (A) | On/Off. Link to System Settings › Notifications | F-59 |
 

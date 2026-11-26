@@ -1,6 +1,6 @@
 # Mac App Store: plan, tasks and the maintainer's steps
 
-Proposed 2026-11-26. The research and the reasons are in [ADR-0015](adr/0015-mac-app-store-distribution.md), with each finding tagged by how sure it is. Nothing here is built yet. Code starts only after the maintainer approves.
+Proposed 2026-11-26; **accepted the same day** with the maintainer's decisions (§4, ADR-0015). The research and the reasons are in [ADR-0015](adr/0015-mac-app-store-distribution.md), with each finding tagged by how sure it is. Nothing here is built yet. The tasks are in [docs/03-tasks.md](03-tasks.md), milestone M6; the full texts there replace the summary in §2.
 
 ## 1. What changes, file by file
 
@@ -22,7 +22,7 @@ Proposed 2026-11-26. The research and the reasons are in [ADR-0015](adr/0015-mac
 
 ## 2. Proposed tasks
 
-These go into docs/03-tasks.md only after the maintainer's OK, in a new milestone M6: Mac App Store. **None of them blocks T-096 to T-100.** T-097 and T-100 need only one rule, true in both builds: use the save and open panels, and keep no paths or bookmarks.
+Added to docs/03-tasks.md on 2026-11-26 as milestone M6: Mac App Store. T-107 also adds a build switch that leaves auto-paste out of the App Store build (decision 2), and T-110 writes the privacy policy and support pages as files (decision 7). **None of them blocks T-098 to T-100.** T-097 and T-100 need only one rule, true in both builds: use the save and open panels, and keep no paths or bookmarks.
 
 | Task | What | Depends on | Gate |
 |---|---|---|---|
@@ -48,7 +48,9 @@ These go into docs/03-tasks.md only after the maintainer's OK, in a new mileston
   4. **5.1 privacy (low).** Content never leaves the Mac; the review notes say so.
   5. **2.5.1 public APIs (low).** `CopySymbolicHotKeys` (Carbon) is public but old; to be confirmed in T-108.
 
-## 4. Decisions needed from the maintainer
+## 4. The maintainer's decisions (answered 2026-11-26)
+
+**Answers:** 1. both builds; 2. appeal once, then ship the App Store build without auto-paste; 3. free; 4. individual; 5. `com.clipany.app`, shared by both builds; 6. clipAny; 7. files in the repository with a placeholder URL, published later by the maintainer; 8. all rights reserved. The questions as they were asked:
 
 1. **App Store only, or App Store plus a Developer ID build?** Recommended: both (ADR-0015, decision 1).
 2. **If App Review refuses auto-paste:** ship the App Store build without it (copy only, the user presses ⌘V), or appeal first? Recommended: appeal once with the review notes, then ship without it.
@@ -64,19 +66,19 @@ These go into docs/03-tasks.md only after the maintainer's OK, in a new mileston
 None of these steps needs anything pasted into this conversation. Private keys, `.p12` files, passwords and API keys stay on your Mac or in GitHub secrets, never in the repository and never in chat. The repository keeps placeholders only (`CLIPANY_TEAM_ID`, profile name, identity names).
 
 1. **Apple Account.** Turn on two-factor authentication for the Apple Account you'll use.
-2. **Join the Apple Developer Program** (paid yearly) at developer.apple.com/programs/enroll, as an individual or an organization (decision 4).
-3. **Accept the agreements.** In the developer account, accept the Program License Agreement. If the app will be paid, also accept the Paid Apps Agreement in App Store Connect › Business and fill in tax and banking.
+2. **Join the Apple Developer Program** (paid yearly) at developer.apple.com/programs/enroll, as an **individual** (decision 4). The seller name on the App Store will be your legal name.
+3. **Accept the agreements.** In the developer account, accept the Program License Agreement. clipAny is free (decision 3), so the Paid Apps Agreement, tax and banking aren't needed.
 4. **Note your Team ID** (developer.apple.com/account › Membership details). It isn't secret, but it stays out of the repository. Later it goes into a local environment variable `CLIPANY_TEAM_ID` and a GitHub secret.
 5. **Register the App ID.** Certificates, Identifiers & Profiles › Identifiers › +: App IDs, App, explicit bundle id (decision 5). No extra capabilities are needed: App Sandbox isn't a portal capability.
 6. **Create the certificates** in Xcode › Settings › Accounts › your team › Manage Certificates › +:
    - **Apple Distribution** (signs the App Store app)
    - **Mac Installer Distribution** (signs the `.pkg`)
-   - **Developer ID Application**, only if you keep the Developer ID build
+   - **Developer ID Application** (signs the Developer ID build, which you're keeping: decision 1)
 
    The private keys stay in your login keychain. Back them up with Keychain Access › Export as a password-protected `.p12`, kept offline (not in the repository, not in cloud folders the repository syncs with).
 7. **Create the provisioning profile.** Profiles › +: Distribution › Mac App Store Connect, your App ID, your Apple Distribution certificate. Download it and keep it outside the repository. Tell me only the **profile's name** (not the file) if you want it in a local, git-ignored settings file.
-8. **Create the app record** in App Store Connect › Apps › + › New App: platform macOS, name (decision 6), primary language English (U.S.), the bundle id from the list, a SKU of your choice.
-9. **Publish the privacy policy and support pages** (decision 7), and enter their URLs in the app record.
+8. **Create the app record** in App Store Connect › Apps › + › New App: platform macOS, name **clipAny** (decision 6; if it's taken, tell me), primary language English (U.S.), the bundle id `com.clipany.app` from the list, a SKU of your choice. Price: free.
+9. **Later: publish the privacy policy and support pages.** T-110 writes them as files in `docs/app-store/` (decision 7). When you've put them on a web page of your choice, enter their URLs in the app record and tell me the URLs (they're public) so the placeholders can be replaced.
 10. **Later, for automated uploads:** App Store Connect › Users and Access › Integrations › App Store Connect API › Team Keys. Create a key with the App Manager role and download the `.p8` (it downloads only once). It goes into GitHub secrets only, when a remote exists.
 11. **First upload, by hand:** when T-106 to T-109 are done, archive in Xcode and use Organizer › Distribute App › App Store Connect, then install from TestFlight to try the sandboxed build. I'll write the exact steps into the release checklist.
 

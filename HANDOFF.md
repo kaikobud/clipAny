@@ -1,6 +1,6 @@
 # HANDOFF: clipAny
 
-Written 2026-11-24, about 01:50; brought up to date 2026-11-26, about 16:50, at the end of the fifth session; for a fresh Claude Code session that knows nothing about this project. "The user" is the human; "Coordinator" is the main Claude session; "executor" is the `task-executor` sub-agent.
+Written 2026-11-24, about 01:50; brought up to date 2026-11-26, about 16:50, at the end of the fifth session, and again in the sixth session (2026-11-26, documents only); for a fresh Claude Code session that knows nothing about this project. "The user" is the human; "Coordinator" is the main Claude session; "executor" is the `task-executor` sub-agent.
 
 **Read in this order:** this file → [docs/STATUS.md](docs/STATUS.md) (gate log) → [docs/03-tasks.md](docs/03-tasks.md) (backlog) → [docs/02-architecture.md](docs/02-architecture.md) when you need it.
 
@@ -16,18 +16,20 @@ The work runs as a pipeline with quality gates, with the main session as Coordin
 |---|---|---|
 | 1 | Requirements (`docs/01-requirements.md`) | PASS (attempt 2) |
 | 2 | Architecture, 14 ADRs, backlog, traceability | PASS (attempt 2) |
-| 3 | Implementation, milestones M0–M5 | M0, M1, M2 PASS; every M3 task verified; every M4 task (T-085 to T-090) verified; M5: T-091 to T-097 verified; added 2026-11-26: T-103 and T-104 verified, T-105 not started |
+| 3 | Implementation, milestones M0–M6 | M0, M1, M2 PASS; every M3 task verified except T-112 (added); every M4 task (T-085 to T-090) verified; M5: T-091 to T-097 verified; added 2026-11-26: T-103 and T-104 verified, T-105 not started; M6 (Mac App Store, T-106 to T-111) not started |
 | 4 | Final verification by the Coordinator, `docs/04-final-report.md` | Not started |
 
-**The original prompt is in [Appendix A](#appendix-a-the-original-prompt-word-for-word), word for word.** It was recovered from the session transcript and nothing is missing. It contains no numbered task list: the 105 numbered tasks (T-001…T-105) come from the architect's backlog plus five the user added (T-101, T-102 on 2026-11-24; T-103 to T-105 on 2026-11-26). Full task texts, with Definitions of Done, are in `docs/03-tasks.md`.
+**The original prompt is in [Appendix A](#appendix-a-the-original-prompt-word-for-word), word for word.** It was recovered from the session transcript and nothing is missing. It contains no numbered task list: the 112 numbered tasks (T-001…T-112) come from the architect's backlog plus twelve the user added (T-101, T-102 on 2026-11-24; T-103 to T-112 on 2026-11-26). Full task texts, with Definitions of Done, are in `docs/03-tasks.md`.
 
 ## 2. Where things stand, and the exact next step
 
-Counts (105 tasks): **101 Done and verified · 0 Done but not verified · 0 In progress · 4 Not started (T-098, T-099, T-100, T-105) · 0 Blocked.** T-105 waits for the user's choice of licence.
+Counts (112 tasks): **101 Done and verified · 0 Done but not verified · 0 In progress · 11 Not started (T-098, T-099, T-100, T-105, T-106 to T-112) · 0 Blocked.**
+
+**Sixth session (2026-11-26), documents only, no gate:** the user's answers of the fifth session written into the documents: ADR-0015 accepted with the seven App Store decisions (notes in ADR-0003, 0004, 0014); requirements §1, F-22 to F-24 (review-risk note), F-55, F-67, NFR-08, NFR-17 and §5 (the "Protect item" recorder; only the default ⌥L gives way to typing, a recorded shortcut always acts); T-105 amended for "all rights reserved"; new T-112 (M3, test suites' preferences files) and M6 T-106 to T-111 in `docs/03-tasks.md` and `docs/traceability.md`; `docs/app-store-plan.md` §4 answered and §5 adjusted. Then the account steps of `docs/app-store-plan.md` §5 with the user, one at a time.
 
 **Fifth session (2026-11-26), stopped as agreed after five tasks:** T-103 (English only, gate attempt 2), T-104 (`make perf` leaves no preferences files, attempt 2; the 135 leftovers removed with the user's OK), T-096 (snippets, attempt 1), T-097 (JSON export and import, attempt 1) and T-093 (maximum item size, attempt 3) are verified; see `docs/STATUS.md` for every attempt. Also written, as documents only: proposed ADR-0015 and `docs/app-store-plan.md` (Mac App Store), not accepted.
 
-**Exact next step:** the open questions were answered at the end of the fifth session (section 10, items 6, 12, 15, 16, 17). Propose wording for the new tasks they bring (test suites' preferences files; ADR-0015 accepted and T-106 to T-111 into the backlog; §5 gets the Protect recorder), then **T-098** ("paste previous item" hotkey), T-099, T-100 in the user's order; T-105 after the licence; the App Store tasks (proposed T-106 to T-111) only after the user's decisions. Notes:
+**Exact next step:** **T-112** (test first: its `make ci` guard must fail on today's code; ask the user's OK before that run). Agreed order after it: T-098 → T-099 → T-100 → T-105 → T-111 → T-106 → T-107 → T-109 → T-108 → T-110. Notes:
 - **T-098:** `TODO(T-098)` in `App/Sources/PopupCoordinator.swift`; it posts ⌘V like auto-paste (F-22), so it needs the same Accessibility rules (ADR-0014) and is no more at risk on the App Store than auto-paste (ADR-0015).
 - **T-100:** `TODO(T-100)` in `App/Sources/PopupCoordinator.swift`; save through `NSSavePanel` only and keep no paths (App Sandbox, ADR-0015).
 - SwiftLint's 400-line limit: `AppEnvironment.swift` and `EnvironmentHarness.swift` have exactly 400 lines, `PopupViewModel.swift` 399 (its class body is at the 250-line limit), `PreviewModel.swift` 386. New code goes into extensions in their own files; wiring in `AppEnvironment` has to reuse existing lines (as T-093 did with one `copyNotice` hook).
@@ -148,6 +150,7 @@ Rules from the user (2026-11-24): commit to `wip/handoff` only, never `main`, ne
 | T-102 | Tell the user when a copy is not saved because the disk is full | Done and verified | d3e4f56 | `Kit/S/ClipHistory/{HistoryStoreError,BlobStore,HistoryStore+Record}.swift`, `Kit/S/ClipMonitor/{MonitorEvent,ClipboardMonitor}.swift` | T-021, T-070, T-084 |
 | T-103 | English only (user decision 2026-11-26) | Done and verified | 74d0dd6, 244329e | `App/Resources/{Localizable,AppShortcuts}.xcstrings`, `Kit/T/ClipSharedTests/LocalizationCatalogTests.swift` | T-083 |
 | T-104 | `make perf` leaves no preferences files | Done and verified | 9e5bce8, 1d40ea3, e1a140f | `Tests/ClipAnyPerfTests/{PerfHarness,InMemoryDefaults,PerfHarnessCleanupTests}.swift`, `scripts/perf.sh` | T-073 |
+| T-112 | The app and package test suites leave no preferences files | Not started | — | `Kit/S/ClipTestSupport/InMemoryDefaults.swift`, `scripts/ci-local.sh` | T-104 |
 
 ### M4: Release pipeline
 
@@ -159,7 +162,7 @@ Rules from the user (2026-11-24): commit to `wip/handoff` only, never `main`, ne
 | T-088 | Sparkle appcast and EdDSA signing pipeline | Done and verified | efeaa30 | `scripts/make-appcast.sh`, `Tests/ClipAnyAppTests/AppcastSignatureTests.swift` | T-087, T-072 |
 | T-089 † | Release workflow and release checklist | Done and verified | a945fa6 | `.github/workflows/release.yml`, `docs/release-checklist.md` | T-088 |
 | T-090 | Compatibility checks for macOS 14 and arm64 | Done and verified | 3b73b18 | `scripts/check-architectures.sh`, `.github/workflows/ci.yml` | T-007 |
-| T-105 | README, CONTRIBUTING, CHANGELOG, LICENSE, app icon, third-party notices (waits for the licence) | Not started | — | `README.md`, `LICENSE`, `App/Resources/Assets.xcassets/AppIcon.appiconset/` | T-089 |
+| T-105 | README, CONTRIBUTING, CHANGELOG, LICENSE (all rights reserved), app icon, third-party notices | Not started | — | `README.md`, `LICENSE`, `App/Resources/Assets.xcassets/AppIcon.appiconset/` | T-089 |
 
 ### M5: P2 extras
 
@@ -175,6 +178,17 @@ Rules from the user (2026-11-24): commit to `wip/handoff` only, never `main`, ne
 | T-098 | "Paste previous item" hotkey | Not started | — | `Kit/S/ClipHotkeys/HotkeyService.swift` | T-039, T-027 |
 | T-099 | Native colour pasteboard capture | Not started | — | `Kit/S/ClipMonitor/ClipBuilder+Color.swift` | T-067, T-020 |
 | T-100 | Save an image to a file from the preview | Not started | — | `Kit/S/ClipPopupUI/Views/PreviewView.swift`, `App/Sources/PopupCoordinator+SaveImage.swift` | T-059 |
+
+### M6: Mac App Store (added 2026-11-26, ADR-0015)
+
+| Task | Name | Status | Commit | Main files | Depends on |
+|---|---|---|---|---|---|
+| T-106 | Mac App Store build flavour | Not started | — | `project.yml`, `App/clipAny-AppStore.entitlements` | T-085, T-072 |
+| T-107 | Paste permission through PostEvent, and a switch that leaves auto-paste out | Not started | — | `Kit/S/ClipPermissions/{AccessibilityPermission,AccessibilityPrompter}.swift` | T-039, T-098, T-106 |
+| T-108 | Sandbox behaviour | Not started | — | `Kit/S/ClipShared/{AppPaths,FileAvailability}.swift`, `App/Sources/EraseAllDataService.swift` | T-106, T-097, T-100 |
+| T-109 | App Store release route | Not started | — | `scripts/build-release.sh`, `scripts/verify-signature.sh` | T-106, T-089 |
+| T-110 | App Store listing material | Not started | — | `docs/app-store/`, `App/Resources/PrivacyInfo.xcprivacy` | T-105, T-106 |
+| T-111 | Clipboard privacy (`NSPasteboard.accessBehavior`) in both builds | Not started | — | `Kit/S/ClipMonitor/PasteboardAccess.swift` | T-021 |
 
 ## 4. M3 batch 3 (finished; history)
 
@@ -290,6 +304,7 @@ Baseline to compare with (T-077 gate, 51559f6): CI 9/9, 0 warnings, Unit plan 11
 | 2026-11-24 | "no disk limit for now": accepted gap; no task |
 | 2026-11-24 | T-091 also adds a "more lines" flag (F-50 AC2) |
 | 2026-11-26 | English only (T-103); `make perf` cleans up (T-104); keep ⌃Space; T-102 gate stands for M3; T-094 rules accepted; watch items 4 and 5 left |
+| 2026-11-26 (sixth session) | "go" to the proposed wording: T-112 (test suites' preferences files; leftovers removed by a script that re-checks each listed literal path), ADR-0015 accepted, T-106 to T-111 into M6, requirements changes, T-105 amended. Order: T-112 first, then T-098 → T-099 → T-100 → T-105 → T-111 → T-106 → T-107 → T-109 → T-108 → T-110 |
 | 2026-11-26 (end) | Licence: all rights reserved. ⌥L keeps giving way; the Protect recorder stays (add to §5). Fix the test suites' preferences files, then remove the leftovers. App Store: both builds, appeal once then drop auto-paste, free, individual, com.clipany.app shared, name clipAny, policy pages as files. Snippets share content with the history: keep |
 
 The user also asked for [docs/storage-guide.md](docs/storage-guide.md) (written). Keep it in step: T-101 changes gap 3, T-102 gap 2, T-093 gap 4, T-084 the "missing" badge.
@@ -314,11 +329,11 @@ The user also asked for [docs/storage-guide.md](docs/storage-guide.md) (written)
 
 ### Architecture in brief
 
-Swift 6 strict concurrency with code limited to Swift 6.0 features (CI target is Xcode 16, ADR-0012); SwiftUI plus AppKit; XcodeGen (`project.yml`; the `.xcodeproj` is generated and git-ignored). App shell in `App/`, 14 package targets in `Packages/ClipAnyKit` with enforced dependencies (`scripts/check-module-deps.sh`; UI targets never reach `ClipHistory` or GRDB). Storage is GRDB/SQLite with `secure_delete`, plus blob files above 256 KB. Non-sandboxed, Developer ID, Hardened Runtime. Dependencies are exactly GRDB 7.12.0, KeyboardShortcuts 2.4.0 and Sparkle 2.10.1. Reasons are in `docs/adr/0001`–`0014`.
+Swift 6 strict concurrency with code limited to Swift 6.0 features (CI target is Xcode 16, ADR-0012); SwiftUI plus AppKit; XcodeGen (`project.yml`; the `.xcodeproj` is generated and git-ignored). App shell in `App/`, 14 package targets in `Packages/ClipAnyKit` with enforced dependencies (`scripts/check-module-deps.sh`; UI targets never reach `ClipHistory` or GRDB). Storage is GRDB/SQLite with `secure_delete`, plus blob files above 256 KB. Non-sandboxed, Developer ID, Hardened Runtime; a second, sandboxed Mac App Store build is planned (ADR-0015, M6). Dependencies are exactly GRDB 7.12.0, KeyboardShortcuts 2.4.0 and Sparkle 2.10.1. Reasons are in `docs/adr/0001`–`0014`.
 
 ## 7. Known bugs, failing tests, failed approaches
 
-**Current (2026-11-26, end of the fifth session):** last full gate on 10afad2 (T-093, attempt 3): CI 11/11, 0 warnings, package tests 646, Unit plan 152/0/2, coverage ClipHistory 95.73 / ClipMonitor 95.18 / ClipPaster 95.38 / ClipSearch 99.57; perf 15/0/0 (EC-02 **107.25 MB** of 110, NFR-04 57.09, popup open 15.6 ms, popup window 254/256 ms, history listed cold 791/799 ms, after a 60 MB copy: handled in 435 ms, popup 14.6 ms median); UI suite on its own 20/0/2 at T-093 attempt 2 (32e23b3). **Unexplained:** in T-093 attempt 2 the 60 MB copy's event took over 30 s once in the full perf run (448 ms alone, 435 ms in attempt 3); not reproduced; `copy_handled_ms` in the perf report shows it every run. EC-02 since T-102: 106.17 → 107.39 at most (T-096), 107.25 now. `make perf` now fails if it leaves a `com.clipany.app.perftests.*.plist` file; the perf harness keeps its settings in memory (T-104), and the 135 leftovers are gone. **Found 2026-11-26:** `~/Library/Preferences` also holds 15,206 empty `test-<UUID>.plist` files (14 to 24 November) from the app and package test suites, same cause as the perf leftovers (`removePersistentDomain` empties the domain but leaves the file); 3 hold clipAny keys. Not removed; the user hasn't decided (section 10, item 15). The HID idle time drops below 5 s in about half the samples of every `make ci` and UI run (never in `make perf`): the UI tests' own input, not a person. Before: last full gate on 130a91c (T-095): CI 11/11, 0 warnings, package tests 624, Unit plan 148/0/2, UI suite 21/0/2, perf 12/0/0 (**EC-02 107.09 MB of 110**, NFR-04 56.39 of 80, popup window 256/261 ms of 300, popup open 13.5 ms, history listed cold 791/802 ms of 1,000). **Watch EC-02:** 106.17 at T-102, then 106.42, 106.45, 106.63 and 107.09 MB, so 2.9 MB are left; nothing in M5 was measured on its own. History listed cold was 736/744 before T-091: about 20 ms is the startup integrity check of the new index, the rest probably four more columns per row. The 272/286 ms of the first popup at the T-094 gate did not come back. **Unexplained:** in the T-084 gate a UI suite failed `testSettingsPassesAudit` and `testFullFlowWithoutMouse` at 11:26–11:27 and the two status-item launch tests passed instead of skipping; it did not come back in two later runs. The user hasn't said what happened on the Mac then.
+**Current (2026-11-26, end of the fifth session):** last full gate on 10afad2 (T-093, attempt 3): CI 11/11, 0 warnings, package tests 646, Unit plan 152/0/2, coverage ClipHistory 95.73 / ClipMonitor 95.18 / ClipPaster 95.38 / ClipSearch 99.57; perf 15/0/0 (EC-02 **107.25 MB** of 110, NFR-04 57.09, popup open 15.6 ms, popup window 254/256 ms, history listed cold 791/799 ms, after a 60 MB copy: handled in 435 ms, popup 14.6 ms median); UI suite on its own 20/0/2 at T-093 attempt 2 (32e23b3). **Unexplained:** in T-093 attempt 2 the 60 MB copy's event took over 30 s once in the full perf run (448 ms alone, 435 ms in attempt 3); not reproduced; `copy_handled_ms` in the perf report shows it every run. EC-02 since T-102: 106.17 → 107.39 at most (T-096), 107.25 now. `make perf` now fails if it leaves a `com.clipany.app.perftests.*.plist` file; the perf harness keeps its settings in memory (T-104), and the 135 leftovers are gone. **Found 2026-11-26:** `~/Library/Preferences` also holds `test-<UUID>.plist` files from the app and package test suites, same cause as the perf leftovers (`removePersistentDomain` empties the domain but leaves the file). Counted read-only in the sixth session: **16,961**, dated 14 to 26 November (1,755 from the fifth session's own gates); 16,952 are empty `{}`, **9** hold only clipAny settings keys; all match the exact name. 17 test files create such suites (12 package, 5 app). T-112 fixes the tests, then removes the files with the user's OK. The HID idle time drops below 5 s in about half the samples of every `make ci` and UI run (never in `make perf`): the UI tests' own input, not a person. Before: last full gate on 130a91c (T-095): CI 11/11, 0 warnings, package tests 624, Unit plan 148/0/2, UI suite 21/0/2, perf 12/0/0 (**EC-02 107.09 MB of 110**, NFR-04 56.39 of 80, popup window 256/261 ms of 300, popup open 13.5 ms, history listed cold 791/802 ms of 1,000). **Watch EC-02:** 106.17 at T-102, then 106.42, 106.45, 106.63 and 107.09 MB, so 2.9 MB are left; nothing in M5 was measured on its own. History listed cold was 736/744 before T-091: about 20 ms is the startup integrity check of the new index, the rest probably four more columns per row. The 272/286 ms of the first popup at the T-094 gate did not come back. **Unexplained:** in the T-084 gate a UI suite failed `testSettingsPassesAudit` and `testFullFlowWithoutMouse` at 11:26–11:27 and the two status-item launch tests passed instead of skipping; it did not come back in two later runs. The user hasn't said what happened on the Mac then.
 
 **Checked at this handoff (T-083 tree):** SwiftLint and SwiftFormat clean; `test-lint-rules.sh` ok (8 rules); package build ok; `swift test` **562 passed, 0 failed**; `xcodebuild build-for-testing` 0 warnings; `check-module-deps` ok. **Not run:** app tests, UI tests, `make ci`, `make perf`, coverage (UI tests take over the desktop and the full run takes over 10 minutes).
 

@@ -1,6 +1,7 @@
 # ADR-0004: Third-party dependencies are KeyboardShortcuts, Sparkle and GRDB, nothing else
 
 - **Status:** Accepted, 2026-11-14
+- **Note, 2026-11-26:** [ADR-0015](0015-mac-app-store-distribution.md): Sparkle is linked only into the Developer ID build; the Mac App Store build has no Sparkle and makes no network connection.
 - **Requirements weighed:** NFR-08 (no telemetry, no network except Sparkle, "code review of dependencies"), NFR-17 (Sparkle 2), fixed constraint (allowed SPM dependencies: KeyboardShortcuts, LaunchAtLogin-Modern or SMAppService, Sparkle; anything else needs an ADR).
 
 ## Context
