@@ -1946,12 +1946,16 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 
     Commit hashes quoted in `STATUS.md` and `HANDOFF.md` change with a rewrite. A table of old to new hashes is added, so the history in those files still means something.
 - **Definition of Done:**
-  - [ ] The full report (scratchpad only) lists every finding with a recommendation. This task's notes give only categories and counts, no values.
+  - [x] The full report (scratchpad only) lists every finding with a recommendation. This task's notes give only categories and counts, no values.
   - [ ] The maintainer has decided on each finding. Fixes are made in new commits. Any rewrite follows the steps above (verified bundle backup, fresh clone, re-scan).
   - [ ] A re-scan of everything that will be published (the branches to be pushed and the working tree) finds nothing the maintainer hasn't approved.
   - [ ] No secret, Team ID, private key, certificate or signing identity is in any commit that will be published.
   - [ ] `make ci` is green, if any code or test changed (with the maintainer's OK before the run).
-
+- **Notes (2026-11-26):**
+  - Scan (local, read-only): 6 branches, 205 commits (198 on the branch to be published), 1,806 blob versions, commit messages, and the working tree. No tags or stashes.
+  - Findings and the maintainer's decisions: (1) one author/committer identity in every commit, holding the account name and the Mac's local host name: **rewrite** to the name and email the maintainer chose; (2) `HANDOFF.md`: home-folder, scratchpad and session-transcript paths in nearly every version: **rewrite**, replacing them with `~`, `<scratchpad>`, `<session-tmp>` and `<transcript>`; (3) a city name in `HANDOFF.md`: **rewrite** (removed); commit time zones kept; (4) `.claude/agents/`: **keep**.
+  - Kept as they are: fake test values (a fake API token, test-secret markers, `ABCDE12345` and `<TEAM_NAME>` placeholders, a fake key in `notarize.sh`'s self-test, `/Users/me` in a test), code identifiers that look like host names, third-party licence emails, the placeholder security contact, the Co-Authored-By trailers, the Sparkle test public key (its private half was never saved), `docs/STATUS.md`, the deleted `docs/handoff/` drafts, and the shelved App Store documents. No real secret, token, Team ID, certificate, key file or signing identity; no personal strings in any binary; the test images carry no camera, GPS or author metadata.
+  - Branches: only `main` is published; `wip/handoff` and the `wip/T-077-*` branches stay local.
 ---
 
 ### - [ ] T-114 · Ad-hoc signed release
