@@ -25,7 +25,7 @@ The work runs as a pipeline with quality gates, with the main session as Coordin
 
 Counts (102 tasks): **96 Done and verified · 0 Done but not verified · 0 In progress · 6 Not started (T-093, T-096 to T-100) · 0 Blocked.**
 
-**Exact next step (updated 2026-11-24, end of the fourth session):** T-090, T-091, T-092, T-094 and T-095 all passed their gates on the first attempt, and the session stopped after these five as agreed. **Next: T-096**, the first of the next five (T-096, T-097, T-093, T-098, T-099); T-100 is left after them. Notes:
+**Answers of 2026-11-26 are in section 10 (items 4 to 14): they add tasks before or beside T-096.** **Exact next step (updated 2026-11-24, end of the fourth session):** T-090, T-091, T-092, T-094 and T-095 all passed their gates on the first attempt, and the session stopped after these five as agreed. **Next: T-096**, the first of the next five (T-096, T-097, T-093, T-098, T-099); T-100 is left after them. Notes:
 - **T-096 (snippets):** schema, eviction and both clear scopes already handle `collection = 'snippet'` (T-091), and "Clear all" spares snippets. Still showing them among the unpinned items: `SummaryQuery.fetchUnpinned`, `HistoryStore.summary(at:)` (F-60 positions) and the search documents; `FakeHistory.clear` ignores the collection. ⌘0 is reserved in `LocalShortcutMatcher`.
 - **T-097 (export):** `hasMoreLines` must be worked out again on import (`TitleSanitizer.firstLine`), and the export format has no expiry.
 - **T-093:** the TODO is in `ClipboardMonitor.swift` (`TODO(T-093)`), which its file list doesn't name; `PopupNotice` is there for the notice.
@@ -387,16 +387,17 @@ To see the app safely, launch the Debug build from a directory outside the repo 
 1. ~~Commits to `main`~~ **Answered 2026-11-24: no; stay on `wip/handoff`, do not push.**
 2. ~~T-083: one app-wide string catalog~~ **Answered 2026-11-24 ("go" to the recommendation): accepted.**
 3. ~~T-082: the contrast and parent/child filters~~ **Answered 2026-11-24 ("go" to the recommendation): keep both, wording corrected.** Also accepted: Debug builds get the bundle id `com.clipany.app.debug`.
-4. **F-31: keep ⌃Space as the default preview shortcut?** macOS uses it to switch input sources when there are several. No recommendation yet; it needs a check on a Mac with one layout.
-5. **Who reviews the German text?** Not blocking; on the T-089 checklist.
-6. **Which licence** for the LICENSE file? Needed before Stage 4.
-7. **Add a task for README, LICENSE, CHANGELOG, CONTRIBUTING and the app icon?** Recommended: yes, before Stage 4.
-8. **Leftover `com.clipany.app.perftests.*.plist` files (127 now):** remove them, and make `make perf` clean up? Recommended: yes to both; nothing is removed without an OK.
-9. **Watch items 4 and 5:** fix or leave? Recommended: leave.
-10. **May the T-102 gate stand for the M3 milestone gate?** Not confirmed by the user. (M4 had no gate of its own either; `make ci` of T-090 and the full gates since ran on the whole M4 tree.)
-11. **T-094: the age rule spares protected items and snippets** as well as pins; a per-item expiry applies to any item. My interpretation; told to the user on 2026-11-24, no answer yet.
-12. **T-095: the default ⌥L gives way where it types text** ("@" on German, "ł" on Polish keyboards), and Settings › General has a "Protect item" recorder that isn't in requirements §5. Told to the user on 2026-11-24, no answer yet.
-13. **Signing credentials** (Developer ID, Team ID, notary profile, Sparkle key) for a real release. Not needed for M4 with placeholders.
+4. ~~F-31: keep ⌃Space as the default preview shortcut?~~ **Answered 2026-11-26: yes, keep it.**
+5. ~~Who reviews the German text?~~ **Answered 2026-11-26: remove every language except English.** No task covers this yet; it changes verified T-083 (see 14).
+6. **Which licence** for the LICENSE file? **2026-11-26: the user is not sure how to choose one**; explain the options (with what they mean for a Mac App Store app) and let the user decide. Needed before Stage 4.
+7. ~~Add a task for README, LICENSE, CHANGELOG, CONTRIBUTING and the app icon?~~ **Answered 2026-11-26: yes** (the licence itself still open, see 6).
+8. ~~Leftover `com.clipany.app.perftests.*.plist` files~~ **Answered 2026-11-26: yes to both**: remove the leftovers (127 at the end of the fourth session) and make `make perf` stop leaving them. Never touch `com.clipany.app.plist`.
+9. ~~Watch items 4 and 5~~ **Answered 2026-11-26: leave them.**
+10. ~~May the T-102 gate stand for the M3 milestone gate?~~ **Answered 2026-11-26: yes.**
+11. ~~T-094: the age rule spares protected items and snippets; a per-item expiry applies to any item.~~ **Answered 2026-11-26: yes.**
+12. **T-095: the default ⌥L gives way where it types text** ("@" on German, "ł" on Polish keyboards), and Settings › General has a "Protect item" recorder that isn't in requirements §5. The user answered "remove all the language support except English" (2026-11-26), which is about the app's languages, not keyboard layouts: a German keyboard types "@" with ⌥L whatever the app's language. **Still open; ask again.** Until then the behaviour stays as it is.
+13. **Signing credentials and distribution. 2026-11-26: the user wants to ship on the Mac App Store and asked for help with signing.** This changes the plan made so far (Developer ID, notarization, Sparkle, no sandbox; ADR-0003, T-085 to T-089). Before any code: a researched plan (App Sandbox and its entitlements, what it means for the data folder, auto-paste with Accessibility, global hotkeys, launch at login, the save and open panels of T-097 and T-100; no Sparkle in an App Store build; App Store Connect, certificates and profiles, review guidelines, privacy details, app icon) as a proposed ADR and tasks, plus a step-by-step guide for the user to create the credentials themselves. Credentials stay with the user: placeholders only in the repository.
+14. **New tasks to add (user decisions of 2026-11-26), with the user's OK on their wording:** English only (remove German from the catalogs, the German tests and checklist row S-8, and update T-083, F-56/NFR-15 and the requirements; keep String Catalogs, NFR-15); `make perf` cleans up its preferences files (and the leftovers go); README, CONTRIBUTING, CHANGELOG, app icon and LICENSE; and the App Store tasks of 13.
 
 ## Appendix A: The original prompt, word for word
 
