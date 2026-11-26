@@ -26,6 +26,32 @@ final class PerfHarnessCleanupTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: file.path), "\(file.lastPathComponent) came back after the teardown")
     }
 
+    /// As the performance tests use it: started, with the popup opened and closed. The
+    /// file must stay gone for 5 s after the teardown (gate attempt 1 found it rewritten
+    /// empty after the teardown of every started harness).
+    func testStartedHarnessLeavesNoPreferencesFile() async throws {
+        let harness = try await PerfHarness()
+        let file = URL(fileURLWithPath: NSHomeDirectory())
+            .appendingPathComponent("Library/Preferences/\(harness.suiteName).plist")
+        await harness.start(expectingRows: 0)
+        harness.popup.open(from: .hotkey)
+        harness.popup.close(reason: .escape)
+        let written = await Self.wait(seconds: 5) { FileManager.default.fileExists(atPath: file.path) }
+
+        let tornDown = ContinuousClock.now
+        await harness.tearDown()
+
+        var seen: [Duration] = []
+        while ContinuousClock.now - tornDown < .seconds(5) {
+            if FileManager.default.fileExists(atPath: file.path) {
+                seen.append(ContinuousClock.now - tornDown)
+            }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        let when = seen.first.map { "first seen \($0) after the teardown, \(seen.count) samples" } ?? ""
+        XCTAssertTrue(seen.isEmpty, "the file was there after the teardown (written before: \(written)): \(when)")
+    }
+
     /// The file is named only for a perf suite: never the app's own preferences.
     func testPreferencesFileOnlyForPerfSuites() {
         let suite = "com.clipany.app.perftests.\(UUID().uuidString)"
