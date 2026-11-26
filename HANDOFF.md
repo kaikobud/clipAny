@@ -31,7 +31,7 @@ Counts (114 IDs, 108 tasks; T-106 to T-110 removed, T-113 reserved): **102 Done 
 
 **Fifth session (2026-11-26), stopped as agreed after five tasks:** T-103 (English only, gate attempt 2), T-104 (`make perf` leaves no preferences files, attempt 2; the 135 leftovers removed with the user's OK), T-096 (snippets, attempt 1), T-097 (JSON export and import, attempt 1) and T-093 (maximum item size, attempt 3) are verified; see `docs/STATUS.md` for every attempt. Also written, as documents only: proposed ADR-0015 and `docs/app-store-plan.md` (Mac App Store), not accepted.
 
-**Exact next step:** task 4: amend T-105 for MIT (show the wording first; ask the user for the copyright holder's name, never from git config or the account). Then T-113 (public-readiness audit), `main` fast-forwarded to `wip/handoff` (with the user's OK), the GitHub publication (step by step, with the user's OK at each irreversible step), then T-098 → T-099 → T-100 → T-111 → T-114. Notes:
+**Exact next step:** T-105 as amended 2026-11-26 (MIT, "Copyright (c) 2026 Binary Code Lab" as the user gave it); show the icon design as screenshots before the commit; gate with the user's OK. Then T-113 (public-readiness audit), `main` fast-forwarded to `wip/handoff` (with the user's OK), the GitHub publication (step by step, with the user's OK at each irreversible step), then T-098 → T-099 → T-100 → T-111 → T-114. Notes:
 - **T-098:** `TODO(T-098)` in `App/Sources/PopupCoordinator.swift`; it posts ⌘V like auto-paste (F-22), so it needs the same Accessibility rules (ADR-0014).
 - **T-100:** `TODO(T-100)` in `App/Sources/PopupCoordinator.swift`; save through `NSSavePanel` only and keep no paths.
 - SwiftLint's 400-line limit: `AppEnvironment.swift` and `EnvironmentHarness.swift` have exactly 400 lines, `PopupViewModel.swift` 399 (its class body is at the 250-line limit), `PreviewModel.swift` 386. New code goes into extensions in their own files; wiring in `AppEnvironment` has to reuse existing lines (as T-093 did with one `copyNotice` hook).
@@ -164,7 +164,7 @@ Rules from the user (2026-11-24): commit to `wip/handoff` only, never `main`, ne
 | T-088 | Sparkle appcast and EdDSA signing pipeline | Done and verified | efeaa30 | `scripts/make-appcast.sh`, `Tests/ClipAnyAppTests/AppcastSignatureTests.swift` | T-087, T-072 |
 | T-089 † | Release workflow and release checklist | Done and verified | a945fa6 | `.github/workflows/release.yml`, `docs/release-checklist.md` | T-088 |
 | T-090 | Compatibility checks for macOS 14 and arm64 | Done and verified | 3b73b18 | `scripts/check-architectures.sh`, `.github/workflows/ci.yml` | T-007 |
-| T-105 | README, CONTRIBUTING, CHANGELOG, LICENSE (MIT; T-105 to be amended), app icon, third-party notices | Not started | — | `README.md`, `LICENSE`, `App/Resources/Assets.xcassets/AppIcon.appiconset/` | T-089 |
+| T-105 | README, CONTRIBUTING, SECURITY, CHANGELOG, LICENSE (MIT, © 2026 Binary Code Lab), app icon, third-party notices | Not started | — | `README.md`, `LICENSE`, `App/Resources/Assets.xcassets/AppIcon.appiconset/` | T-089 |
 | T-114 | Ad-hoc signed release (no Developer ID, ADR-0016) | Not started | — | `scripts/build-release.sh`, `scripts/verify-signature.sh`, `App/clipAny-AdHoc.entitlements` | T-089 |
 
 ### M5: P2 extras
@@ -313,6 +313,7 @@ Baseline to compare with (T-077 gate, 51559f6): CI 9/9, 0 warnings, Unit plan 11
 | 2026-11-26 (end) | Licence: all rights reserved. ⌥L keeps giving way; the Protect recorder stays (add to §5). Fix the test suites' preferences files, then remove the leftovers. App Store: both builds, appeal once then drop auto-paste, free, individual, com.clipany.app shared, name clipAny, policy pages as files. Snippets share content with the history: keep |
 | 2026-11-26 (seventh session) | No Mac App Store for now: ADR-0015 withdrawn, T-106 to T-110 removed, T-111 kept in M5. Developer ID download only (notarized, Sparkle), offered on a website called clipAny (a separate project, made later; placeholder URLs here). Licence MIT (replaces all rights reserved); the GitHub project will be public. "No GitHub for now" ends at task 7: creating the remote, making it public and every push need the user's OK at that moment |
 | 2026-11-26 (seventh session, task 2) | Appcast on GitHub Pages. Ship unsigned (ad hoc) for now. "Remove any task related to Apple Developer ID": plans only, keep the finished code unused (no enrolment plan; T-114 ad-hoc only; checklist rows that need a Developer ID marked "not used") |
+| 2026-11-26 (seventh session, task 4) | "go" to T-105 for MIT: LICENSE "Copyright (c) 2026 Binary Code Lab"; CONTRIBUTING (contributions welcome, clean room), SECURITY.md (private reporting, contact placeholder), README with the website placeholder and the not-notarized steps, CHANGELOG, original icon from a Swift script, notices from the resolved packages in About |
 
 The user also asked for [docs/storage-guide.md](docs/storage-guide.md) (written). Keep it in step: T-101 changes gap 3, T-102 gap 2, T-093 gap 4, T-084 the "missing" badge.
 

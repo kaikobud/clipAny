@@ -1859,26 +1859,45 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `testDeploymentTargetIs14AndArm64Only` existed already (T-003). "Tests pass on macOS 14" has not been seen: it needs the first CI run (S-1 and B-1 of the checklist).)
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-105 · README, CONTRIBUTING, CHANGELOG, LICENSE, app icon and third-party notices
+### - [ ] T-105 · README, CONTRIBUTING, SECURITY, CHANGELOG, LICENSE (MIT), app icon and third-party notices
 - **Module:** App + docs · **Covers:** INFRA (Stage 4 release readiness), NFR-17 · **Depends on:** T-089 · **Size:** M
-- **Added:** 2026-11-26, human decision. **Licence decided 2026-11-26: all rights reserved (closed source).**
-- **Files:** `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `LICENSE`, `App/Resources/Assets.xcassets/AppIcon.appiconset/`, the icon's source file, the About window
+- **Added:** 2026-11-26, human decision. **Licence changed 2026-11-26 (seventh session): MIT; the GitHub project will be public.** (Until then: all rights reserved.) Copyright holder, as the maintainer gave it: Binary Code Lab.
+- **Files:** `LICENSE`, `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, `App/Resources/ThirdPartyNotices/{grdb.swift,keyboardshortcuts,sparkle}.txt`, `scripts/check-notices.py`, `App/Sources/AboutPanel.swift`, `App/Sources/PopupCoordinator.swift` (`showAbout`), `scripts/make-app-icon.swift`, `App/Resources/Assets.xcassets/AppIcon.appiconset/`, `project.yml` (`NSHumanReadableCopyright`, the notices as resources), `Tests/ClipAnyAppTests/{AboutWindowTests,InfoPlistTests}.swift`, `App/Resources/Localizable.xcstrings`
 - **Outline:**
-  - An original app icon of our own, nothing from Maccy, at every macOS size, generated from a source file kept in the repository.
-  - `LICENSE`: all rights reserved, with the copyright holder's name as the maintainer gives it (a placeholder until then).
-  - `CONTRIBUTING.md`: a short note that the project is closed source and contributions aren't accepted.
-  - `README.md`: features, install, shortcuts, build from source, privacy statement, data location, the two builds (ADR-0015: one installed copy at a time, separate data), and the signing, notarization, DMG and update steps with placeholders only.
-  - `CHANGELOG.md` in the Keep a Changelog format.
-  - The third-party licence notices (GRDB, KeyboardShortcuts, Sparkle, and anything Sparkle's licence names) are shown in the app's About window, from notice files kept in the repository.
+  - `LICENSE`: the MIT licence text with "Copyright (c) 2026 Binary Code Lab", the name as the maintainer gave it (never taken from git config or an account). `NSHumanReadableCopyright` says the same.
+  - `CONTRIBUTING.md`:
+    - Contributions are welcome.
+    - Build from source: `make bootstrap`, `make ci`.
+    - Tests first. Conventional Commits. Zero SwiftLint and SwiftFormat warnings.
+    - **Clean room:** never copy code, icons, strings or branding from Maccy or any other app.
+    - How to report a bug (GitHub issues: steps, macOS version, what was expected).
+  - `SECURITY.md`: report a vulnerability privately through GitHub's private vulnerability reporting, not a public issue; a contact as a placeholder (`security@clipany.example.invalid`); what to include; supported versions (the latest release).
+  - `README.md`:
+    - Features and keyboard shortcuts.
+    - Download from the clipAny website (placeholder `https://clipany.example.invalid/`, ADR-0016), with what users see because the app isn't notarized:
+      - the first launch needs Open Anyway in System Settings › Privacy & Security;
+      - after every update, auto-paste needs the Accessibility permission again (remove clipAny from the list and add it again).
+    - Build from source.
+    - Privacy statement: nothing leaves the Mac except Sparkle's update check; no analytics.
+    - Data location (`~/Library/Application Support/clipAny`, the preferences) and Erase all data.
+    - Licence (MIT) and third-party notices.
+    - No other app is named.
+  - `CHANGELOG.md`: the Keep a Changelog format, with an "Unreleased" section.
+  - **Third-party notices:** for every package in `Package.resolved`, its whole licence file, copied unchanged into `App/Resources/ThirdPartyNotices/<identity>.txt`. `scripts/check-notices.py` (with `--self-test`, run in `make ci`'s `module-deps` step) fails if a pin has no notice file, a notice file has no pin, or a notice differs from the resolved checkout's licence file. About shows the notices as the panel's credits, under a heading in the string catalog.
+  - **App icon:**
+    - Original and our own: a rounded square with stacked cards and a clip, in clipAny's colours. It must not resemble Maccy's or any other app's icon.
+    - Drawn by `scripts/make-app-icon.swift` (CoreGraphics only) at every macOS size; the PNGs and `Contents.json` are committed. The script's `--check` mode regenerates the icon into a temporary folder and compares.
+    - The design is shown to the maintainer as screenshots before the commit.
 - **Definition of Done:**
   - [ ] Tests:
     - `InfoPlistTests.testAppIconPresent` (the built app has an icon at every size)
-    - `AboutWindowTests.testShowsThirdPartyNotices`
+    - `InfoPlistTests.testCopyrightNamesTheMITLicence`
+    - `AboutWindowTests.testShowsThirdPartyNotices` (the credits contain each notice in full)
     - `AboutWindowTests.testEveryResolvedDependencyHasANotice` (every package in `Package.resolved` has its notice)
-  - [ ] Window-only screenshots of About and the icon in light and dark
-  - [ ] No real Team ID, key or signing identity in any file
+    - `scripts/check-notices.py --self-test` and the check itself in `make ci`
+  - [ ] Window-only screenshots of About and the icon, in light and dark, approved by the maintainer
+  - [ ] No real Team ID, key, signing identity or personal data other than the copyright name in any file
   - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
-
 ---
 
 ### - [ ] T-114 · Ad-hoc signed release
