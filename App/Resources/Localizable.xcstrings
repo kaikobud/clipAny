@@ -2845,6 +2845,18 @@
         }
       }
     },
+    "Save larger text copies cut to this size" : {
+      "comment" : "Settings: instead of skipping a too-large copy (F-66).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save larger text copies cut to this size"
+          }
+        }
+      }
+    },
     "Save text" : {
       "comment" : "Settings checkbox: store text copies (F-07).",
       "extractionState" : "manual",
@@ -2853,18 +2865,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Save text"
-          }
-        }
-      }
-    },
-    "Save the text of a larger copy, cut to this size" : {
-      "comment" : "Settings: instead of skipping a too-large copy (F-66).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Save the text of a larger copy, cut to this size"
           }
         }
       }

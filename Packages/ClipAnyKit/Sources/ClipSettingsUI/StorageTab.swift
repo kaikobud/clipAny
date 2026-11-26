@@ -140,12 +140,12 @@ struct StorageTab: View {
                     .labelsHidden()
                     .accessibilityIdentifier("maxItemSizeStepper")
                     Text(String(localized: "MB", comment: "Settings: the unit after Maximum item size (megabytes)."))
-                        .accessibilityHidden(true)
+                        .settingsNoteStyle()
                 }
             }
             Toggle(
                 String(
-                    localized: "Save the text of a larger copy, cut to this size",
+                    localized: "Save larger text copies cut to this size",
                     comment: "Settings: instead of skipping a too-large copy (F-66)."
                 ),
                 isOn: $model.truncatesLargeText
