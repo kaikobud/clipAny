@@ -1908,7 +1908,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - Gate 3 attempt 2 PASS: `make ci` 11/11, package tests 648, Unit plan 158/0/2, guard and notices check ok; the UI suite 20/0/2 twice in attempt 1 stands (the maintainer's choice).
 ---
 
-### - [ ] T-113 · Public-readiness audit of the repository and its history
+### - [x] T-113 · Public-readiness audit of the repository and its history
 - **Module:** INFRA + docs · **Covers:** INFRA (publication: MIT licence, public GitHub repository) · **Depends on:** T-105 · **Size:** M
 - **Added:** 2026-11-26, human decision: the repository and its whole history become public. Runs before `main` is moved and before anything is pushed.
 - **Files:** this task's notes, `docs/STATUS.md`, `HANDOFF.md`, and whatever the maintainer approves fixing. The scan script and its full report stay in the session's scratchpad, never in the repository, because the report quotes what it found.
@@ -1947,15 +1947,16 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     Commit hashes quoted in `STATUS.md` and `HANDOFF.md` change with a rewrite. A table of old to new hashes is added, so the history in those files still means something.
 - **Definition of Done:**
   - [x] The full report (scratchpad only) lists every finding with a recommendation. This task's notes give only categories and counts, no values.
-  - [ ] The maintainer has decided on each finding. Fixes are made in new commits. Any rewrite follows the steps above (verified bundle backup, fresh clone, re-scan).
-  - [ ] A re-scan of everything that will be published (the branches to be pushed and the working tree) finds nothing the maintainer hasn't approved.
-  - [ ] No secret, Team ID, private key, certificate or signing identity is in any commit that will be published.
-  - [ ] `make ci` is green, if any code or test changed (with the maintainer's OK before the run).
+  - [x] The maintainer has decided on each finding. Fixes are made in new commits. Any rewrite follows the steps above (verified bundle backup, fresh clone, re-scan).
+  - [x] A re-scan of everything that will be published (the branches to be pushed and the working tree) finds nothing the maintainer hasn't approved.
+  - [x] No secret, Team ID, private key, certificate or signing identity is in any commit that will be published.
+  - [x] `make ci` is green, if any code or test changed (with the maintainer's OK before the run). Not needed: no code or test changed; every commit's files are identical to the original except `HANDOFF.md`.
 - **Notes (2026-11-26):**
   - Scan (local, read-only): 6 branches, 205 commits (198 on the branch to be published), 1,806 blob versions, commit messages, and the working tree. No tags or stashes.
   - Findings and the maintainer's decisions: (1) one author/committer identity in every commit, holding the account name and the Mac's local host name: **rewrite** to the name and email the maintainer chose; (2) `HANDOFF.md`: home-folder, scratchpad and session-transcript paths in nearly every version: **rewrite**, replacing them with `~`, `<scratchpad>`, `<session-tmp>` and `<transcript>`; (3) a city name in `HANDOFF.md`: **rewrite** (removed); commit time zones kept; (4) `.claude/agents/`: **keep**.
   - Kept as they are: fake test values (a fake API token, test-secret markers, `ABCDE12345` and `<TEAM_NAME>` placeholders, a fake key in `notarize.sh`'s self-test, `/Users/me` in a test), code identifiers that look like host names, third-party licence emails, the placeholder security contact, the Co-Authored-By trailers, the Sparkle test public key (its private half was never saved), `docs/STATUS.md`, the deleted `docs/handoff/` drafts, and the shelved App Store documents. No real secret, token, Team ID, certificate, key file or signing identity; no personal strings in any binary; the test images carry no camera, GPS or author metadata.
   - Branches: only `main` is published; `wip/handoff` and the `wip/T-077-*` branches stay local.
+  - Rewrite (the maintainer's OK at each step): a `git bundle` backup of all six branches outside the repository, verified; a fresh mirror cloned from that bundle; `git fast-export | filter | git fast-import` (no extra tool). 56 versions of `HANDOFF.md` changed (523 replacements), no other file. Checked commit by commit: same files except `HANDOFF.md`, same messages, dates, time zones and parents, all 206 commits and six branches mapped. A re-scan of the rewritten copy found only what the maintainer approved keeping. With the maintainer's OK the branches were replaced by the rewritten ones; the old-to-new hashes are in [docs/commit-hash-map.md](commit-hash-map.md). Future commits in this repository use the same name and email (repository setting only).
 ---
 
 ### - [ ] T-114 · Ad-hoc signed release
