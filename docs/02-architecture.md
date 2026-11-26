@@ -16,7 +16,7 @@ Companion documents: `docs/adr/0001…0014`, `docs/03-tasks.md` (backlog T-001�
 | [0009](adr/0009-app-lifecycle-appkit.md) | AppKit lifecycle and our own Settings window |
 | [0010](adr/0010-blob-storage-and-secure-deletion.md) | Inline ≤256 KB / file blobs above, scrub on delete |
 | [0011](adr/0011-pasteboard-access-and-concurrency.md) | One `PasteboardService` actor, `Clock`-driven polling |
-| [0012](adr/0012-toolchain-ci-and-test-frameworks.md) | Swift 6.0 baseline, macOS 14 APIs, CI on `macos-14` (on `macos-15` with Xcode 16.0–16.2 since 2026-11-27, T-115) with local parity (`make ci`, actionlint, Xcode override), test framework split |
+| [0012](adr/0012-toolchain-ci-and-test-frameworks.md) | Swift 6.0 baseline, macOS 14 APIs, CI on `macos-14` (on `macos-15` since 2026-11-27, T-115; Xcode 16.3–16.4 / Swift 6.1, the pinned packages' floor, T-116) with local parity (`make ci`, actionlint, Xcode override), test framework split |
 | [0013](adr/0013-settings-persistence.md) | `UserDefaults` behind a typed `SettingsStore` |
 | [0014](adr/0014-accessibility-permission-policy.md) | Accessibility prompt only on two explicit user actions |
 | [0015](adr/0015-mac-app-store-distribution.md) | Mac App Store distribution (withdrawn 2026-11-26) |
@@ -920,7 +920,7 @@ Fixture: `PerfFixtures` (in `ClipTestSupport`) deterministically generates:
 - The override is ignored when `CI=true`.
 - So a local run looks like this: `CLIPANY_ALLOW_ANY_XCODE=1 make ci`.
 
-Xcode 16 compatibility is guaranteed by the Swift 6.0 language baseline and the macOS 14 deployment target (ADR-0012). It is confirmed by the first green run on a GitHub remote, which is a manual item in the T-089 release checklist.
+Xcode 16 compatibility is guaranteed by the Swift 6.0 language baseline and the macOS 14 deployment target (ADR-0012). It is confirmed by the first green run on a GitHub remote, which is a manual item in the T-089 release checklist. (Since 2026-11-27, T-116: the CI floor is Xcode 16.3–16.4 / Swift 6.1, because the pinned GRDB and KeyboardShortcuts need it; every build uses only the pinned versions, checked by `scripts/check-resolved-pins.py` in the build step.)
 
 ### 12.2 CI (`.github/workflows/ci.yml`, `runs-on: macos-15` since 2026-11-27, T-115; `macos-14` before)
 

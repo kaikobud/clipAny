@@ -2013,17 +2013,30 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - Local gate: `scripts/select-xcode.sh --self-test` 9/9; `scripts/ci-local.sh --self-test` 3/3 (with the `macos-14` case); `actionlint` ok on both workflows; `make ci` 11/11, package tests 648, Unit plan 158/0/2; real preferences byte-identical after each run.
   - New release-checklist row B-4: the Unit test plan on a real macOS 14 Mac before each release.
   - GitHub run 45876498779 on 83aa445 (attempt 1): `lint` green; `build-test` red, the package failed to compile with Xcode 16.2 (Swift 6.0.3, macOS 15 SDK). Nothing ticked; the fix is T-116.
+  - **Superseded 2026-11-27 by T-116:** the Swift 6.0 choice above. CI picks Xcode 16.3–16.4 (Swift 6.1), the floor the pinned packages need.
 
-### - [ ] T-116 · Build with the oldest CI toolchain (Xcode 16.2, Swift 6.0, macOS 15 SDK)
+### - [ ] T-116 · Build with the oldest CI toolchain (Xcode 16.3–16.4, Swift 6.1)
 - **Module:** INFRA, all Swift modules · **Covers:** NFR-16, INFRA (ADR-0004 "toolchain compatibility", ADR-0012) · **Depends on:** T-115 · **Size:** M
 - **Added:** 2026-11-27, human decision. The first CI run on `macos-15` (45876498779, on 83aa445) failed in `build-test` when compiling the package with Xcode 16.2 (Swift 6.0.3, macOS 15 SDK). Until then the code had only been compiled with Xcode 27. The first errors, in ClipShared:
   - `Signposts.swift:44`: `PerfSignpostToken` is `Sendable`, but the macOS 15 SDK doesn't mark `OSSignpostIntervalState` as `Sendable`.
   - `KeyboardLayout.swift:77`: Swift 6.0 rejects the `@MainActor` method reference `compactMap(layout(of:))`.
 
   Later modules weren't compiled, so more errors may appear.
-- **Files:** the Swift sources and tests that Xcode 16.2 rejects (package, app and test targets); `docs/03-tasks.md`, `docs/STATUS.md`, `HANDOFF.md`, `docs/release-checklist.md` (S-1 to S-4, when green)
+- **Amended 2026-11-27, human decision after round 2.** CI run 45878053318 on 3329654: round 1 got ClipShared compiling. The build then failed on `KeyboardShortcuts.removeHandler`. The reason: SwiftPM on Xcode 16.2 quietly built KeyboardShortcuts 2.3.0 and GRDB 7.8.0 instead of the pinned 2.4.0 and 7.12.0, because those declare `swift-tools-version:6.1`. The pinned dependencies need Swift 6.1, so that is the real floor.
+- **Files:** the Swift sources and tests that the CI toolchain rejects (package, app and test targets); `scripts/select-xcode.sh`, `scripts/check-resolved-pins.py` (new), `scripts/ci-local.sh`, `scripts/perf.sh`, `Makefile`; `docs/adr/0004-third-party-dependencies.md`, `docs/adr/0012-toolchain-ci-and-test-frameworks.md` (notes), `docs/02-architecture.md` §12, `docs/03-tasks.md`, `docs/STATUS.md`, `HANDOFF.md`, `docs/release-checklist.md` (S-1, S-2; S-1 to S-4 when green)
 - **Outline:**
-  - Make every target compile under Xcode 16.2 and Xcode 27 with no warnings, since CI treats warnings as errors.
+  - **CI toolchain (amendment):**
+    - On CI, `scripts/select-xcode.sh` picks the newest Xcode 16.3 or 16.4 (Swift 6.1.x).
+    - It fails, and says so, if neither is installed. It never picks 16.0–16.2 or 26.x.
+    - Local behaviour is unchanged.
+    - The self-test covers: 16.0, 16.2 and 16.4 installed: CI picks 16.4; only 16.2 and 26.x installed: CI fails; local: unchanged.
+  - **Pinned versions only (amendment, new guard):**
+    - `swift build` and `swift test` get `--only-use-versions-from-resolved-file`.
+    - The `generate` step copies `Packages/ClipAnyKit/Package.resolved` into the generated project's workspace, so `xcodebuild` starts from the same pins.
+    - The new `scripts/check-resolved-pins.py` runs in the `build` step and has a `--self-test`. It compares what SwiftPM actually checked out (`Packages/ClipAnyKit/.build/workspace-state.json` for the package, `$DERIVED_DATA/SourcePackages/workspace-state.json` for the app) with `Package.resolved`, and fails on any difference in a package's version or revision.
+  - **Docs (amendment):** dated notes in ADR-0004 and ADR-0012 (the Swift 6.1 floor and why); a note in T-115; release-checklist S-1 and S-2 say "Xcode 16.3–16.4 / Swift 6.1"; architecture §12.
+  - Round 1's changes stay; they're correct on every toolchain.
+  - Make every target compile under the CI toolchain and Xcode 27 with no warnings, since CI treats warnings as errors.
   - **No behaviour change**: no test removed, skipped or weakened.
   - Fix the isolation and Sendable mismatches with forms that are clean on both compilers. For example:
     - a closure in place of a function reference;
@@ -2040,7 +2053,8 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     Each round is a separate commit `fix(build): … (T-116)`.
   - When CI is green, record S-1 to S-4 from that run's log and tick T-115's last box.
 - **Definition of Done:**
-  - [ ] `ci.yml` green on GitHub (`lint` and `build-test`) on `macos-15` with Xcode 16.2; S-1 to S-4 recorded from that run's log, and T-115 ticked.
+  - [ ] `ci.yml` green on GitHub (`lint` and `build-test`) on `macos-15` with Xcode 16.3–16.4; S-1 to S-4 recorded from that run's log, and T-115 ticked.
+  - [ ] `select-xcode.sh --self-test` and `check-resolved-pins.py --self-test` pass. The pins check passes in `make ci` locally and on CI.
   - [ ] `make ci` green locally (Xcode 27) on the final tree; real preferences byte-identical.
   - [ ] No test removed, skipped or weakened (the test-count diff is reported); `check-dod` clean.
   - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green.

@@ -30,8 +30,8 @@ WITH_XCODE := DEVELOPER_DIR="$$(scripts/select-xcode.sh)" && export DEVELOPER_DI
 bootstrap: ## Install the pinned XcodeGen, SwiftLint, SwiftFormat and actionlint into .tools/bin
 	scripts/bootstrap.sh
 
-generate: ## Generate clipAny.xcodeproj from project.yml
-	$(call tool,xcodegen) generate
+generate: ## Generate clipAny.xcodeproj from project.yml, starting from the package's pins
+	scripts/ci-local.sh --step generate
 
 lint: ## swiftlint --strict and swiftformat --lint
 	$(WITH_XCODE) scripts/lint.sh
@@ -40,11 +40,11 @@ format: ## Apply SwiftFormat
 	$(call tool,swiftformat) .
 
 build: generate ## swift build (package) and xcodebuild build (app)
-	$(WITH_XCODE) swift build --package-path $(PACKAGE) && \
+	$(WITH_XCODE) swift build --package-path $(PACKAGE) --only-use-versions-from-resolved-file && \
 		xcodebuild $(XCODEBUILD_FLAGS) build -quiet
 
 test: generate ## swift test (package), then the Unit test plan (app)
-	$(WITH_XCODE) swift test --package-path $(PACKAGE) && \
+	$(WITH_XCODE) swift test --package-path $(PACKAGE) --only-use-versions-from-resolved-file && \
 		xcodebuild $(XCODEBUILD_FLAGS) -testPlan Unit test -quiet
 
 coverage: ## Package tests with coverage, coverage.lcov, coverage-summary.txt and the gate

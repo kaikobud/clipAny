@@ -168,7 +168,7 @@ Rules from the user: **commit to `main`** (since 2026-11-26, task 6: `main` was 
 | T-113 | Public-readiness audit of the repository and its history | Done and verified | (see commit-hash-map) | (scratchpad scan; docs) | T-105 |
 | T-114 | Ad-hoc signed release (no Developer ID, ADR-0016) | Not started | — | `scripts/build-release.sh`, `scripts/verify-signature.sh`, `App/clipAny-AdHoc.entitlements` | T-089 |
 | T-115 | CI and release workflows on `macos-15` (macOS 14 runners retired) | Not started | — | `.github/workflows/{ci,release}.yml`, `scripts/select-xcode.sh` | T-090 |
-| T-116 | Build with the oldest CI toolchain (Xcode 16.2, Swift 6.0) | Not started | — | Swift sources Xcode 16.2 rejects | T-115 |
+| T-116 | Build with the oldest CI toolchain (Xcode 16.3–16.4, Swift 6.1) | In progress | 3329654 | `scripts/select-xcode.sh`, `scripts/check-resolved-pins.py`, `scripts/ci-local.sh`, Swift sources | T-115 |
 
 ### M5: P2 extras
 
@@ -342,7 +342,7 @@ The user also asked for [docs/storage-guide.md](docs/storage-guide.md) (written)
 
 ### Architecture in brief
 
-Swift 6 strict concurrency with code limited to Swift 6.0 features (CI target is Xcode 16, ADR-0012); SwiftUI plus AppKit; XcodeGen (`project.yml`; the `.xcodeproj` is generated and git-ignored). App shell in `App/`, 14 package targets in `Packages/ClipAnyKit` with enforced dependencies (`scripts/check-module-deps.sh`; UI targets never reach `ClipHistory` or GRDB). Storage is GRDB/SQLite with `secure_delete`, plus blob files above 256 KB. Non-sandboxed, Hardened Runtime; released ad-hoc signed and not notarized, with only `disable-library-validation` (no Apple Developer ID; the Developer ID code stays unused); offered on the clipAny website and as GitHub Release assets, Sparkle appcast on GitHub Pages (ADR-0016). The Mac App Store plan (ADR-0015) was withdrawn on 2026-11-26. Dependencies are exactly GRDB 7.12.0, KeyboardShortcuts 2.4.0 and Sparkle 2.10.1. Reasons are in `docs/adr/0001`–`0014` and `0016`; 0015 is kept as history.
+Swift 6 strict concurrency with code limited to Swift 6.0 features (CI target is Xcode 16.3–16.4 / Swift 6.1 since T-116, ADR-0012); SwiftUI plus AppKit; XcodeGen (`project.yml`; the `.xcodeproj` is generated and git-ignored). App shell in `App/`, 14 package targets in `Packages/ClipAnyKit` with enforced dependencies (`scripts/check-module-deps.sh`; UI targets never reach `ClipHistory` or GRDB). Storage is GRDB/SQLite with `secure_delete`, plus blob files above 256 KB. Non-sandboxed, Hardened Runtime; released ad-hoc signed and not notarized, with only `disable-library-validation` (no Apple Developer ID; the Developer ID code stays unused); offered on the clipAny website and as GitHub Release assets, Sparkle appcast on GitHub Pages (ADR-0016). The Mac App Store plan (ADR-0015) was withdrawn on 2026-11-26. Dependencies are exactly GRDB 7.12.0, KeyboardShortcuts 2.4.0 and Sparkle 2.10.1. Reasons are in `docs/adr/0001`–`0014` and `0016`; 0015 is kept as history.
 
 ## 7. Known bugs, failing tests, failed approaches
 

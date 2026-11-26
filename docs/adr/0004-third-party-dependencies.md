@@ -2,6 +2,7 @@
 
 - **Status:** Accepted, 2026-11-14
 - **Note, 2026-11-26:** [ADR-0015](0015-mac-app-store-distribution.md) was withdrawn on 2026-11-26; this ADR stands unchanged.
+- **Note, 2026-11-27 (T-116):** the oldest CI toolchain is Xcode 16.3–16.4 (Swift 6.1), because the pinned GRDB 7.12.0 and KeyboardShortcuts 2.4.0 need `swift-tools-version:6.1` (ADR-0012 note). A dependency update must still pass CI on that toolchain. CI now fails if SwiftPM builds any version other than the pinned one (`scripts/check-resolved-pins.py`), instead of quietly resolving an older one.
 - **Requirements weighed:** NFR-08 (no telemetry, no network except Sparkle, "code review of dependencies"), NFR-17 (Sparkle 2), fixed constraint (allowed SPM dependencies: KeyboardShortcuts, LaunchAtLogin-Modern or SMAppService, Sparkle; anything else needs an ADR).
 
 ## Context
@@ -14,7 +15,7 @@ clipAny needs three capabilities that are expensive or risky to build in-house:
 Forces and constraints:
 - **The fixed constraints** allow KeyboardShortcuts, LaunchAtLogin-Modern (or `SMAppService` directly) and Sparkle. Anything else needs an ADR.
 - **Every dependency costs something.** It adds attack surface for an app that sees passwords and private text, it can bring transitive packages, and it can make network calls. NFR-08 forbids telemetry and any network traffic except Sparkle, and asks for a code review of dependencies.
-- **Toolchain compatibility.** Each package must build under Swift 6 strict concurrency, and with the oldest CI toolchain (Xcode 16.0–16.2 on `macos-15` since 2026-11-27, `macos-14` before; ADR-0012).
+- **Toolchain compatibility.** Each package must build under Swift 6 strict concurrency, and with the oldest CI toolchain (Xcode 16.3–16.4, Swift 6.1, on `macos-15` since 2026-11-27, T-116; `macos-14` before; ADR-0012).
 - **Upkeep.** Fewer packages means fewer updates to track and fewer licences to audit.
 
 ## Decision

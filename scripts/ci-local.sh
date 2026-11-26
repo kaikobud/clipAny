@@ -63,7 +63,15 @@ step_select_xcode() {
 
 step_bootstrap() { scripts/bootstrap.sh; }
 
-step_generate() { xcodegen generate; }
+# T-116: the generated project starts from the package's pins, so xcodebuild resolves
+# the same versions as `swift build` (the project folder isn't tracked).
+PROJECT_RESOLVED="clipAny.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
+
+step_generate() {
+    xcodegen generate
+    mkdir -p "$(dirname "$PROJECT_RESOLVED")"
+    cp "$PACKAGE/Package.resolved" "$PROJECT_RESOLVED"
+}
 
 step_lint() {
     use_xcode
@@ -75,8 +83,13 @@ step_format_lint() { scripts/lint.sh swiftformat; }
 step_build() {
     use_xcode
     # With CI=true the package manifest adds -warnings-as-errors to our own targets.
-    swift build --package-path "$PACKAGE"
+    # T-116: only the pinned versions, and a check that each build checked them out
+    # (SwiftPM otherwise resolves again, quietly, when a pin needs a newer Swift).
+    scripts/check-resolved-pins.py --self-test
+    swift build --package-path "$PACKAGE" --only-use-versions-from-resolved-file
+    scripts/check-resolved-pins.py "$PACKAGE/.build/workspace-state.json"
     xcodebuild_app build
+    scripts/check-resolved-pins.py "$DERIVED_DATA/SourcePackages/workspace-state.json"
 }
 
 # NFR-16 (T-090): the app just built is arm64 only.
@@ -98,7 +111,7 @@ step_test_unit() {
     scripts/check-test-preferences.py --snapshot "$listing"
     scripts/check-test-preferences.py --scan || scan_status=$?
 
-    swift test --package-path "$PACKAGE" --enable-code-coverage || package_status=$?
+    swift test --package-path "$PACKAGE" --only-use-versions-from-resolved-file --enable-code-coverage || package_status=$?
     rm -rf "$RESULT_BUNDLE"
     xcodebuild_app -testPlan Unit -resultBundlePath "$RESULT_BUNDLE" test || app_status=$?
     xcrun xcresulttool get test-results summary --path "$RESULT_BUNDLE" 2>/dev/null |

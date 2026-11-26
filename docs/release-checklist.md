@@ -10,8 +10,8 @@ Nothing below has been done yet: there is no GitHub remote and no Sparkle key. T
 
 | ID | Task | Check | Owner | Result |
 |---|---|---|---|---|
-| S-1 | T-007 | Create the GitHub remote (the maintainer's decision). **CI green on the first push to a GitHub remote:** the first push to `main` runs `ci.yml` green on `macos-15` with Xcode 16.0–16.2 / Swift 6.0.x, as the job log shows (`macos-14` was retired by GitHub on 2026-11-02, T-115). A throwaway pull request with a lint violation turns it red | not assigned | open |
-| S-2 | T-002 | That run's log shows the package built with Xcode 16 | not assigned | open |
+| S-1 | T-007 | Create the GitHub remote (the maintainer's decision). **CI green on the first push to a GitHub remote:** the first push to `main` runs `ci.yml` green on `macos-15` with Xcode 16.3–16.4 / Swift 6.1.x, as the job log shows (`macos-14` was retired by GitHub on 2026-11-02, T-115; Swift 6.1 is the floor the pinned packages need, T-116). A throwaway pull request with a lint violation turns it red | not assigned | open |
+| S-2 | T-002 | That run's log shows the package built with Xcode 16, and `check-resolved-pins` ok for the package and the app (the pinned versions, T-116) | not assigned | open |
 | S-3 | T-004 | That run passes `LaunchUITests.testAppLaunchesWithoutDockIconAndOneStatusItem` and `testQuitMenuItemTerminatesTheApp`. They are skipped on macOS 26 and later | not assigned | open |
 | S-4 | T-008 | That run uploaded `coverage.lcov` and `coverage-summary.txt` | not assigned | open |
 | S-5 | T-089 | `release.yml` run by hand with `dry_run: true` succeeds and needs no secrets | not assigned | open |

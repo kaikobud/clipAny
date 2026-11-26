@@ -52,7 +52,7 @@ status=0
 if [[ -z "${PERF_ONLY:-}" ]]; then
     echo "==> perf [1/2] package timing tests (swift test -c release, ClipPerfKitTests)"
     CLIPANY_PERF=1 PERF_BUDGET_MULTIPLIER="$MULTIPLIER" PERF_REPORT_FILE="$REPORT" \
-        swift test --package-path Packages/ClipAnyKit -c release -Xswiftc -enable-testing \
+        swift test --package-path Packages/ClipAnyKit --only-use-versions-from-resolved-file -c release -Xswiftc -enable-testing \
         --filter ClipPerfKitTests || status=$?
 fi
 
