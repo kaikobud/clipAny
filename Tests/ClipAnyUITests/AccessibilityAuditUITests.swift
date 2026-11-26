@@ -45,35 +45,18 @@ final class AccessibilityAuditUITests: XCTestCase {
     /// item is pinned, so Pins shows its list too.
     func testSettingsPassesAudit() throws {
         for appearance in ["light", "dark"] {
-            try auditSettings(appearance: appearance, language: .english)
+            try auditSettings(appearance: appearance)
         }
     }
 
-    /// The popup and Settings in German (F-56): the longer texts pass the same audits.
-    func testGermanPassesAudit() throws {
-        let harness = UITestApp(
-            seed: ["Rechnung 2024"],
-            extraArguments: ["-previewDelayMs", "<integer>200</integer>"] + SettingsLanguage.german.arguments
-        )
-        harness.launch()
-        XCTAssertTrue(harness.row(containing: "Rechnung 2024, Text, Nicht angeheftet")
-            .waitForExistence(timeout: UITestApp.appearanceTimeout))
-        XCTAssertTrue(harness.app.staticTexts.matching(identifier: "previewMetadata").firstMatch.waitForExistence(timeout: 10))
-        try audit(harness, "German: list and preview")
-        harness.tearDown()
-        try auditSettings(appearance: "light", language: .german)
-    }
-
     /// The "missing" badge and the notice of an item whose file is gone (EC-03), in every
-    /// appearance and in German: both are there, both pass, and ↩ leaves the popup open
-    /// and the pasteboard as it was.
+    /// appearance: both are there, both pass, and ↩ leaves the popup open and the
+    /// pasteboard as it was.
     func testMissingFileBadgeAndNoticePassAudit() throws {
-        let runs = ["light", "dark", "highContrastLight", "highContrastDark"].map { ($0, SettingsLanguage.english) }
-            + [("light", SettingsLanguage.german)]
-        for (appearance, language) in runs {
-            let what = "\(appearance), \(language)"
+        for appearance in ["light", "dark", "highContrastLight", "highContrastDark"] {
+            let what = appearance
             let harness = UITestApp(
-                extraArguments: ["-previewAutoOpen", "<false/>", "-ClipAnyUITestAppearance", appearance] + language.arguments
+                extraArguments: ["-previewAutoOpen", "<false/>", "-ClipAnyUITestAppearance", appearance] + SettingsTabs.englishArguments
             )
             harness.launch()
             defer { harness.tearDown() }
@@ -81,8 +64,7 @@ final class AccessibilityAuditUITests: XCTestCase {
             let gone = URL(fileURLWithPath: "/private/tmp/clipany-uitest-gone-\(UUID().uuidString).pdf")
             harness.pasteboard.clearContents()
             harness.pasteboard.setString(gone.absoluteString, forType: .fileURL)
-            let badge = language == .german ? "Fehlt" : "Missing"
-            let row = harness.rows.matching(NSPredicate(format: "label ENDSWITH %@", ", " + badge)).firstMatch
+            let row = harness.rows.matching(NSPredicate(format: "label ENDSWITH %@", ", Missing")).firstMatch
             XCTAssertTrue(row.waitForExistence(timeout: 10), "\(what): the row says the file is missing")
             try audit(harness, "\(what): missing badge")
 
@@ -96,40 +78,37 @@ final class AccessibilityAuditUITests: XCTestCase {
     }
 
     /// The notice that a copy was not saved because the disk is full (EC-34), in every
-    /// appearance and in German. The failure is reported to the app; no disk is filled.
+    /// appearance. The failure is reported to the app; no disk is filled.
     func testDiskFullNoticePassesAudit() throws {
-        let runs = ["light", "dark", "highContrastLight", "highContrastDark"].map { ($0, SettingsLanguage.english) }
-            + [("light", SettingsLanguage.german)]
-        for (appearance, language) in runs {
+        for appearance in ["light", "dark", "highContrastLight", "highContrastDark"] {
             let harness = UITestApp(
                 seed: ["kept item"],
-                extraArguments: ["-previewAutoOpen", "<false/>", "-ClipAnyUITestAppearance", appearance] + language.arguments
+                extraArguments: ["-previewAutoOpen", "<false/>", "-ClipAnyUITestAppearance", appearance] + SettingsTabs.englishArguments
             )
             harness.launch()
             defer { harness.tearDown() }
             XCTAssertTrue(harness.waitForRowCount(1))
             harness.requestDiskFullReport()
             let notice = harness.app.staticTexts["popupNotice"]
-            XCTAssertTrue(notice.waitForExistence(timeout: 5), "\(appearance), \(language): the notice is shown")
-            let text = language == .german ? "Das Volume ist voll" : "The disk is full"
-            XCTAssertTrue(AuditFilter.text(of: notice).hasPrefix(text), AuditFilter.text(of: notice))
-            try audit(harness, "\(appearance), \(language): disk-full notice")
+            XCTAssertTrue(notice.waitForExistence(timeout: 5), "\(appearance): the notice is shown")
+            XCTAssertTrue(AuditFilter.text(of: notice).hasPrefix("The disk is full"), AuditFilter.text(of: notice))
+            try audit(harness, "\(appearance): disk-full notice")
         }
     }
 
-    private func auditSettings(appearance: String, language: SettingsLanguage) throws {
+    private func auditSettings(appearance: String) throws {
         let harness = UITestApp(
             seed: ["Pinned text"],
-            extraArguments: ["-ClipAnyUITestAppearance", appearance] + language.arguments
+            extraArguments: ["-ClipAnyUITestAppearance", appearance] + SettingsTabs.englishArguments
         )
         harness.launch()
         defer { harness.tearDown() }
         XCTAssertTrue(harness.waitForRowCount(1))
         harness.typeKey("p", modifierFlags: .option)
-        let pinned = harness.rows.matching(NSPredicate(format: "label ENDSWITH %@", language.pinnedRowSuffix)).firstMatch
+        let pinned = harness.rows.matching(NSPredicate(format: "label ENDSWITH %@", ", Pinned")).firstMatch
         XCTAssertTrue(pinned.waitForExistence(timeout: 5), "⌥P pins the item")
         harness.typeKey(",", modifierFlags: .command)
-        for (identifier, title) in zip(SettingsLanguage.tabIdentifiers, language.tabTitles) {
+        for (identifier, title) in zip(SettingsTabs.identifiers, SettingsTabs.titles) {
             XCTAssertTrue(harness.selectSettingsTab(title), "the \(title) tab isn't selected")
             try auditScrolling(harness, tab: identifier, "\(appearance): \(title)")
         }

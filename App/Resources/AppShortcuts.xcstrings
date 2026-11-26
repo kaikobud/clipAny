@@ -5,12 +5,6 @@
       "comment" : "Siri and Spotlight phrase: clears the unpinned history (F-60).",
       "extractionState" : "manual",
       "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "${applicationName}-Verlauf leeren"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -23,12 +17,6 @@
       "comment" : "Siri and Spotlight phrase: deletes a history item by position (F-60).",
       "extractionState" : "manual",
       "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Objekt aus ${applicationName} löschen"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -41,12 +29,6 @@
       "comment" : "Siri and Spotlight phrase: returns the text of a history item by position (F-60).",
       "extractionState" : "manual",
       "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Objekt aus ${applicationName} abrufen"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -59,12 +41,6 @@
       "comment" : "Siri and Spotlight phrase: returns the text of the item selected in the popup (F-60).",
       "extractionState" : "manual",
       "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ausgewähltes Objekt aus ${applicationName} abrufen"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",

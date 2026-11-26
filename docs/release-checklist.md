@@ -17,7 +17,6 @@ Nothing below has been done yet: there is no GitHub remote, no Developer ID cert
 | S-5 | T-089 | `release.yml` run by hand with `dry_run: true` succeeds and needs no secrets | not assigned | open |
 | S-6 | T-089 | Environments: `release-signing` holds the secrets named at the top of `release.yml`, and `release` has required reviewers. Variables `CLIPANY_APPCAST_URL` and `CLIPANY_SPARKLE_PUBLIC_KEY` are set. The `gh-pages` branch exists and serves the appcast over HTTPS | not assigned | open |
 | S-7 | T-088 | The Sparkle private key is backed up where losing this Mac or GitHub doesn't lose it. Without it, installed copies can never be updated | not assigned | open |
-| S-8 | T-083 | A native speaker has reviewed the German text: every Settings tab, the popup, the notices (T-084, T-102), "The history can’t be read" and the Shortcuts phrases | not assigned | open |
 
 ## 2. Before every tag
 

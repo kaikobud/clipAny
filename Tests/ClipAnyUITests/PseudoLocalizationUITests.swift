@@ -1,11 +1,10 @@
 import XCTest
 
-/// Settings in other languages (F-56, NFR-15), set with launch arguments only: the
-/// system's language isn't touched.
+/// Settings under other language settings (F-56, NFR-15), set with launch arguments only:
+/// the system's language isn't touched.
 @MainActor
 final class PseudoLocalizationUITests: XCTestCase {
-    private static let english = SettingsLanguage.english.tabTitles
-    private static let german = SettingsLanguage.german.tabTitles
+    private static let english = SettingsTabs.titles
 
     override func setUp() async throws {
         try await super.setUp()
@@ -24,33 +23,21 @@ final class PseudoLocalizationUITests: XCTestCase {
         XCTAssertGreaterThan(texts.values.reduce(0) { $0 + $1.count }, 120, "the scan found the tabs' texts")
     }
 
-    /// F-56 AC1: with German as the app's language every Settings label is German: the
-    /// tabs, a sample of labels by name, and no text that the English Settings show too,
-    /// apart from data and the few words that are the same in both languages.
-    func testGermanSettingsLabels() {
-        let german = settingsTexts(tabs: Self.german, arguments: SettingsLanguage.german.arguments)
-        for (tab, labels) in Self.germanSample {
-            let missing = Set(labels).subtracting(german[tab, default: []])
-            XCTAssertTrue(missing.isEmpty, "\(tab): missing \(missing)")
-        }
-        let english = settingsTexts(tabs: Self.english, arguments: SettingsLanguage.english.arguments)
-        let sameInBoth: Set = ["Popup", "Position", "Text", "Updates", "Standard", "ms"]
-        for (germanTab, englishTab) in zip(Self.german, Self.english) {
-            let shared = german[germanTab, default: []].intersection(english[englishTab, default: []])
-                .subtracting(sameInBoth)
-                .filter { !Self.isData($0) }
-            XCTAssertTrue(shared.isEmpty, "\(germanTab): still English: \(shared.sorted())")
+    /// F-56 AC1: the app is English only (human decision of 2026-11-26), so with German
+    /// and then Polish as the preferred languages every Settings text is the English one,
+    /// the frameworks' texts (shortcut recorders, standard controls) included: exactly the
+    /// texts of an English run, apart from data.
+    func testOtherSystemLanguagesShowEnglishSettings() {
+        let english = settingsTexts(tabs: Self.english, arguments: SettingsTabs.englishArguments)
+        let other = settingsTexts(tabs: Self.english, arguments: ["-AppleLanguages", "(de, pl)"])
+        for tab in Self.english {
+            let expected = english[tab, default: []].filter { !Self.isData($0) }
+            let shown = other[tab, default: []].filter { !Self.isData($0) }
+            XCTAssertGreaterThan(expected.count, 5, "\(tab): the scan found the tab's texts")
+            XCTAssertEqual(shown.subtracting(expected).sorted(), [], "\(tab): not English")
+            XCTAssertEqual(expected.subtracting(shown).sorted(), [], "\(tab): missing")
         }
     }
-
-    private static let germanSample: [(String, [String])] = [
-        ("Allgemein", ["Start", "Bei der Anmeldung öffnen", "Popup öffnen", "Suchmodus", "Exakt", "Automatisch einsetzen", "Mitteilungen"]),
-        ("Speicher", ["Gesicherte Inhalte", "Text sichern", "Größe des Verlaufs", "Sortieren nach", "Zuletzt kopiert"]),
-        ("Erscheinungsbild", ["Popup öffnen bei", "Mauszeiger", "Menüleistensymbol", "Treffer hervorheben", "Fett", "Fußzeile anzeigen"]),
-        ("Angeheftet", ["Keine angehefteten Objekte. Hefte im Popup ein Objekt mit ⌥P an."]),
-        ("Ignorieren", ["Modus", "Aufgelistete Apps ignorieren", "App hinzufügen …", "Typkennung", "Reguläre Ausdrücke"]),
-        ("Erweitert", ["Aufzeichnung anhalten", "Prüfintervall der Zwischenablage", "Vor dem Leeren nachfragen", "Alle Daten löschen …"]),
-    ]
 
     // MARK: Reading Settings
 
@@ -106,26 +93,14 @@ final class PseudoLocalizationUITests: XCTestCase {
     }
 }
 
-/// A language the app is launched in, with a launch argument only.
-enum SettingsLanguage {
-    case english, german
-
+/// The Settings tabs, and the launch argument that makes English the preferred language
+/// (the app has no other since 2026-11-26; the argument keeps the runs independent of the
+/// system's language list).
+enum SettingsTabs {
     /// `SettingsTab` raw values, in the tabs' order.
-    static let tabIdentifiers = ["general", "storage", "appearance", "pins", "ignore", "advanced"]
+    static let identifiers = ["general", "storage", "appearance", "pins", "ignore", "advanced"]
 
-    var arguments: [String] {
-        ["-AppleLanguages", self == .german ? "(de)" : "(en)"]
-    }
+    static let titles = ["General", "Storage", "Appearance", "Pins", "Ignore", "Advanced"]
 
-    var tabTitles: [String] {
-        switch self {
-        case .english: ["General", "Storage", "Appearance", "Pins", "Ignore", "Advanced"]
-        case .german: ["Allgemein", "Speicher", "Erscheinungsbild", "Angeheftet", "Ignorieren", "Erweitert"]
-        }
-    }
-
-    /// How a pinned row's VoiceOver label ends.
-    var pinnedRowSuffix: String {
-        self == .german ? ", Angeheftet" : ", Pinned"
-    }
+    static let englishArguments = ["-AppleLanguages", "(en)"]
 }

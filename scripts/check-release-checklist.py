@@ -12,8 +12,8 @@ import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 # Manual checks without an open box: the first CI run, the real-budget performance runs,
-# the VoiceOver checks and the German review.
-ALSO = ["T-007", "T-074", "T-075", "T-076", "T-077", "T-078", "T-079", "T-080", "T-082", "T-083"]
+# the VoiceOver checks. (T-083's German review went with German, T-103.)
+ALSO = ["T-007", "T-074", "T-075", "T-076", "T-077", "T-078", "T-079", "T-080", "T-082"]
 FIRST_PUSH = "CI green on the first push to a GitHub remote"
 
 

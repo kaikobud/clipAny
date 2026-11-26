@@ -31,48 +31,40 @@ struct LocalizationCatalogTests {
         #expect(phrases == usedPhrases, "App Shortcut phrases")
     }
 
-    /// F-56 AC1: every Settings string has a German translation, with the same arguments
-    /// as the English one. So has every other string (German popups and alerts).
-    @Test func testGermanCatalogCoversSettings() throws {
-        let catalog = try Catalog.localizable()
-        let settings = try SourceStrings.keys(under: ["Packages/ClipAnyKit/Sources/ClipSettingsUI"])
-        #expect(settings.count > 150)
-        let german = Dictionary(uniqueKeysWithValues: catalog.entries.map { (Catalog.normalized($0.key), $0.value.localizations["de"]) })
-        for key in settings {
-            #expect(german[key]??.stringUnit?.value.isEmpty == false, "Settings: no German for “\(key)”")
-        }
+    /// F-56 AC2: English is the only language (human decision of 2026-11-26). Every entry
+    /// of both catalogs has an English value and nothing else, so a translation added
+    /// later fails here first.
+    @Test func testCatalogsAreEnglishOnly() throws {
         for catalog in try Catalog.all() {
+            #expect(!catalog.entries.isEmpty, "\(catalog.name)")
             for (key, entry) in catalog.entries {
-                let german = try #require(entry.localizations["de"]?.stringUnit?.value, "\(catalog.name): no German for “\(key)”")
-                let english = try #require(entry.localizations["en"]?.stringUnit?.value)
-                #expect(Catalog.arguments(in: german) == Catalog.arguments(in: english), "\(catalog.name): “\(key)” → “\(german)”")
+                #expect(Set(entry.localizations.keys) == ["en"], "\(catalog.name): “\(key)” has \(entry.localizations.keys.sorted())")
             }
         }
-        // The names and units that are the same in both languages; anything else equal to
-        // its English is a forgotten translation.
-        let same = Set(catalog.entries.filter { $0.value.localizations["de"]?.stringUnit?.value == $0.key }.keys)
-        #expect(same == ["Mission Control", "Popup", "Position", "Standard", "Text", "Updates", "ms", "—"])
     }
 
-    /// F-56 AC2: a string without a German translation shows in English, never as a raw
-    /// key: the key is the English text itself, which is what the lookup returns for a
-    /// string that the German table lacks. Checked on the compiled catalog.
-    @Test func testMissingTranslationFallsBackToEnglish() throws {
+    /// F-56 AC1: whatever the system's language, the interface is in English and never
+    /// shows a raw key. The compiled catalog has an English table only, so English is the
+    /// language chosen for a German or Polish system; and every key is its English text,
+    /// so even a failed lookup shows English.
+    @Test func testOtherSystemLanguagesShowEnglish() throws {
         for catalog in try Catalog.all() {
             for (key, entry) in catalog.entries {
                 #expect(entry.localizations["en"]?.stringUnit?.value == key, "\(catalog.name): the key “\(key)” isn't its English text")
             }
         }
-        let missing = "Launch at login"
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("clipany-catalog-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
-        let german = try CompiledCatalog.compile(Catalog.url("Localizable"), removingGermanOf: missing, in: directory)
+        let languages = try CompiledCatalog.compile(Catalog.url("Localizable"), in: directory)
+        #expect(languages == ["en"])
 
-        #expect(german.localizedString(forKey: "General", value: nil, table: nil) == "Allgemein")
-        #expect(german.localizedString(forKey: missing, value: nil, table: nil) == "Launch at login")
-        #expect(String(localized: "Launch at login", bundle: german) == "Launch at login")
-        #expect(String(localized: "Storage", bundle: german) == "Speicher")
+        for preferences in [["de"], ["pl"], ["de-DE", "pl-PL"]] {
+            #expect(Bundle.preferredLocalizations(from: languages, forPreferences: preferences) == ["en"], "\(preferences)")
+        }
+        let english = try #require(Bundle(url: directory.appendingPathComponent("en.lproj")))
+        #expect(String(localized: "Launch at login", bundle: english) == "Launch at login")
+        #expect(english.localizedString(forKey: "Storage", value: nil, table: nil) == "Storage")
     }
 }
 
@@ -132,36 +124,23 @@ private struct Catalog: Decodable {
     static func normalized(_ key: String) -> String {
         key.replacing(/%(?:\d+\$)?(?:@|lld)/, with: "%@")
     }
-
-    /// The arguments of a format string, sorted ("%@", "%lld", "${applicationName}").
-    static func arguments(in text: String) -> [String] {
-        text.matches(of: /%(?:\d+\$)?(?:@|lld)|\$\{applicationName\}/)
-            .map { String($0.output).replacing(/\d+\$/, with: "") }
-            .sorted()
-    }
 }
 
 /// The real catalog compiled with Xcode's `xcstringstool`.
 private enum CompiledCatalog {
-    /// The German table as a bundle, without `key`'s German translation.
-    static func compile(_ catalog: URL, removingGermanOf key: String, in directory: URL) throws -> Bundle {
-        var root = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: catalog)) as? [String: Any])
-        var strings = try #require(root["strings"] as? [String: Any])
-        var entry = try #require(strings[key] as? [String: Any])
-        var localizations = try #require(entry["localizations"] as? [String: Any])
-        #expect(localizations.removeValue(forKey: "de") != nil)
-        entry["localizations"] = localizations
-        strings[key] = entry
-        root["strings"] = strings
-        let copy = directory.appendingPathComponent("Localizable.xcstrings")
-        try JSONSerialization.data(withJSONObject: root).write(to: copy)
+    /// Compiles `catalog` into `directory` and returns the languages it wrote a table
+    /// for (one `<language>.lproj` folder each).
+    static func compile(_ catalog: URL, in directory: URL) throws -> [String] {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/xcrun")
-        process.arguments = ["xcstringstool", "compile", copy.path, "--output-directory", directory.path]
+        process.arguments = ["xcstringstool", "compile", catalog.path, "--output-directory", directory.path]
         try process.run()
         process.waitUntilExit()
         #expect(process.terminationStatus == 0)
-        return try #require(Bundle(url: directory.appendingPathComponent("de.lproj")))
+        return try FileManager.default.contentsOfDirectory(atPath: directory.path)
+            .filter { $0.hasSuffix(".lproj") }
+            .map { String($0.dropLast(".lproj".count)) }
+            .sorted()
     }
 }
 

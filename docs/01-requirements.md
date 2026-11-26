@@ -339,7 +339,7 @@ Conventions: "the popup" is the floating history panel. "Item N" is the N-th vis
 
 **F-55 Automatic updates.** 1. Given a newer signed version is in the appcast, when "Check for updates now" is clicked, then the update dialog offers it. 2. With auto-check off, clipAny makes zero network requests over 24 h (NFR-08).
 
-**F-56 Localization.** 1. Given the system language is German and a German catalog exists, then all Settings labels are in German. 2. A missing translation falls back to English. No raw key is shown.
+**F-56 Localization.** *Changed by human decision of 2026-11-26: clipAny ships in English only. The strings stay in String Catalogs (NFR-15), so a language can be added later.* 1. Whatever the system language (for example German or Polish), the interface is in English. No raw key is shown. 2. The String Catalogs hold English only. (Until 2026-11-26: 1. given the system language is German and a German catalog exists, all Settings labels are in German; 2. a missing translation falls back to English.)
 
 **F-57 VoiceOver.** 1. Given VoiceOver is on, when the popup opens, then VoiceOver announces the search field. Moving down announces the item's title, its type (text/image/file), and whether it is pinned.
 

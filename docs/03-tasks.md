@@ -1576,6 +1576,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 
 ### - [x] T-083 · Localization: String Catalogs, German, fallback, pseudo-localisation
 - **Module:** all UI modules + App · **Covers:** F-56, NFR-15 · **Depends on:** T-082 · **Size:** M
+- **Changed 2026-11-26 (human decision, T-103):** English only. The German translations, the German tests (`testGermanCatalogCoversSettings`, `testMissingTranslationFallsBackToEnglish`, `testGermanSettingsLabels`, `testGermanPassesAudit` and the German audit runs) and the German review (release checklist S-8) are gone; the String Catalogs, `no_hardcoded_ui_strings` and the pseudo-localization test stay. The text below is the task as it was verified.
 - **Files:** `Kit/S/<UI targets>/Resources/Localizable.xcstrings`, `App/Resources/Localizable.xcstrings`, `Package.swift` (`defaultLocalization: "en"`, resources), `.swiftlint.yml` (`no_hardcoded_ui_strings`: `Text("…")` / `Button("…")` literals without `LocalizedStringKey` comments), `Kit/T/ClipSharedTests/LocalizationCatalogTests.swift`, `Tests/ClipAnyUITests/PseudoLocalizationUITests.swift`
 - **Outline:**
   - Every user-facing string goes through `String(localized:bundle: .module)` or `LocalizedStringKey` with a bundle.
@@ -1664,7 +1665,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     (T-102:
     - **Error:** `HistoryStoreError.diskFull`, recognised by `DiskFull` from `SQLITE_FULL`, `ENOSPC`, `EDQUOT` (also behind an SQLite I/O error and as a Foundation error). The monitor sees it through `DiskFullReporting` (ClipShared) and emits `MonitorEvent.diskFull`.
     - **Notice:** T-084's `PopupNotice`. With the popup closed it waits for the next opening. If a later copy was saved meanwhile, it says that an earlier copy was not saved, because ⌘V no longer pastes it.
-    - **Audits:** `AccessibilityAuditUITests.testDiskFullNoticePassesAudit` (four appearances and German; DEBUG request `reportDiskFull`). German not reviewed by a native speaker.
+    - **Audits:** `AccessibilityAuditUITests.testDiskFullNoticePassesAudit` (four appearances and German, the German run removed by T-103; DEBUG request `reportDiskFull`). German not reviewed by a native speaker.
     - **Only records:** other writes that fail on a full disk (touch, pin, edit, create from search) are still only logged.)
   - [x] The notice passes the T-082 audits and has German text (not reviewed by a native speaker, as T-083).
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
@@ -1683,6 +1684,8 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - [ ] Tests:
     - `LocalizationCatalogTests.testCatalogsAreEnglishOnly` (F-56 AC2; fails if a `de` entry is put back)
     - `LocalizationCatalogTests.testOtherSystemLanguagesShowEnglish` (F-56 AC1; replaces `testMissingTranslationFallsBackToEnglish`)
+    - `PseudoLocalizationUITests.testOtherSystemLanguagesShowEnglishSettings` (F-56 AC1, end to end: launched with German and Polish preferred, Settings shows exactly the English texts; replaces `testGermanSettingsLabels`)
+    - `InfoPlistTests.testAppIsEnglishOnly` (F-56 AC2: the built app's only language folder is `en.lproj`)
     - `LocalizationCatalogTests.testNoStaleOrMissingEntries` and `PseudoLocalizationUITests.testNoUnlocalizedTextInSettings` still pass (NFR-15)
   - [ ] `scripts/check-release-checklist.py` passes without row S-8
   - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
