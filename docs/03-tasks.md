@@ -1888,7 +1888,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
       - **Left as it is:** if the app exits while it is still overwriting a large blob, the rest is overwritten at the next launch (orphan sweep).)
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-093 · Maximum item size (skip or truncate, with a notice)
+### - [x] T-093 · Maximum item size (skip or truncate, with a notice)
 - **Module:** ClipboardMonitor + App + Settings (UI) · **Covers:** F-66, EC-01 · **Depends on:** T-021, T-036 · **Size:** M
 - **Files:** `Kit/S/ClipMonitor/{PasteboardService,CaptureFilter}.swift` (size check per representation before building), `App/Sources/CaptureCoordinator.swift` (one-time notice per change), `Kit/S/ClipSettingsUI/StorageTab.swift`, `Kit/T/ClipMonitorTests/MaxItemSizeTests.swift`, `Tests/ClipAnyPerfTests/PopupOpenPerformanceTests.swift`
 - **Outline:**
@@ -1896,7 +1896,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - Truncate mode applies to text only (I-14).
   - The notice is a transient banner in the popup and a notification if F-59 is on.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `MaxItemSizeTests.testSixtyMBTextSkippedWithNotice` (F-66 AC1)
     - `MaxItemSizeTests.testNoticeShownOncePerCopy` (F-66 AC1)
     - `MaxItemSizeTests.testTruncateModeTruncatesText`
@@ -1904,13 +1904,14 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `MaxItemSizeTests.testReadingStopsOnceLimitExceeded`
     - `PopupOpenPerformanceTests.testPopupUnder100msAfterOversizeCopy` (F-66 AC1)
     - `MaxItemSizeTests.testTruncatedTextSavedWithNotice`
-    (T-093, done but not verified:
+    (T-093:
     - **Where the tests are:** `testSixtyMBTextSkippedWithNotice`, `testNoticeShownOncePerCopy` and `testTruncatedTextSavedWithNotice` are app-hosted (`Tests/ClipAnyAppTests/MaxItemSizeTests.swift`, through the real composition root); the truncate, image and reading tests are in `Kit/T/ClipMonitorTests/MaxItemSizeTests.swift`.
     - **Before:** "Skip" already stopped reading at the limit and emitted `tooLarge`, but nothing said so; "Truncate" had no limit at all, so images and files of any size were stored. `testTruncateModeTruncatesText` and `testImagesOverLimitSkippedEvenInTruncate` fail on the code before the change.
     - **Truncate (I-14):** reading still stops at the limit; a copy of text only (no image or file type) then keeps its first item's plain text, cut to the limit on a character boundary, and drops rich text; the monitor records it and emits `truncated`. Images and files over the limit are skipped in both modes.
     - **Notice:** `PopupNotice.copyTooLarge` / `copyTruncated` with the limit in MB, once per copy (the monitor reads each change once), at the next opening if the popup is closed, plus a notification if F-59 is on. The disk-full hook became one `copyNotice` hook for both.
-    - **Settings › Storage › Large copies:** the limit (1 to 500 MB, field and stepper) and a toggle for "Truncate". A toggle, not a menu, so the audits need no new filter.)
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - **Settings › Storage › Large copies:** the limit (1 to 500 MB, field and stepper) and a toggle for "Truncate" ("Save larger text copies cut to this size"; no comma, which the pseudo-localization reading splits on). A toggle, not a menu, so the audits need no new filter. The "MB" unit is shown like "days": hiding it from VoiceOver inside the row gave a parent/child mismatch in the audit (gate attempt 1, cause inferred).
+    - **Timing:** the perf test reports `copy_handled_ms`, the time until the 60 MB copy's event is handled (435 ms in the passing run, 448 ms alone). In gate attempt 2 it took over 30 s once; not reproduced, cause unknown.)
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [x] T-094 · Per-item expiry and the global "older than N days" rule
 - **Module:** HistoryStore + App + PopupUI + Settings (UI) · **Covers:** F-63 · **Depends on:** T-092 · **Size:** M
