@@ -8,6 +8,10 @@ public enum PopupNotice: Sendable, Equatable {
     case diskFull
     /// As ``diskFull``, but a later copy was saved before the popup showed it.
     case diskWasFull
+    /// The last copy was over the maximum item size (in MB) and wasn't saved (F-66).
+    case copyTooLarge(limitMB: Int)
+    /// The last copy was over the maximum item size; its text was saved cut to it (F-66, I-14).
+    case copyTruncated(limitMB: Int)
 
     /// Also spoken by VoiceOver.
     public var message: String {
@@ -26,6 +30,16 @@ public enum PopupNotice: Sendable, Equatable {
             String(
                 localized: "The disk was full, so an earlier copy was not saved.",
                 comment: "Popup notice: a later copy was saved again (EC-34)."
+            )
+        case let .copyTooLarge(limit):
+            String(
+                localized: "The last copy was larger than \(limit) MB, so it was not saved. ⌘V still pastes it.",
+                comment: "Popup notice: a copy over the maximum item size wasn't saved (F-66). The argument is the limit in MB."
+            )
+        case let .copyTruncated(limit):
+            String(
+                localized: "The last copy was larger than \(limit) MB, so only its first \(limit) MB of text were saved.",
+                comment: "Popup notice: a text copy over the maximum item size was saved cut (F-66). The argument is the limit in MB."
             )
         }
     }

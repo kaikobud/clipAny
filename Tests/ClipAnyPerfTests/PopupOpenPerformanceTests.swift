@@ -1,4 +1,5 @@
 import AppKit
+import ClipPopupUI
 import ClipShared
 import XCTest
 @testable import ClipAnyApp
@@ -60,6 +61,42 @@ final class PopupOpenPerformanceTests: XCTestCase {
         measure(metrics: [XCTClockMetric()], options: options) {
             _ = openAndClose(harness)
         }
+    }
+
+    /// F-66 AC1: right after a 60 MB copy is skipped (the defaults: 50 MB, Skip), the
+    /// popup still opens in under 100 ms (median), shows the notice, and lists nothing new.
+    func testPopupUnder100msAfterOversizeCopy() async throws {
+        let harness = try XCTUnwrap(harness)
+        XCTAssertNotNil(openAndClose(harness), "warm-up opening never committed")
+        let handled = harness.environment.capture.handledEventCount
+        await harness.copyOffMain(String(repeating: "x", count: 60 * 1_048_576))
+        await harness.environment.monitor?.tick()
+        let skipped = await harness.waitUntil(timeout: 30) { harness.environment.capture.handledEventCount > handled }
+        XCTAssertTrue(skipped, "the oversize copy was handled")
+
+        let before = harness.signposts.durations(.popupOpen).count
+        harness.popup.open(from: .hotkey)
+        XCTAssertTrue(spinRunLoop { harness.signposts.durations(.popupOpen).count > before })
+        let first = try XCTUnwrap(harness.signposts.durations(.popupOpen).last)
+        XCTAssertEqual(harness.environment.viewModel.notice, .copyTooLarge(limitMB: 50))
+        XCTAssertEqual(harness.environment.viewModel.rows.count, 1000, "nothing was recorded")
+        harness.popup.close(reason: .escape)
+        spinRunLoop(timeout: 0.05) { false }
+
+        var samples = [PerfStatistics.milliseconds(first)]
+        for _ in 0 ..< 20 {
+            try samples.append(PerfStatistics.milliseconds(XCTUnwrap(openAndClose(harness))))
+        }
+        let median = try XCTUnwrap(PerfStatistics.median(samples))
+        let budget = PerfBudget.scaled(PerfBudget.popupOpenMilliseconds)
+        PerfReport.record("popupOpenAfterOversizeCopy", [
+            ("iterations", "\(samples.count)"),
+            ("first_ms", PerfReport.format(samples[0])),
+            ("median_ms", PerfReport.format(median)),
+            ("max_ms", PerfReport.format(samples.max() ?? 0)),
+            ("budget_ms", PerfReport.format(budget)),
+        ])
+        XCTAssertLessThan(median, budget, "F-66 AC1: median popup open \(median) ms after a 60 MB copy")
     }
 
     /// Opens the popup as the hotkey does, waits for the `popupOpen` interval to end

@@ -144,9 +144,9 @@ final class AppEnvironment {
         let notifications = notifications
         capture.itemRecorded = { summary in notifications.itemRecorded(summary) }
         // EC-34: say it in the popup, and as a notification if those are on.
-        capture.diskDidFill = { [weak viewModel] in
-            viewModel?.show(.diskFull)
-            notifications.copyNotSaved()
+        capture.copyNotice = { [weak viewModel] notice in
+            viewModel?.show(notice)
+            notifications.copyNotSaved(notice)
         }
         capture.copySavedAfterDiskFull = { [weak viewModel] in viewModel?.copyWasSaved() }
         popupCoordinator.onItemSelected = { id in notifications.itemSelected(id) }

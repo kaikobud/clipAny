@@ -74,7 +74,19 @@ public actor PasteboardService: PasteboardAccessing {
             }
             switch readItems(typeLists, limits: limits) {
             case let .tooLarge(bytes):
-                return .tooLarge(bytes: bytes)
+                guard limits.truncatesText, let limit = limits.maxTotalBytes,
+                      let text = truncatedText(typeLists, allTypes, limit: limit)
+                else {
+                    return .tooLarge(bytes: bytes)
+                }
+                if pasteboard.changeCount == before {
+                    let item = [TypedData(type: PasteboardType.plainText, data: text)]
+                    return .truncated(
+                        PasteboardSnapshot(changeCount: before, items: [item], types: [PasteboardType.plainText]),
+                        bytes: bytes
+                    )
+                }
+                logger.info("change count moved during read attempt \(attempt, privacy: .public)")
             case let .items(items):
                 if pasteboard.changeCount == before {
                     return .snapshot(PasteboardSnapshot(changeCount: before, items: items, types: allTypes))
@@ -107,6 +119,27 @@ public actor PasteboardService: PasteboardAccessing {
             items.append(item)
         }
         return .items(items)
+    }
+
+    /// F-66 truncate mode (I-14): the first item's plain text cut to `limit` bytes, on a
+    /// character boundary. `nil` (skip) when the copy holds an image or a file, or no plain text.
+    private func truncatedText(_ typeLists: [[String]], _ allTypes: Set<String>, limit: Int64) -> Data? {
+        let nonText = Set(PasteboardType.imagePreference + [PasteboardType.fileURL, PasteboardType.legacyFilenames])
+        guard allTypes.isDisjoint(with: nonText), typeLists.first?.contains(PasteboardType.plainText) == true,
+              let data = pasteboard.data(itemIndex: 0, type: PasteboardType.plainText)
+        else { return nil }
+        return Self.utf8Prefix(data, maxBytes: Int(clamping: limit))
+    }
+
+    /// At most `maxBytes` of UTF-8 `data`, never cutting a character in two.
+    static func utf8Prefix(_ data: Data, maxBytes: Int) -> Data {
+        guard data.count > maxBytes else { return data }
+        var end = data.startIndex + max(maxBytes, 0)
+        // A continuation byte (10xxxxxx) at the cut belongs to the character before it.
+        while end > data.startIndex, data[end] & 0b1100_0000 == 0b1000_0000 {
+            end -= 1
+        }
+        return data[data.startIndex ..< end]
     }
 
     static func shouldRead(_ type: String) -> Bool {

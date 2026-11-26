@@ -208,8 +208,8 @@ public actor ClipboardMonitor {
     }
 
     private var snapshotLimits: SnapshotLimits {
-        // TODO(T-093): truncate mode keeps reading text over the limit and truncates it (I-14).
-        SnapshotLimits(maxTotalBytes: rules.oversizeBehaviour == .skip ? rules.maxItemBytes : nil)
+        // F-66: reading stops at the limit; "Truncate" keeps a text copy's text, cut (I-14).
+        SnapshotLimits(maxTotalBytes: rules.maxItemBytes, truncatesText: rules.oversizeBehaviour == .truncate)
     }
 
     /// EC-25: clipAny wrote this item itself, so only its last-copied time moves.
@@ -235,6 +235,10 @@ public actor ClipboardMonitor {
             emit(.skipped(.privacyMarker(marker)))
         case let .tooLarge(bytes):
             emit(.tooLarge(bytes: bytes))
+        case let .truncated(snapshot, bytes):
+            lastChangeCount = snapshot.changeCount
+            await capture(snapshot, runtime: runtime)
+            emit(.truncated(bytes: bytes))
         case .unstable:
             emit(.skipped(.unstable))
         case .empty:

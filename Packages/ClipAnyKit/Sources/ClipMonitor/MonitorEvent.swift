@@ -17,8 +17,11 @@ public enum MonitorEvent: Sendable, Equatable {
     case forgotten(ItemID)
     /// The copy was not recorded.
     case skipped(SkipReason)
-    /// The copy is above the maximum item size (F-66).
+    /// The copy is above the maximum item size (F-66) and was not recorded.
     case tooLarge(bytes: Int64)
+    /// The copy was above the maximum item size and its text was recorded cut to the
+    /// limit ("Truncate", F-66).
+    case truncated(bytes: Int64)
     /// The copy could not be stored: the disk is full (EC-34).
     case diskFull
     /// Items evicted by the size limit while recording (F-35).

@@ -22,7 +22,7 @@ These are the limits that affect what you copy:
 
 Three details about the 50 MB limit:
 
-- **There is no message today.** A copy over 50 MB is skipped silently. The message, the setting to change the limit (1 to 500 MB) and the option to shorten long text instead are **planned** (T-093).
+- **The popup says so** (at the next opening if it is closed), once for each copy, and a notification is shown if those are on (T-093). Settings › Storage › Large copies changes the limit (1 to 500 MB) and can keep the **text** of a larger copy instead, cut to the limit (its formatting is dropped). Images and files over the limit are never cut, always skipped.
 - **Files copied in Finder rarely reach it.** clipAny saves where the file is, not what is in it. A 4 GB video is fine.
 - **Large pictures can reach it.** Many apps copy a picture in several formats at once, and uncompressed TIFF is big. An 8K picture (7680 × 4320) is about 127 MB as uncompressed TIFF, so that copy would be skipped.
 
@@ -88,4 +88,4 @@ I found these by reading the code. I did not run tests for them.
 1. **There is no total disk limit.** Only the number of items and the size of each are capped. The theoretical worst case is about 10 GB at 200 items and about 490 GB at 9,999 items, plus pinned items. Settings › Storage shows the current size. This stays as it is for now (decided on 2026-11-24).
 2. ~~If the disk is full, the copy is not saved and no message appears.~~ **Fixed** (T-102): the popup says so (at the next opening if it is closed), and a notification is shown if those are on. The copy itself is still not saved, ⌘V still pastes it, and nothing is deleted to make room.
 3. ~~Two multi-image copies that start with the same image are treated as the same item.~~ **Fixed** (T-101): every image counts, in order, so A + B and A + C are two items. A multi-image item saved before the fix keeps its old key, so copying it again adds a new item.
-4. **Copies over 50 MB are skipped without a message** until T-093.
+4. ~~Copies over 50 MB are skipped without a message.~~ **Fixed** (T-093): the popup says so, and the limit and the "cut text" option are in Settings › Storage.

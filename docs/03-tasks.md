@@ -1903,6 +1903,13 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `MaxItemSizeTests.testImagesOverLimitSkippedEvenInTruncate`
     - `MaxItemSizeTests.testReadingStopsOnceLimitExceeded`
     - `PopupOpenPerformanceTests.testPopupUnder100msAfterOversizeCopy` (F-66 AC1)
+    - `MaxItemSizeTests.testTruncatedTextSavedWithNotice`
+    (T-093, done but not verified:
+    - **Where the tests are:** `testSixtyMBTextSkippedWithNotice`, `testNoticeShownOncePerCopy` and `testTruncatedTextSavedWithNotice` are app-hosted (`Tests/ClipAnyAppTests/MaxItemSizeTests.swift`, through the real composition root); the truncate, image and reading tests are in `Kit/T/ClipMonitorTests/MaxItemSizeTests.swift`.
+    - **Before:** "Skip" already stopped reading at the limit and emitted `tooLarge`, but nothing said so; "Truncate" had no limit at all, so images and files of any size were stored. `testTruncateModeTruncatesText` and `testImagesOverLimitSkippedEvenInTruncate` fail on the code before the change.
+    - **Truncate (I-14):** reading still stops at the limit; a copy of text only (no image or file type) then keeps its first item's plain text, cut to the limit on a character boundary, and drops rich text; the monitor records it and emits `truncated`. Images and files over the limit are skipped in both modes.
+    - **Notice:** `PopupNotice.copyTooLarge` / `copyTruncated` with the limit in MB, once per copy (the monitor reads each change once), at the next opening if the popup is closed, plus a notification if F-59 is on. The disk-full hook became one `copyNotice` hook for both.
+    - **Settings › Storage › Large copies:** the limit (1 to 500 MB, field and stepper) and a toggle for "Truncate". A toggle, not a menu, so the audits need no new filter.)
   - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [x] T-094 · Per-item expiry and the global "older than N days" rule

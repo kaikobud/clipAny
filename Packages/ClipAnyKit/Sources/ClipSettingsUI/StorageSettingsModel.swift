@@ -17,7 +17,7 @@ public final class StorageSettingsModel {
     /// What the last export or import did (F-62), shown under its buttons.
     public internal(set) var transferMessage: String?
 
-    @ObservationIgnored private let settings: SettingsStore
+    @ObservationIgnored let settings: SettingsStore
     @ObservationIgnored private(set) weak var maintenance: (any SettingsMaintenanceActions)?
     @ObservationIgnored private let clock: any Clock<Duration>
     @ObservationIgnored private(set) var pendingRetention: Task<Void, Never>?

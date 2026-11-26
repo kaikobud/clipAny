@@ -73,6 +73,18 @@
         }
       }
     },
+    "A larger copy isn’t saved, and the popup says so. Images and files are never cut." : {
+      "comment" : "Settings: note under the maximum item size (F-66).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A larger copy isn’t saved, and the popup says so. Images and files are never cut."
+          }
+        }
+      }
+    },
     "A pattern of only spaces would ignore almost everything." : {
       "comment" : "Settings › Ignore: inline error for a blank regular expression (F-40).",
       "extractionState" : "manual",
@@ -885,6 +897,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Copies the text recognised in this image."
+          }
+        }
+      }
+    },
+    "Copy cut short" : {
+      "comment" : "Notification title: a copy over the maximum item size was saved cut (F-66).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy cut short"
           }
         }
       }
@@ -1729,6 +1753,18 @@
         }
       }
     },
+    "Large copies" : {
+      "comment" : "Settings › Storage section title (F-66).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Large copies"
+          }
+        }
+      }
+    },
     "Last copied" : {
       "comment" : "A sort order (Settings › Storage, F-36) and a preview metadata label (F-31).",
       "extractionState" : "manual",
@@ -1825,6 +1861,18 @@
         }
       }
     },
+    "MB" : {
+      "comment" : "Settings: the unit after Maximum item size (megabytes).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MB"
+          }
+        }
+      }
+    },
     "Maximum age" : {
       "comment" : "Settings: the age after which items are deleted, in days (F-63).",
       "extractionState" : "manual",
@@ -1833,6 +1881,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Maximum age"
+          }
+        }
+      }
+    },
+    "Maximum item size" : {
+      "comment" : "Settings: the largest copy that is saved, in MB (F-66).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maximum item size"
           }
         }
       }
@@ -2797,6 +2857,18 @@
         }
       }
     },
+    "Save the text of a larger copy, cut to this size" : {
+      "comment" : "Settings: instead of skipping a too-large copy (F-66).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save the text of a larger copy, cut to this size"
+          }
+        }
+      }
+    },
     "Saved content" : {
       "comment" : "Settings › Storage section title (F-07).",
       "extractionState" : "manual",
@@ -3417,6 +3489,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The item is on the clipboard: press ⌘V to paste it yourself. To paste it for you, %@ needs Accessibility access, which lets it send ⌘V to the app you were using. It doesn't read your screen or your keystrokes."
+          }
+        }
+      }
+    },
+    "The last copy was larger than %lld MB, so it was not saved. ⌘V still pastes it." : {
+      "comment" : "Popup notice: a copy over the maximum item size wasn't saved (F-66). The argument is the limit in MB.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The last copy was larger than %lld MB, so it was not saved. ⌘V still pastes it."
+          }
+        }
+      }
+    },
+    "The last copy was larger than %lld MB, so only its first %lld MB of text were saved." : {
+      "comment" : "Popup notice: a text copy over the maximum item size was saved cut (F-66). The argument is the limit in MB.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The last copy was larger than %lld MB, so only its first %lld MB of text were saved."
           }
         }
       }

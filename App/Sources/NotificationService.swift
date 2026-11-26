@@ -99,14 +99,14 @@ final class NotificationService {
     }
 
     /// A copy was not saved because the disk is full (EC-34). Quotes no content.
-    func copyNotSaved() {
-        post(
-            ClipNotification(
-                title: String(localized: "Copy not saved", comment: "Notification title: the disk is full (EC-34)."),
-                body: PopupNotice.diskFull.message
-            ),
-            about: "copy not saved"
-        )
+    /// EC-34, F-66: the popup's notice as a notification. A truncated copy was saved, in part.
+    func copyNotSaved(_ notice: PopupNotice = .diskFull) {
+        let title = if case .copyTruncated = notice {
+            String(localized: "Copy cut short", comment: "Notification title: a copy over the maximum item size was saved cut (F-66).")
+        } else {
+            String(localized: "Copy not saved", comment: "Notification title: the disk is full (EC-34).")
+        }
+        post(ClipNotification(title: title, body: notice.message), about: "copy not saved")
     }
 
     private func post(title: String, _ summary: ClipSummary) {

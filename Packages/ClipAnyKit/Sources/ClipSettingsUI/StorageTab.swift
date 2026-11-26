@@ -70,6 +70,7 @@ struct StorageTab: View {
                         .accessibilityIdentifier("databaseSize")
                 }
             }
+            itemSizeSection
             expirySection
             transferSection
         }
@@ -114,6 +115,49 @@ struct StorageTab: View {
             ))
             .font(.caption)
             .settingsNoteStyle()
+        }
+    }
+
+    /// F-66: the maximum item size, and what happens to a larger copy.
+    private var itemSizeSection: some View {
+        Section(String(localized: "Large copies", comment: "Settings › Storage section title (F-66).")) {
+            LabeledContent(String(localized: "Maximum item size", comment: "Settings: the largest copy that is saved, in MB (F-66).")) {
+                HStack {
+                    TextField(
+                        String(localized: "Maximum item size", comment: "Settings: the largest copy that is saved, in MB (F-66)."),
+                        value: $model.maxItemSizeMB,
+                        format: .number
+                    )
+                    .labelsHidden()
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: 60)
+                    .accessibilityIdentifier("maxItemSizeField")
+                    Stepper(
+                        String(localized: "Maximum item size", comment: "Settings: the largest copy that is saved, in MB (F-66)."),
+                        value: $model.maxItemSizeMB,
+                        in: model.maxItemSizeRange
+                    )
+                    .labelsHidden()
+                    .accessibilityIdentifier("maxItemSizeStepper")
+                    Text(String(localized: "MB", comment: "Settings: the unit after Maximum item size (megabytes)."))
+                        .accessibilityHidden(true)
+                }
+            }
+            Toggle(
+                String(
+                    localized: "Save the text of a larger copy, cut to this size",
+                    comment: "Settings: instead of skipping a too-large copy (F-66)."
+                ),
+                isOn: $model.truncatesLargeText
+            )
+            .accessibilityIdentifier("truncateLargeTextToggle")
+            Text(String(
+                localized: "A larger copy isn’t saved, and the popup says so. Images and files are never cut.",
+                comment: "Settings: note under the maximum item size (F-66)."
+            ))
+            .font(.caption)
+            .settingsNoteStyle()
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 

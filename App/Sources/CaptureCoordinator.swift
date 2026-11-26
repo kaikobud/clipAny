@@ -1,5 +1,6 @@
 import ClipMenuBar
 import ClipMonitor
+import ClipPopupUI
 import ClipSearch
 import ClipSettings
 import ClipShared
@@ -33,8 +34,9 @@ final class CaptureCoordinator {
     /// F-59: an item was recorded or merged (never for a skipped copy).
     var itemRecorded: (@MainActor (ClipSummary) -> Void)?
     /// EC-34: a copy was not saved because the disk is full; once per run of failures.
-    var diskDidFill: (@MainActor () -> Void)?
-    /// EC-34: a copy was saved again after ``diskDidFill``.
+    /// Also a copy over the maximum item size (F-66): once per copy, with the limit in MB.
+    var copyNotice: (@MainActor (PopupNotice) -> Void)?
+    /// EC-34: a copy was saved again after the disk-full notice.
     var copySavedAfterDiskFull: (@MainActor () -> Void)?
     private var hasReportedDiskFull = false
     /// The item whose text the menu bar shows (F-48).
@@ -120,19 +122,30 @@ final class CaptureCoordinator {
             await index.remove([id])
         case let .evicted(ids):
             await itemsExpired(ids)
-        case .diskFull:
-            reportDiskFull()
-        case .skipped, .tooLarge:
+        case .diskFull, .tooLarge, .truncated:
+            reportNotSaved(event)
+        case .skipped:
             // Nothing recorded (a private copy is never shown, NFR-11): the title stays.
             break
         }
         handledEventCount += 1
     }
 
+    /// EC-34, F-66 AC1: the notice, once for each copy over the maximum item size (the
+    /// monitor reports each copy once) and once per run of disk-full failures.
+    private func reportNotSaved(_ event: MonitorEvent) {
+        switch event {
+        case .diskFull: reportDiskFull()
+        case .tooLarge: copyNotice?(.copyTooLarge(limitMB: settings.maxItemSizeMB))
+        case .truncated: copyNotice?(.copyTruncated(limitMB: settings.maxItemSizeMB))
+        default: break
+        }
+    }
+
     private func reportDiskFull() {
         guard !hasReportedDiskFull else { return }
         hasReportedDiskFull = true
-        diskDidFill?()
+        copyNotice?(.diskFull)
     }
 
     private func copyWasSaved() {
