@@ -4,7 +4,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 
 ## Conventions
 
-- **IDs:** T-001…T-115. T-001…T-100 are in execution order. T-101 and T-102 were added on 2026-11-24 and run in M3, after T-084 and before T-085. T-103, T-104 (M3) and T-105 (M4) were added on 2026-11-26 and run after T-095. T-106 to T-112 were added later on 2026-11-26. T-106 to T-110 (Mac App Store) were removed the same day; their IDs stay listed under §Removed tasks and are never reused. T-111 is in M5 and T-112 in M3. T-113 and T-114 (M4) were added on 2026-11-26, T-115 (M4) on 2026-11-27. The order agreed for the open tasks is T-115 → T-098 → T-099 → T-100 → T-111 → T-114 (T-112, T-105 and T-113 are done). **Every dependency points to a lower ID**, so the numeric order is a valid topological order (see §Dependency check at the end).
+- **IDs:** T-001…T-116. T-001…T-100 are in execution order. T-101 and T-102 were added on 2026-11-24 and run in M3, after T-084 and before T-085. T-103, T-104 (M3) and T-105 (M4) were added on 2026-11-26 and run after T-095. T-106 to T-112 were added later on 2026-11-26. T-106 to T-110 (Mac App Store) were removed the same day; their IDs stay listed under §Removed tasks and are never reused. T-111 is in M5 and T-112 in M3. T-113 and T-114 (M4) were added on 2026-11-26, T-115 and T-116 (M4) on 2026-11-27. The order agreed for the open tasks is T-115 → T-116 → T-098 → T-099 → T-100 → T-111 → T-114 (T-112, T-105 and T-113 are done). **Every dependency points to a lower ID**, so the numeric order is a valid topological order (see §Dependency check at the end).
 - **Paths:**
   - `Kit/` = `Packages/ClipAnyKit/`
   - `Kit/S/<T>` = `Packages/ClipAnyKit/Sources/<T>/`
@@ -30,9 +30,9 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 | M1 P0 core | T-009 – T-044 | 36 |
 | M2 P1 parity | T-045 – T-072 | 28 |
 | M3 Polish, perf, a11y, l10n | T-073 – T-084, T-101 – T-104, T-112 | 17 |
-| M4 Release pipeline | T-085 – T-090, T-105, T-113 – T-115 | 10 |
+| M4 Release pipeline | T-085 – T-090, T-105, T-113 – T-116 | 11 |
 | M5 P2 extras | T-091 – T-100, T-111 | 11 |
-| **Total** | | **110** (T-106 to T-110 removed) |
+| **Total** | | **111** (T-106 to T-110 removed) |
 
 ---
 
@@ -2012,6 +2012,38 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - `--check-parity` now also runs in `make ci` (the `module-deps` checks step) and checks the runner labels of `ci.yml` and `release.yml`; before, it ran only by hand and in `--self-test`.
   - Local gate: `scripts/select-xcode.sh --self-test` 9/9; `scripts/ci-local.sh --self-test` 3/3 (with the `macos-14` case); `actionlint` ok on both workflows; `make ci` 11/11, package tests 648, Unit plan 158/0/2; real preferences byte-identical after each run.
   - New release-checklist row B-4: the Unit test plan on a real macOS 14 Mac before each release.
+  - GitHub run 45876498779 on 83aa445 (attempt 1): `lint` green; `build-test` red, the package failed to compile with Xcode 16.2 (Swift 6.0.3, macOS 15 SDK). Nothing ticked; the fix is T-116.
+
+### - [ ] T-116 · Build with the oldest CI toolchain (Xcode 16.2, Swift 6.0, macOS 15 SDK)
+- **Module:** INFRA, all Swift modules · **Covers:** NFR-16, INFRA (ADR-0004 "toolchain compatibility", ADR-0012) · **Depends on:** T-115 · **Size:** M
+- **Added:** 2026-11-27, human decision. The first CI run on `macos-15` (45876498779, on 83aa445) failed in `build-test` when compiling the package with Xcode 16.2 (Swift 6.0.3, macOS 15 SDK). Until then the code had only been compiled with Xcode 27. The first errors, in ClipShared:
+  - `Signposts.swift:44`: `PerfSignpostToken` is `Sendable`, but the macOS 15 SDK doesn't mark `OSSignpostIntervalState` as `Sendable`.
+  - `KeyboardLayout.swift:77`: Swift 6.0 rejects the `@MainActor` method reference `compactMap(layout(of:))`.
+
+  Later modules weren't compiled, so more errors may appear.
+- **Files:** the Swift sources and tests that Xcode 16.2 rejects (package, app and test targets); `docs/03-tasks.md`, `docs/STATUS.md`, `HANDOFF.md`, `docs/release-checklist.md` (S-1 to S-4, when green)
+- **Outline:**
+  - Make every target compile under Xcode 16.2 and Xcode 27 with no warnings, since CI treats warnings as errors.
+  - **No behaviour change**: no test removed, skipped or weakened.
+  - Fix the isolation and Sendable mismatches with forms that are clean on both compilers. For example:
+    - a closure in place of a function reference;
+    - `@unchecked Sendable` only on a value that is immutable after creation, with a comment saying why.
+  - Avoid `@preconcurrency import`: the new compiler warns about it, and warnings are errors on CI.
+  - Only Xcode 27 is installed locally, so the loop runs through CI:
+    - fix every error the run shows;
+    - grep for the same pattern elsewhere and fix those too;
+    - run the local check (`swift build --build-tests` for the package, plus lint);
+    - commit on `main`;
+    - push with the maintainer's OK;
+    - watch CI with `gh run watch`.
+
+    Each round is a separate commit `fix(build): … (T-116)`.
+  - When CI is green, record S-1 to S-4 from that run's log and tick T-115's last box.
+- **Definition of Done:**
+  - [ ] `ci.yml` green on GitHub (`lint` and `build-test`) on `macos-15` with Xcode 16.2; S-1 to S-4 recorded from that run's log, and T-115 ticked.
+  - [ ] `make ci` green locally (Xcode 27) on the final tree; real preferences byte-identical.
+  - [ ] No test removed, skipped or weakened (the test-count diff is reported); `check-dod` clean.
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green.
 ---
 
 ## M5: P2 extras
@@ -2240,7 +2272,7 @@ IDs kept so they are never reused. The full texts are in git history (ab7a103), 
 
 **Method:** every task's dependencies were checked to be strictly smaller IDs. The numeric order T-001 → T-112 is therefore a valid topological order, and no cycle is possible.
 
-**Checked order:** T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008 (M0) → T-009 … T-044 (M1) → T-045 … T-072 (M2) → T-073 … T-084, T-101, T-102 (M3) → T-085 … T-090 (M4) → T-091 … T-100 (M5). No task in M4 or M5 is a dependency of T-101 or T-102. T-103 (needs T-083), T-104 (needs T-073) and T-105 (needs T-089) were added later and depend only on lower IDs, as do T-111 (needs T-021), T-112 (needs T-104), T-113 (needs T-105), T-114 (needs T-089) and T-115 (needs T-090). T-106 to T-110 were removed.
+**Checked order:** T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008 (M0) → T-009 … T-044 (M1) → T-045 … T-072 (M2) → T-073 … T-084, T-101, T-102 (M3) → T-085 … T-090 (M4) → T-091 … T-100 (M5). No task in M4 or M5 is a dependency of T-101 or T-102. T-103 (needs T-083), T-104 (needs T-073) and T-105 (needs T-089) were added later and depend only on lower IDs, as do T-111 (needs T-021), T-112 (needs T-104), T-113 (needs T-105), T-114 (needs T-089), T-115 (needs T-090) and T-116 (needs T-115). T-106 to T-110 were removed.
 
 The edges that cross milestones all point backwards:
 

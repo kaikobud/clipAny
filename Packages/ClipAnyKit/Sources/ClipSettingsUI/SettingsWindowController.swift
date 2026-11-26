@@ -54,7 +54,7 @@ public final class SettingsWindowController {
             loginItem: loginItem,
             currentShortcut: currentShortcut
         )
-        updates = updater.map(UpdateSettingsModel.init(updater:))
+        updates = updater.map { UpdateSettingsModel(updater: $0) }
         storage = StorageSettingsModel(settings: settings, maintenance: maintenance)
         appearance = AppearanceSettingsModel(settings: settings)
         pins = PinsSettingsModel(reader: history, editor: history)

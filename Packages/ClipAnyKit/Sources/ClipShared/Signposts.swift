@@ -37,7 +37,11 @@ public struct PerfSignpostEvent: Sendable, Equatable {
 }
 
 /// An interval begun by ``PerfSignposter/begin(_:)``; pass it to ``PerfSignposter/end(_:)``.
-public struct PerfSignpostToken: Sendable {
+///
+/// `@unchecked`: every property is a constant, and `OSSignpostIntervalState` is only read
+/// back by `endInterval`. The macOS 15 SDK (Xcode 16, the oldest CI toolchain) doesn't
+/// mark that class `Sendable`; later SDKs do (T-116).
+public struct PerfSignpostToken: @unchecked Sendable {
     public let interval: PerfInterval
     /// When the interval began.
     public let start: ContinuousClock.Instant

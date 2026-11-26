@@ -226,6 +226,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. It links `docs/01-requirements.md` �
 | T-113 | M4 | INFRA (publication) |
 | T-114 | M4 | NFR-17, NFR-12, F-55 |
 | T-115 | M4 | NFR-16, INFRA (CI) |
+| T-116 | M4 | NFR-16, INFRA (oldest toolchain) |
 | T-085 | M4 | NFR-12, NFR-17 |
 | T-086 | M4 | NFR-17, NFR-16 |
 | T-087 | M4 | NFR-17 |
@@ -250,7 +251,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. It links `docs/01-requirements.md` �
 | T-110 | — | Removed 2026-11-26 (no App Store) |
 | T-111 | M5 | F-01, INFRA (macOS clipboard privacy) |
 
-**Check:** 110 of 110 active T-IDs map to at least one F-ID, NFR-ID or INFRA; T-106 to T-110 are removed. No orphan tasks.
+**Check:** 111 of 111 active T-IDs map to at least one F-ID, NFR-ID or INFRA; T-106 to T-110 are removed. No orphan tasks.
 
 ### 4.1 INFRA tasks: checks and tests (real names, filled in by the executor)
 
@@ -310,13 +311,14 @@ Stage 2 (architect), attempt 1, 2026-11-14. It links `docs/01-requirements.md` �
 | T-104 | `PerfHarnessCleanupTests.testTearDownLeavesNoPreferencesFile`, `PerfHarnessCleanupTests.testSettingsStayInMemory`, `scripts/perf.sh` (counts `com.clipany.app.perftests.*.plist` before and after a run; fails if the count grew) | Done |
 | T-105 | `InfoPlistTests.testAppIconPresent`, `InfoPlistTests.testCopyrightNamesTheMITLicence`, `AboutWindowTests.testShowsThirdPartyNotices`, `AboutWindowTests.testEveryResolvedDependencyHasANotice`, `AboutWindowTests.testShowsTheAppIcon`, `UITestLaunchOptionsTests.testOpenAboutOnlyInUITestMode`, `scripts/check-notices.py` (`--self-test` and the check, in `make ci`'s `module-deps` step), `swift scripts/make-app-icon.swift --check` | Done (gate PASS 2026-11-26, attempt 2) |
 | T-112 | `make ci` guard in `scripts/ci-local.sh` (counts exact `test-<UUID>.plist` and `cycling-<UUID>.plist` names before and after the test steps and fails if either count grew; fails if a test source calls `UserDefaults(suiteName:` or falls back to `?? UserDefaults()`), `InMemoryDefaultsTests.testSettingsStayInMemory`, `SettingsDefaultsTests.testEveryKeyHasDocumentedDefault` (14 rows owned elsewhere), `InMemoryDefaultsTests.testSharedInstanceKeepsValuesAcrossStores` | Done (gate PASS 2026-11-26; 18,323 leftovers removed with the human's OK) |
-| T-115 | `scripts/select-xcode.sh --self-test` (CI picks Xcode 16.0–16.2; refuses 16.4 and 26.x), `scripts/ci-local.sh --check-parity` (runner labels, also in `make ci`) and `--self-test` (a `macos-14` workflow fails), `actionlint` | Local gate PASS 2026-11-27; the GitHub run pending |
+| T-115 | `scripts/select-xcode.sh --self-test` (CI picks Xcode 16.0–16.2; refuses 16.4 and 26.x), `scripts/ci-local.sh --check-parity` (runner labels, also in `make ci`) and `--self-test` (a `macos-14` workflow fails), `actionlint` | Local gate PASS 2026-11-27; GitHub run 45876498779 red (compile errors under Xcode 16.2), fixed by T-116 |
+| T-116 | `ci.yml` `build-test` on `macos-15` with Xcode 16.2 (Swift 6.0.3, macOS 15 SDK): every target compiles and every test passes; `make ci` locally with Xcode 27 | Not started |
 
 ## 5. Self-check record
 
 1. **F-ID coverage:** F-01 … F-68 all present in §1, each with ≥1 T-ID. ✔
 2. **NFR coverage:** NFR-01 … NFR-19 all present in §2, each with ≥1 T-ID. ✔
-3. **No orphan tasks:** T-001 … T-115 all present in §4 with a reason (T-106 to T-114 added 2026-11-26, T-115 on 2026-11-27; T-106 to T-110 removed the same day). ✔
+3. **No orphan tasks:** T-001 … T-116 all present in §4 with a reason (T-106 to T-114 added 2026-11-26, T-115 and T-116 on 2026-11-27; T-106 to T-110 removed the same day). ✔
 4. **Dependency graph:**
    - Every `Depends on` in `docs/03-tasks.md` names a strictly lower T-ID, so the order T-001 → T-102 is topological and acyclic.
    - M0 has no prerequisites outside M0, and T-001 has none.

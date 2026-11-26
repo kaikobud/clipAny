@@ -74,7 +74,14 @@ public struct KeyboardLayout: Sendable, Equatable {
         guard let list = TISCreateInputSourceList(filter, true)?.takeRetainedValue() as? [TISInputSource] else {
             return nil
         }
-        return list.lazy.compactMap(layout(of:)).first
+        // A loop, not `lazy.compactMap(layout(of:))`: Swift 6.0 rejects that main-actor
+        // method reference (T-116).
+        for source in list {
+            if let layout = layout(of: source) {
+                return layout
+            }
+        }
+        return nil
     }
 
     @MainActor

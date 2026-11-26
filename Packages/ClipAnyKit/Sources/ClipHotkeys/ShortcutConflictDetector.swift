@@ -136,7 +136,7 @@ public final class ShortcutConflictDetector: ShortcutConflictChecking {
     }
 
     private func items(in menu: NSMenu) -> [NSMenuItem] {
-        menu.items.flatMap { item in [item] + (item.submenu.map(items(in:)) ?? []) }
+        menu.items.flatMap { item in [item] + (item.submenu.map { items(in: $0) } ?? []) }
     }
 
     /// The character an ⌥-only (or ⌥⇧) shortcut types, if it types a visible one.
