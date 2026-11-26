@@ -7,7 +7,9 @@ import XCTest
 final class KeyboardOnlyUITests: XCTestCase {
     private let token = UUID().uuidString.prefix(6)
 
-    override func setUp() async throws {
+    // nonisolated: Swift 6.1 rejects sending the test case to XCTest's nonisolated
+    // setUp from the main actor (T-116).
+    override nonisolated func setUp() async throws {
         try await super.setUp()
         continueAfterFailure = false
     }

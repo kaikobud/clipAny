@@ -202,7 +202,9 @@ struct SearchIndexTests {
         for character in "hlwd" {
             query.append(character)
             let narrowed = try await index.search(query, mode: .fuzzy)
-            try #expect(narrowed == FuzzySearchEngine.search(query, in: docs), "\(query)")
+            // Computed first: Swift 6.1's #expect can't run a throwing call on the right (T-116).
+            let expected = try FuzzySearchEngine.search(query, in: docs)
+            #expect(narrowed == expected, "\(query)")
         }
         #expect(try await index.search("hlwd", mode: .fuzzy).map(\.id) == [ItemID(1)])
 
@@ -211,7 +213,8 @@ struct SearchIndexTests {
         for character in long.dropFirst(60) {
             query.append(character)
             let narrowed = try await index.search(query, mode: .fuzzy)
-            try #expect(narrowed == FuzzySearchEngine.search(query, in: docs), "\(query.count) scalars")
+            let expected = try FuzzySearchEngine.search(query, in: docs)
+            #expect(narrowed == expected, "\(query.count) scalars")
         }
         #expect(try await index.search(long, mode: .fuzzy).map(\.id) == [ItemID(3)])
     }

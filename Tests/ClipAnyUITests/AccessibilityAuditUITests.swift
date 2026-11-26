@@ -8,7 +8,9 @@ import XCTest
 /// (``AuditFilter``); anything else fails.
 @MainActor
 final class AccessibilityAuditUITests: XCTestCase {
-    override func setUp() async throws {
+    // nonisolated: Swift 6.1 rejects sending the test case to XCTest's nonisolated
+    // setUp from the main actor (T-116).
+    override nonisolated func setUp() async throws {
         try await super.setUp()
         continueAfterFailure = true // every finding in one run
     }
