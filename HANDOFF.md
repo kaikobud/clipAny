@@ -27,7 +27,7 @@ Counts (105 tasks): **101 Done and verified · 0 Done but not verified · 0 In p
 
 **Fifth session (2026-11-26), stopped as agreed after five tasks:** T-103 (English only, gate attempt 2), T-104 (`make perf` leaves no preferences files, attempt 2; the 135 leftovers removed with the user's OK), T-096 (snippets, attempt 1), T-097 (JSON export and import, attempt 1) and T-093 (maximum item size, attempt 3) are verified; see `docs/STATUS.md` for every attempt. Also written, as documents only: proposed ADR-0015 and `docs/app-store-plan.md` (Mac App Store), not accepted.
 
-**Exact next step:** ask the user the open questions in section 10 (items 6, 12, 15, 16, 17), then **T-098** ("paste previous item" hotkey), T-099, T-100 in the user's order; T-105 after the licence; the App Store tasks (proposed T-106 to T-111) only after the user's decisions. Notes:
+**Exact next step:** the open questions were answered at the end of the fifth session (section 10, items 6, 12, 15, 16, 17). Propose wording for the new tasks they bring (test suites' preferences files; ADR-0015 accepted and T-106 to T-111 into the backlog; §5 gets the Protect recorder), then **T-098** ("paste previous item" hotkey), T-099, T-100 in the user's order; T-105 after the licence; the App Store tasks (proposed T-106 to T-111) only after the user's decisions. Notes:
 - **T-098:** `TODO(T-098)` in `App/Sources/PopupCoordinator.swift`; it posts ⌘V like auto-paste (F-22), so it needs the same Accessibility rules (ADR-0014) and is no more at risk on the App Store than auto-paste (ADR-0015).
 - **T-100:** `TODO(T-100)` in `App/Sources/PopupCoordinator.swift`; save through `NSSavePanel` only and keep no paths (App Sandbox, ADR-0015).
 - SwiftLint's 400-line limit: `AppEnvironment.swift` and `EnvironmentHarness.swift` have exactly 400 lines, `PopupViewModel.swift` 399 (its class body is at the 250-line limit), `PreviewModel.swift` 386. New code goes into extensions in their own files; wiring in `AppEnvironment` has to reuse existing lines (as T-093 did with one `copyNotice` hook).
@@ -248,7 +248,7 @@ See docs/STATUS.md and the T-084 note in `docs/03-tasks.md`. `PopupNotice` on th
 3. **M3 milestone gate** (T-073–T-084, T-101, T-102).
 4. **M4:** T-085 → T-086 → T-087 → T-088 → T-089 in a chain; T-090 needs only T-007. Everything must work with placeholders. Real signing and notarization need the user's credentials.
 5. **M5:** T-091 first; then T-092 (T-091, T-040) → T-094; T-095, T-096, T-097 (need T-091). T-093, T-098, T-099 and T-100 have no M5 dependency.
-6. **Stage 4:** clean clone, full audit, smoke test, `docs/04-final-report.md` (Appendix A, Stage 4).
+6. ~~Which licence~~ **Answered 2026-11-26 (end of the fifth session): all rights reserved** (closed source). T-105 can start: LICENSE says all rights reserved; CONTRIBUTING is a short note that contributions aren't accepted; the dependencies' notices go into About.
 
 Notes for later tasks:
 
@@ -289,6 +289,8 @@ Baseline to compare with (T-077 gate, 51559f6): CI 9/9, 0 warnings, Unit plan 11
 | 2026-11-24 | "yes add the fixes to the backlog": T-101 and T-102 |
 | 2026-11-24 | "no disk limit for now": accepted gap; no task |
 | 2026-11-24 | T-091 also adds a "more lines" flag (F-50 AC2) |
+| 2026-11-26 | English only (T-103); `make perf` cleans up (T-104); keep ⌃Space; T-102 gate stands for M3; T-094 rules accepted; watch items 4 and 5 left |
+| 2026-11-26 (end) | Licence: all rights reserved. ⌥L keeps giving way; the Protect recorder stays (add to §5). Fix the test suites' preferences files, then remove the leftovers. App Store: both builds, appeal once then drop auto-paste, free, individual, com.clipany.app shared, name clipAny, policy pages as files. Snippets share content with the history: keep |
 
 The user also asked for [docs/storage-guide.md](docs/storage-guide.md) (written). Keep it in step: T-101 changes gap 3, T-102 gap 2, T-093 gap 4, T-084 the "missing" badge.
 
@@ -394,18 +396,18 @@ To see the app safely, launch the Debug build from a directory outside the repo 
 3. ~~T-082: the contrast and parent/child filters~~ **Answered 2026-11-24 ("go" to the recommendation): keep both, wording corrected.** Also accepted: Debug builds get the bundle id `com.clipany.app.debug`.
 4. ~~F-31: keep ⌃Space as the default preview shortcut?~~ **Answered 2026-11-26: yes, keep it.**
 5. ~~Who reviews the German text?~~ **Answered 2026-11-26: remove every language except English.** Done: T-103 (verified 2026-11-26).
-6. **Which licence** for the LICENSE file? **2026-11-26: the user is not sure how to choose one**; explain the options (with what they mean for a Mac App Store app) and let the user decide. Needed before Stage 4. **Explained 2026-11-26 (fifth session):** MIT (anyone may reuse, also in closed copies; App Store fine), Apache-2.0 (as MIT plus a patent grant), GPL-3.0 (forks must stay open; App Store terms widely held to conflict, contributors would have to assign rights), all rights reserved (simplest for the App Store). Recommendation given: all rights reserved for now, or MIT if the code is to be public. Dependencies (GRDB, KeyboardShortcuts, Sparkle) fit every choice; their notices go into About (T-105). No answer yet.
+6. ~~Which licence~~ **Answered 2026-11-26 (end of the fifth session): all rights reserved** (closed source). T-105 can start: LICENSE says all rights reserved; CONTRIBUTING is a short note that contributions aren't accepted; the dependencies' notices go into About.
 7. ~~Add a task for README, LICENSE, CHANGELOG, CONTRIBUTING and the app icon?~~ **Answered 2026-11-26: yes** (the licence itself still open, see 6).
 8. ~~Leftover `com.clipany.app.perftests.*.plist` files~~ **Answered 2026-11-26: yes to both**: remove the leftovers (127 at the end of the fourth session) and make `make perf` stop leaving them. Never touch `com.clipany.app.plist`.
 9. ~~Watch items 4 and 5~~ **Answered 2026-11-26: leave them.**
 10. ~~May the T-102 gate stand for the M3 milestone gate?~~ **Answered 2026-11-26: yes.**
 11. ~~T-094: the age rule spares protected items and snippets; a per-item expiry applies to any item.~~ **Answered 2026-11-26: yes.**
-12. **T-095: the default ⌥L gives way where it types text** ("@" on German, "ł" on Polish keyboards), and Settings › General has a "Protect item" recorder that isn't in requirements §5. The user answered "remove all the language support except English" (2026-11-26), which is about the app's languages, not keyboard layouts: a German keyboard types "@" with ⌥L whatever the app's language. **Still open; ask again.** Until then the behaviour stays as it is.
+12. ~~T-095's ⌥L and the "Protect item" recorder~~ **Answered 2026-11-26: keep both as they are.** The default ⌥L keeps giving way where it types text; the recorder in Settings › General stays and is to be **added to requirements §5** (a docs change, no code).
 13. **Signing credentials and distribution. 2026-11-26: the user wants to ship on the Mac App Store and asked for help with signing.** This changes the plan made so far (Developer ID, notarization, Sparkle, no sandbox; ADR-0003, T-085 to T-089). Before any code: a researched plan (App Sandbox and its entitlements, what it means for the data folder, auto-paste with Accessibility, global hotkeys, launch at login, the save and open panels of T-097 and T-100; no Sparkle in an App Store build; App Store Connect, certificates and profiles, review guidelines, privacy details, app icon) as a proposed ADR and tasks, plus a step-by-step guide for the user to create the credentials themselves. Credentials stay with the user: placeholders only in the repository. **Fifth session:** researched (public Apple pages through search; tagged by confidence) and written as proposed `docs/adr/0015-mac-app-store-distribution.md` and `docs/app-store-plan.md` (file-by-file changes, proposed T-106 to T-111, review risks, the user's account steps 1 to 11). Key findings: posting ⌘V works in the sandbox (DTS), the `AXIsProcessTrusted` APIs don't; clipboard managers were rejected under 2.4.5 for `CGEvent.post` in 2026 (unresolved); clipboard privacy (`NSPasteboard.accessBehavior`) affects every build (T-111). Waiting for the decisions in 16.
 14. **Added 2026-11-26 after the user's "go": T-103 (done), T-104, T-105.** The App Store tasks are proposed in `docs/app-store-plan.md` (T-106 to T-111), not yet in the backlog. Original wording of the request: English only (remove German from the catalogs, the German tests and checklist row S-8, and update T-083, F-56/NFR-15 and the requirements; keep String Catalogs, NFR-15); `make perf` cleans up its preferences files (and the leftovers go); README, CONTRIBUTING, CHANGELOG, app icon and LICENSE; and the App Store tasks of 13.
-15. **The 15,206 `test-<UUID>.plist` leftovers** (section 7, from the app and package tests' `test-<UUID>` suites; same cause as T-104): fix those suites as T-104 fixed the perf harness, and remove the files (only names exactly `test-` + UUID + `.plist`, empty or holding only clipAny keys, listed and counted first)? Asked 2026-11-26; no answer. New ones still appear with every `make ci`: 16,961 at the end of the fifth session after seven `make ci` runs, about 250 per run.
-16. **App Store decisions** (`docs/app-store-plan.md` §4): App Store only or also Developer ID; what to do if review refuses auto-paste; free or paid; individual or organization; bundle id; app name; where the privacy policy lives.
-17. **T-096: a snippet and the history share content** (`contentHash` is unique, F-37): text that is already an item *becomes* the snippet, and copying a snippet's text again counts as a copy of the snippet, not a new history item. Asked 2026-11-26; no answer yet. A separate history copy would need a schema change.
+15. ~~The `test-<UUID>.plist` leftovers~~ **Answered 2026-11-26: fix the tests, then remove the files.** New task (wording to propose): the app and package test suites keep their settings in memory as T-104 did, `make ci` fails if it leaves such a file; then, after showing the exact list and count, remove only files named exactly `test-` + UUID + `.plist` that are empty or hold only clipAny keys, one by one by literal path. 16,961 files at the end of the fifth session.
+16. ~~App Store decisions~~ **Answered 2026-11-26:** (1) **both** builds: Mac App Store and the Developer ID download; (2) if review refuses auto-paste: **appeal once, then ship the App Store build without it**; (3) **free**; (4) membership as an **individual**; (5) bundle id **com.clipany.app, shared** by both builds; (6) app name **clipAny**; (7) privacy policy and support pages: **written now as files in the repository with a placeholder URL**, published by the user later. ADR-0015 can be marked accepted with these, and T-106 to T-111 proposed for the backlog (wording to show the user first).
+17. ~~Snippets share content with the history~~ **Answered 2026-11-26: yes, keep it** (one copy of each content; a used snippet counts its uses).
 
 ## Appendix A: The original prompt, word for word
 
@@ -454,7 +456,7 @@ You (the main Claude Code session) are the **Coordinator Agent**. You run a mult
    - Idle CPU below 1%; resident memory below 80 MB with 1,000 text items.
    - Pasteboard polling uses `changeCount` with a configurable interval (default 500 ms) and must not block the main thread.
 5. **Git hygiene:** `git init`, Conventional Commits, one commit per completed task, `.gitignore` for Xcode/SPM. Never commit secrets or signing identities.
-6. **Hand-offs are files:** each agent writes its output into `docs/` (paths below), so the Coordinator reviews files instead of chat text.
+6. ~~Which licence~~ **Answered 2026-11-26 (end of the fifth session): all rights reserved** (closed source). T-105 can start: LICENSE says all rights reserved; CONTRIBUTING is a short note that contributions aren't accepted; the dependencies' notices go into About.
 7. **Accessibility and localization:** VoiceOver labels on all controls; every user-facing string goes through String Catalogs (`Localizable.xcstrings`), English first.
 
 ---
@@ -599,7 +601,7 @@ When all milestones pass, do a complete **parity audit** and write `docs/04-fina
 3. **Clean build from scratch:** fresh clone → `xcodegen generate` → build → full test suite → archive a Release build for arm64. Confirm with `lipo -info` that the binary is arm64.
 4. **Manual smoke test script** (run it and record the results): first launch and onboarding, copy text/image/file/RTF, open popup by hotkey, search in all 4 modes, ⌘1–9, pin/unpin, delete, paste, paste without formatting, auto-paste permission flow, ignore app/regex/concealed type (test with a password manager-style concealed copy), clear history, clear on quit, launch at login, settings persistence after relaunch, multiple displays, sleep/wake.
 5. **Performance results** compared with the budgets in §1.4 (from the performance tests and Instruments if needed).
-6. **Security review:** entitlements, hardened runtime, no network except Sparkle, data location, data wipe.
+6. ~~Which licence~~ **Answered 2026-11-26 (end of the fifth session): all rights reserved** (closed source). T-105 can start: LICENSE says all rights reserved; CONTRIBUTING is a short note that contributions aren't accepted; the dependencies' notices go into About.
 7. **Release readiness:** README (features, install, shortcuts, build from source, privacy statement), LICENSE, CHANGELOG, CONTRIBUTING, app icon (original), signing/notarization/DMG/Sparkle steps documented (use placeholders for the Team ID and keys; never invent or commit real ones).
 8. A list of known limitations and recommended next steps.
 
