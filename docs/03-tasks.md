@@ -4,7 +4,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 
 ## Conventions
 
-- **IDs:** T-001…T-114 (T-113 is reserved for the public-readiness audit, to be proposed). T-001…T-100 are in execution order. T-101 and T-102 were added on 2026-11-24 and run in M3, after T-084 and before T-085. T-103, T-104 (M3) and T-105 (M4) were added on 2026-11-26 and run after T-095. T-106 to T-112 were added later on 2026-11-26. T-106 to T-110 (Mac App Store) were removed the same day; their IDs stay listed under §Removed tasks and are never reused. T-111 is in M5 and T-112 in M3. T-114 (M4) was added on 2026-11-26 (ADR-0016). The order agreed for the open tasks is T-112 → T-105 → T-098 → T-099 → T-100 → T-111 → T-114. **Every dependency points to a lower ID**, so the numeric order is a valid topological order (see §Dependency check at the end).
+- **IDs:** T-001…T-114. T-001…T-100 are in execution order. T-101 and T-102 were added on 2026-11-24 and run in M3, after T-084 and before T-085. T-103, T-104 (M3) and T-105 (M4) were added on 2026-11-26 and run after T-095. T-106 to T-112 were added later on 2026-11-26. T-106 to T-110 (Mac App Store) were removed the same day; their IDs stay listed under §Removed tasks and are never reused. T-111 is in M5 and T-112 in M3. T-113 and T-114 (M4) were added on 2026-11-26. The order agreed for the open tasks is T-113 → T-098 → T-099 → T-100 → T-111 → T-114 (T-112 and T-105 are done). **Every dependency points to a lower ID**, so the numeric order is a valid topological order (see §Dependency check at the end).
 - **Paths:**
   - `Kit/` = `Packages/ClipAnyKit/`
   - `Kit/S/<T>` = `Packages/ClipAnyKit/Sources/<T>/`
@@ -30,9 +30,9 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 | M1 P0 core | T-009 – T-044 | 36 |
 | M2 P1 parity | T-045 – T-072 | 28 |
 | M3 Polish, perf, a11y, l10n | T-073 – T-084, T-101 – T-104, T-112 | 17 |
-| M4 Release pipeline | T-085 – T-090, T-105, T-114 | 8 |
+| M4 Release pipeline | T-085 – T-090, T-105, T-113, T-114 | 9 |
 | M5 P2 extras | T-091 – T-100, T-111 | 11 |
-| **Total** | | **108** (T-106 to T-110 removed) |
+| **Total** | | **109** (T-106 to T-110 removed) |
 
 ---
 
@@ -1908,6 +1908,52 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - Gate 3 attempt 2 PASS: `make ci` 11/11, package tests 648, Unit plan 158/0/2, guard and notices check ok; the UI suite 20/0/2 twice in attempt 1 stands (the maintainer's choice).
 ---
 
+### - [ ] T-113 · Public-readiness audit of the repository and its history
+- **Module:** INFRA + docs · **Covers:** INFRA (publication: MIT licence, public GitHub repository) · **Depends on:** T-105 · **Size:** M
+- **Added:** 2026-11-26, human decision: the repository and its whole history become public. Runs before `main` is moved and before anything is pushed.
+- **Files:** this task's notes, `docs/STATUS.md`, `HANDOFF.md`, and whatever the maintainer approves fixing. The scan script and its full report stay in the session's scratchpad, never in the repository, because the report quotes what it found.
+- **Outline:**
+  - **Scope, locally only (nothing is uploaded):**
+    - every commit on every branch (`git log -p --all`), including commit messages, and every blob ever committed (`git rev-list --all --objects`, so deleted files count too);
+    - the working tree: tracked files and untracked files that aren't ignored.
+
+    There are no tags or stashes today; if any appear, they are scanned too.
+  - **Secrets and keys:**
+    - private-key blocks;
+    - `.p12`, `.p8`, `.pem` and `.key` files;
+    - tokens (GitHub, Slack, AWS and other well-known prefixes);
+    - long base64 strings next to words like key, secret, token or password;
+    - Team IDs, and signing identities ("Developer ID Application: …").
+
+    Test fixtures may stay only if they are clearly test-only. For example, the Sparkle test key: the audit confirms what it is and that no matching production key exists anywhere.
+  - **Personal data:**
+    - home-folder paths (`/Users/<name>`), user names, email addresses, machine names (`*.local`);
+    - session transcript paths (`~/.claude/projects/…`) and scratchpad paths (`/private/tmp/claude-…`).
+  - **Commit identities:** the distinct author and committer identities are counted and shown only in the chat, never copied into a document.
+  - **Files to decide on:** `HANDOFF.md`, `docs/STATUS.md`, `docs/handoff/`, `.claude/` (the agent prompts), `docs/app-store-plan.md`, and anything generated or tracked by mistake (result bundles, coverage output, large binaries).
+  - **Branches:** the recommendation is to publish `main` only. The `wip/T-077-*` branches and `wip/handoff` stay local.
+  - **For each finding, a recommendation:**
+    - **keep:** with the reason;
+    - **fix in a new commit:** if it's in the current files only, or old copies don't matter;
+    - **rewrite history:** for example, change the commit email to a GitHub no-reply address, or drop a file from every commit.
+
+    The report comes first. Nothing changes until the maintainer has decided on each finding.
+  - **History rewrite, only with the maintainer's explicit OK at that moment:**
+    1. a `git bundle` backup of all refs, written outside the repository and verified;
+    2. the rewrite done on a fresh clone, never on the only copy;
+    3. the result re-scanned and checked: same tree, same tests;
+    4. only then the rewritten copy replaces the working repository, with the maintainer's OK.
+
+    Commit hashes quoted in `STATUS.md` and `HANDOFF.md` change with a rewrite. A table of old to new hashes is added, so the history in those files still means something.
+- **Definition of Done:**
+  - [ ] The full report (scratchpad only) lists every finding with a recommendation. This task's notes give only categories and counts, no values.
+  - [ ] The maintainer has decided on each finding. Fixes are made in new commits. Any rewrite follows the steps above (verified bundle backup, fresh clone, re-scan).
+  - [ ] A re-scan of everything that will be published (the branches to be pushed and the working tree) finds nothing the maintainer hasn't approved.
+  - [ ] No secret, Team ID, private key, certificate or signing identity is in any commit that will be published.
+  - [ ] `make ci` is green, if any code or test changed (with the maintainer's OK before the run).
+
+---
+
 ### - [ ] T-114 · Ad-hoc signed release
 - **Module:** INFRA + App · **Covers:** NFR-17, NFR-12, F-55 · **Depends on:** T-089 · **Size:** M
 - **Added:** 2026-11-26, human decision (ADR-0016): no Apple Developer ID; releases are ad-hoc signed and not notarized.
@@ -2162,7 +2208,7 @@ IDs kept so they are never reused. The full texts are in git history (ab7a103), 
 
 **Method:** every task's dependencies were checked to be strictly smaller IDs. The numeric order T-001 → T-112 is therefore a valid topological order, and no cycle is possible.
 
-**Checked order:** T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008 (M0) → T-009 … T-044 (M1) → T-045 … T-072 (M2) → T-073 … T-084, T-101, T-102 (M3) → T-085 … T-090 (M4) → T-091 … T-100 (M5). No task in M4 or M5 is a dependency of T-101 or T-102. T-103 (needs T-083), T-104 (needs T-073) and T-105 (needs T-089) were added later and depend only on lower IDs, as do T-111 (needs T-021), T-112 (needs T-104) and T-114 (needs T-089). T-106 to T-110 were removed.
+**Checked order:** T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008 (M0) → T-009 … T-044 (M1) → T-045 … T-072 (M2) → T-073 … T-084, T-101, T-102 (M3) → T-085 … T-090 (M4) → T-091 … T-100 (M5). No task in M4 or M5 is a dependency of T-101 or T-102. T-103 (needs T-083), T-104 (needs T-073) and T-105 (needs T-089) were added later and depend only on lower IDs, as do T-111 (needs T-021), T-112 (needs T-104), T-113 (needs T-105) and T-114 (needs T-089). T-106 to T-110 were removed.
 
 The edges that cross milestones all point backwards:
 
