@@ -69,10 +69,14 @@ final class PopupOpenPerformanceTests: XCTestCase {
         let harness = try XCTUnwrap(harness)
         XCTAssertNotNil(openAndClose(harness), "warm-up opening never committed")
         let handled = harness.environment.capture.handledEventCount
+        let copied = ContinuousClock.now
         await harness.copyOffMain(String(repeating: "x", count: 60 * 1_048_576))
         await harness.environment.monitor?.tick()
-        let skipped = await harness.waitUntil(timeout: 30) { harness.environment.capture.handledEventCount > handled }
-        XCTAssertTrue(skipped, "the oversize copy was handled")
+        // Reading 60 MB from the real pasteboard takes long (off the main thread); the
+        // time is reported, the popup's own timing is the gate.
+        let skipped = await harness.waitUntil(timeout: 180) { harness.environment.capture.handledEventCount > handled }
+        let handling = ContinuousClock.now - copied
+        XCTAssertTrue(skipped, "the oversize copy was handled within 3 minutes")
 
         let before = harness.signposts.durations(.popupOpen).count
         harness.popup.open(from: .hotkey)
@@ -91,6 +95,7 @@ final class PopupOpenPerformanceTests: XCTestCase {
         let budget = PerfBudget.scaled(PerfBudget.popupOpenMilliseconds)
         PerfReport.record("popupOpenAfterOversizeCopy", [
             ("iterations", "\(samples.count)"),
+            ("copy_handled_ms", PerfReport.format(PerfStatistics.milliseconds(handling))),
             ("first_ms", PerfReport.format(samples[0])),
             ("median_ms", PerfReport.format(median)),
             ("max_ms", PerfReport.format(samples.max() ?? 0)),
