@@ -1691,7 +1691,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - [x] `scripts/check-release-checklist.py` passes without row S-8
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-104 · `make perf` leaves no preferences files
+### - [x] T-104 · `make perf` leaves no preferences files
 - **Module:** Tests + INFRA · **Covers:** INFRA (test isolation, architecture §11) · **Depends on:** T-073 · **Size:** S
 - **Added:** 2026-11-26, human decision. Runs after T-103.
 - **Files:** `Tests/ClipAnyPerfTests/PerfHarness.swift`, a new cleanup test in `Tests/ClipAnyPerfTests/`, the `make perf` script
@@ -1703,12 +1703,13 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - `make perf` counts the `com.clipany.app.perftests.*.plist` files before and after the run and fails if the count grew.
   - After the gate, the leftover files are listed and counted for the human, then removed one by one by literal path. `com.clipany.app.plist` is never touched.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `PerfHarnessCleanupTests.testTearDownLeavesNoPreferencesFile` (fails before the fix)
     - `PerfHarnessCleanupTests.testSettingsStayInMemory` (no file appears; removing another domain, such as `com.clipany.app`, changes nothing)
-  - [ ] A `make perf` run adds no `com.clipany.app.perftests.*.plist` file
-  - [ ] The leftovers are removed; the real preferences are byte-identical to the backup
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    (T-104: red run before the fix: `testTearDownLeavesNoPreferencesFile` failed ("the teardown leaves … behind") and the guard counted 127 → 128. Gate attempt 1 failed: deleting the file in the teardown left 5 files from started harnesses; a diagnostic run showed them written about 1 s after the run, as the test host exits. The harness now keeps its settings in memory (`InMemoryDefaults`). Gate attempt 2: no file left. The 135 leftovers (21 to 26 November, all 42 bytes, `{}`) were removed one by one by literal path after the human's OK.)
+  - [x] A `make perf` run adds no `com.clipany.app.perftests.*.plist` file
+  - [x] The leftovers are removed; the real preferences are byte-identical to the backup
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ---
 
