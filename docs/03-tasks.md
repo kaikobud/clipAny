@@ -4,7 +4,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 
 ## Conventions
 
-- **IDs:** T-001…T-112. T-001…T-100 are in execution order. T-101 and T-102 were added on 2026-11-24 and run in M3, after T-084 and before T-085. T-103, T-104 (M3) and T-105 (M4) were added on 2026-11-26 and run after T-095. T-106 to T-112 were added later on 2026-11-26. T-106 to T-110 (Mac App Store) were removed the same day; their IDs stay listed under §Removed tasks and are never reused. T-111 is in M5 and T-112 in M3. The order agreed for the open tasks is T-112 → T-105 → T-098 → T-099 → T-100 → T-111. **Every dependency points to a lower ID**, so the numeric order is a valid topological order (see §Dependency check at the end).
+- **IDs:** T-001…T-114 (T-113 is reserved for the public-readiness audit, to be proposed). T-001…T-100 are in execution order. T-101 and T-102 were added on 2026-11-24 and run in M3, after T-084 and before T-085. T-103, T-104 (M3) and T-105 (M4) were added on 2026-11-26 and run after T-095. T-106 to T-112 were added later on 2026-11-26. T-106 to T-110 (Mac App Store) were removed the same day; their IDs stay listed under §Removed tasks and are never reused. T-111 is in M5 and T-112 in M3. T-114 (M4) was added on 2026-11-26 (ADR-0016). The order agreed for the open tasks is T-112 → T-105 → T-098 → T-099 → T-100 → T-111 → T-114. **Every dependency points to a lower ID**, so the numeric order is a valid topological order (see §Dependency check at the end).
 - **Paths:**
   - `Kit/` = `Packages/ClipAnyKit/`
   - `Kit/S/<T>` = `Packages/ClipAnyKit/Sources/<T>/`
@@ -30,9 +30,9 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 | M1 P0 core | T-009 – T-044 | 36 |
 | M2 P1 parity | T-045 – T-072 | 28 |
 | M3 Polish, perf, a11y, l10n | T-073 – T-084, T-101 – T-104, T-112 | 17 |
-| M4 Release pipeline | T-085 – T-090, T-105 | 7 |
+| M4 Release pipeline | T-085 – T-090, T-105, T-114 | 8 |
 | M5 P2 extras | T-091 – T-100, T-111 | 11 |
-| **Total** | | **107** (T-106 to T-110 removed) |
+| **Total** | | **108** (T-106 to T-110 removed) |
 
 ---
 
@@ -1876,6 +1876,34 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 
 ---
 
+### - [ ] T-114 · Ad-hoc signed release
+- **Module:** INFRA + App · **Covers:** NFR-17, NFR-12, F-55 · **Depends on:** T-089 · **Size:** M
+- **Added:** 2026-11-26, human decision (ADR-0016): no Apple Developer ID; releases are ad-hoc signed and not notarized.
+- **Files:** `App/clipAny-AdHoc.entitlements`, `scripts/build-release.sh` (`--adhoc-release`), `scripts/verify-signature.sh` (`--adhoc-release`), `.github/workflows/release.yml`, `Tests/ClipAnyAppTests/EntitlementsTests.swift`, `docs/release-checklist.md`, `docs/02-architecture.md` §12.3
+- **Outline:**
+  - `build-release.sh --adhoc-release <version>`:
+    - Release archive signed ad hoc, Hardened Runtime on, with the entitlements file holding exactly `com.apple.security.cs.disable-library-validation`.
+    - The override is on the command line only. `project.yml` and the Developer ID entitlements stay as they are.
+    - Then the DMG, ZIP and SHA-256 sums. No notarization or stapling. The appcast is still EdDSA-signed (`make-appcast.sh` unchanged).
+  - `verify-signature.sh --adhoc-release`:
+    - It checks for an ad-hoc signature, the Hardened Runtime on every nested binary, exactly that one entitlement, no `get-task-allow`, and arm64 only.
+    - It also loads the app's `Sparkle.framework` from a small helper with the same signature settings. The self-test shows that the same load fails without the entitlement.
+    - The Developer ID mode is unchanged (empty entitlements) and stays unused.
+  - `release.yml`: a tag builds with `--adhoc-release`. No certificate import and no notarization; it needs only the secret `SPARKLE_ED_PRIVATE_KEY`. The header lists only what is used. The release notes say the build is not notarized and how to open it. The Developer ID scripts stay in the repository, unused, with their self-tests in `make ci`.
+  - `make ci`'s `release-dry-run` step uses the `--adhoc-release` path, so every CI run checks it.
+  - The app is never started from the repository here: a Release build ignores `CLIPANY_DATA_DIR`, so it would use the real data folder and preferences.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `EntitlementsTests.testAdHocReleaseEntitlementsAreOnlyLibraryValidation`
+    - `EntitlementsTests.testEntitlementsFileIsEmpty` (Developer ID, unchanged, still green)
+    - `verify-signature.sh --self-test` covers `--adhoc-release` (a second entitlement, a missing Hardened Runtime and `get-task-allow` each fail; Sparkle fails to load without the entitlement)
+    - `actionlint` accepts `release.yml`
+  - [ ] Release checklist rows: first launch from the downloaded DMG on a Mac account without clipAny is blocked, then started through Open Anyway, as the README says; after updating from the previous version, auto-paste shows the permission sheet, and the README steps restore it
+  - [ ] No Team ID, key or signing identity in any file
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+---
+
 ## M5: P2 extras
 
 ### - [x] T-091 · Schema migration v2 (expiry, protected, collection)
@@ -2102,7 +2130,7 @@ IDs kept so they are never reused. The full texts are in git history (ab7a103), 
 
 **Method:** every task's dependencies were checked to be strictly smaller IDs. The numeric order T-001 → T-112 is therefore a valid topological order, and no cycle is possible.
 
-**Checked order:** T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008 (M0) → T-009 … T-044 (M1) → T-045 … T-072 (M2) → T-073 … T-084, T-101, T-102 (M3) → T-085 … T-090 (M4) → T-091 … T-100 (M5). No task in M4 or M5 is a dependency of T-101 or T-102. T-103 (needs T-083), T-104 (needs T-073) and T-105 (needs T-089) were added later and depend only on lower IDs, as do T-111 (needs T-021) and T-112 (needs T-104). T-106 to T-110 were removed.
+**Checked order:** T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008 (M0) → T-009 … T-044 (M1) → T-045 … T-072 (M2) → T-073 … T-084, T-101, T-102 (M3) → T-085 … T-090 (M4) → T-091 … T-100 (M5). No task in M4 or M5 is a dependency of T-101 or T-102. T-103 (needs T-083), T-104 (needs T-073) and T-105 (needs T-089) were added later and depend only on lower IDs, as do T-111 (needs T-021), T-112 (needs T-104) and T-114 (needs T-089). T-106 to T-110 were removed.
 
 The edges that cross milestones all point backwards:
 

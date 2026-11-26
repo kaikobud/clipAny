@@ -2,6 +2,7 @@
 
 - **Status:** Accepted, 2026-11-14
 - **Note, 2026-11-26:** [ADR-0015](0015-mac-app-store-distribution.md) was withdrawn on 2026-11-26; this ADR stands unchanged.
+- **Note, 2026-11-26 ([ADR-0016](0016-distribution-website-and-github-releases.md)):** releases are ad-hoc signed, not notarized, and carry `com.apple.security.cs.disable-library-validation`; no Apple Developer ID is planned. The Developer ID route described here stays in the code, unused.
 - **Requirements weighed:** F-22 / F-24 (synthetic ⌘V), NFR-12 (Hardened Runtime; Accessibility prompt only on explicit user action), NFR-17 (Developer ID, notarized, stapled DMG/ZIP, Sparkle 2), NFR-08 (no network except Sparkle), §1 out of scope ("App Store sandbox distribution").
 
 ## Context

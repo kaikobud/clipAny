@@ -4,7 +4,7 @@ What a person has to do or look at before a clipAny release, because no automate
 
 **How to use it.** For each release, copy this file into the release notes draft or an issue. Give every row an owner. Do the checks on the files of the **draft** release (the signed, notarized DMG), not on a build from Xcode. Write "passed", your name and the date in *Result*, or what went wrong. The release is published only when no row is open.
 
-Nothing below has been done yet: there is no GitHub remote, no Developer ID certificate, no notarization key and no Sparkle key.
+Nothing below has been done yet: there is no GitHub remote and no Sparkle key. There is no Developer ID certificate or notarization key, and none is planned (ADR-0016): rows that need them are marked "not used".
 
 ## 1. Once, before the first release
 
@@ -15,8 +15,9 @@ Nothing below has been done yet: there is no GitHub remote, no Developer ID cert
 | S-3 | T-004 | That run passes `LaunchUITests.testAppLaunchesWithoutDockIconAndOneStatusItem` and `testQuitMenuItemTerminatesTheApp`. They are skipped on macOS 26 and later | not assigned | open |
 | S-4 | T-008 | That run uploaded `coverage.lcov` and `coverage-summary.txt` | not assigned | open |
 | S-5 | T-089 | `release.yml` run by hand with `dry_run: true` succeeds and needs no secrets | not assigned | open |
-| S-6 | T-089 | Environments: `release-signing` holds the secrets named at the top of `release.yml`, and `release` has required reviewers. Variables `CLIPANY_APPCAST_URL` and `CLIPANY_SPARKLE_PUBLIC_KEY` are set. The `gh-pages` branch exists and serves the appcast over HTTPS | not assigned | open |
+| S-6 | T-089 | Environments: `release-signing` holds `SPARKLE_ED_PRIVATE_KEY` (the Developer ID and notarization secrets are not used: no Developer ID, ADR-0016), and `release` has required reviewers. Variables `CLIPANY_APPCAST_URL` and `CLIPANY_SPARKLE_PUBLIC_KEY` are set. The `gh-pages` branch exists and serves the appcast over HTTPS | not assigned | open |
 | S-7 | T-088 | The Sparkle private key is backed up where losing this Mac or GitHub doesn't lose it. Without it, installed copies can never be updated | not assigned | open |
+| S-9 | T-089 | Before the first public release: replace the placeholders with real HTTPS URLs: the website (`https://clipany.example.invalid/` in `README.md` and the docs) and the appcast (`https://updates.example.invalid/appcast.xml` in `project.yml` and the GitHub variable `CLIPANY_APPCAST_URL`). The appcast URL is final from then on (ADR-0016) | not assigned | open |
 
 ## 2. Before every tag
 
@@ -30,7 +31,7 @@ Nothing below has been done yet: there is no GitHub remote, no Developer ID cert
 
 | ID | Task | Check | Owner | Result |
 |---|---|---|---|---|
-| R-1 | T-087 | `spctl -a -vv` on the app and `spctl -a -vv -t install` on the DMG say "Notarized Developer ID", and `xcrun stapler validate` passes for both (NFR-17). Open the downloaded DMG on a Mac that never had clipAny, without a network connection: macOS starts the app without a warning | not assigned | open |
+| R-1 | T-087 | `spctl -a -vv` on the app and `spctl -a -vv -t install` on the DMG say "Notarized Developer ID", and `xcrun stapler validate` passes for both (NFR-17). Open the downloaded DMG on a Mac that never had clipAny, without a network connection: macOS starts the app without a warning | — | not used: no Developer ID (ADR-0016) |
 | R-2 | T-086 | `shasum -a 256 -c clipAny-X.Y.Z.sha256` passes on the downloaded files | not assigned | open |
 | R-3 | T-037 | Turn on launch at login, log out and in: clipAny is running and listed in Login Items (F-54 AC1). Guided: `ManualUITests.testLaunchAtLoginRegistersOnSignedBuild` | not assigned | open |
 | R-4 | T-038 | ⇧⌘C over a full-screen app opens the popup there (F-08 AC1). Guided: `testHotkeyOverFullScreenAppOpensPopup` | not assigned | open |

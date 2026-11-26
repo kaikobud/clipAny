@@ -19,6 +19,8 @@ Companion documents: `docs/adr/0001â€¦0014`, `docs/03-tasks.md` (backlog T-001â€
 | [0012](adr/0012-toolchain-ci-and-test-frameworks.md) | Swift 6.0 baseline, macOS 14 APIs, CI on `macos-14` with local parity (`make ci`, actionlint, Xcode override), test framework split |
 | [0013](adr/0013-settings-persistence.md) | `UserDefaults` behind a typed `SettingsStore` |
 | [0014](adr/0014-accessibility-permission-policy.md) | Accessibility prompt only on two explicit user actions |
+| [0015](adr/0015-mac-app-store-distribution.md) | Mac App Store distribution (withdrawn 2026-11-26) |
+| [0016](adr/0016-distribution-website-and-github-releases.md) | Distribution: clipAny website and GitHub Releases; appcast on GitHub Pages; ad-hoc signed, no Developer ID |
 
 ---
 
