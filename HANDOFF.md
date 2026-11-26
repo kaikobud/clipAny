@@ -239,7 +239,7 @@ See docs/STATUS.md and the T-084 note in `docs/03-tasks.md`. `PopupNotice` on th
 
 ## 5. Remaining work in order
 
-**Current (2026-11-26, fifth session):** T-103, T-104, T-096 and T-097 done; then T-093 → T-093 → T-098 → T-099 → T-100 (the user's order of 2026-11-26; it fits every dependency). T-105 after the licence choice; the App Store tasks (proposed T-106 to T-111) after the user's decisions. Before (2026-11-24, fourth session): (T-085 to T-092, T-094 and T-095 done) T-096 → T-097 → T-093 → T-098 → T-099 → T-100. Items 1 to 3 below are done; item 3 had no run of its own, the T-102 gate covered the whole tree. The manual checks are rows of `docs/release-checklist.md`.
+**Current (2026-11-26, fifth session):** T-103, T-104, T-096 and T-097 done; then T-093 → T-098 → T-099 → T-100 (the user's order of 2026-11-26; it fits every dependency). T-105 after the licence choice; the App Store tasks (proposed T-106 to T-111) after the user's decisions. Before (2026-11-24, fourth session): (T-085 to T-092, T-094 and T-095 done) T-096 → T-097 → T-093 → T-098 → T-099 → T-100. Items 1 to 3 below are done; item 3 had no run of its own, the T-102 gate covered the whole tree. The manual checks are rows of `docs/release-checklist.md`.
 
 1. **T-083** → **T-084** → watch items → batch 3 gate (with T-082).
 2. **T-101** (needs T-013, T-020) → **T-102** (needs T-021, T-070, T-084). New executor batch, own gate.
