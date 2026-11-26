@@ -1,8 +1,8 @@
 import Foundation
 
-/// Read-only access to the copies of the committed `project.yml` and entitlements file
-/// that the build puts into this test bundle's resources, so app-hosted tests can
-/// compare the built product with the project definition.
+/// Read-only access to the copies of the committed `project.yml`, entitlements file and
+/// `Package.resolved` that the build puts into this test bundle's resources, so
+/// app-hosted tests can compare the built product with the project definition.
 enum RepositoryFiles {
     enum Failure: Error, CustomStringConvertible {
         case missingResource(String)
@@ -32,6 +32,16 @@ enum RepositoryFiles {
     /// A file of `Tests/ClipAnyAppTests/Fixtures`.
     static func fixture(_ name: String, _ ext: String) throws -> Data {
         try Data(contentsOf: url(name, ext))
+    }
+
+    /// The identities of the packages in `Packages/ClipAnyKit/Package.resolved`.
+    static func resolvedPackageIdentities() throws -> Set<String> {
+        let data = try Data(contentsOf: url("Package", "resolved"))
+        let object = try JSONSerialization.jsonObject(with: data)
+        guard let pins = (object as? [String: Any])?["pins"] as? [[String: Any]] else {
+            throw Failure.missingResource("pins in Package.resolved")
+        }
+        return Set(pins.compactMap { $0["identity"] as? String })
     }
 
     /// The app's entitlements file.

@@ -28,6 +28,7 @@
         static let seedFlag = "-ClipAnyUITestSeed"
         static let openPopupFlag = "-ClipAnyUITestOpenPopup"
         static let openSettingsFlag = "-ClipAnyUITestOpenSettings"
+        static let openAboutFlag = "-ClipAnyUITestOpenAbout"
         static let openPopupOnLaunchFlag = "-ClipAnyOpenPopupOnLaunch"
         static let historySizeFlag = "-ClipAnyUITestHistorySize"
         static let appearanceFlag = "-ClipAnyUITestAppearance"
@@ -43,6 +44,8 @@
         let opensPopup: Bool
         let opensPopupOnLaunch: Bool
         let opensSettings: Bool
+        /// `-ClipAnyUITestOpenAbout YES`: About opens at launch, in UI-test mode only (T-105).
+        let opensAbout: Bool
         /// `-ClipAnyUITestHistorySize`: `nil` when absent or not a number.
         let historySize: Int?
         let pasteboardName: String?
@@ -86,6 +89,7 @@
             opensPopup = isYes(Self.openPopupFlag)
             opensPopupOnLaunch = isYes(Self.openPopupOnLaunchFlag)
             opensSettings = isYes(Self.openSettingsFlag)
+            opensAbout = isEnabled && isYes(Self.openAboutFlag)
             historySize = value(after: Self.historySizeFlag).flatMap { Int($0) }
             pasteboardName = environment[Self.pasteboardEnvironmentKey].flatMap { $0.isEmpty ? nil : $0 }
             appearance = value(after: Self.appearanceFlag).flatMap { Appearance(rawValue: $0) }

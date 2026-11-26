@@ -29,6 +29,15 @@ struct UITestLaunchOptionsTests {
         #expect(UITestLaunchOptions(arguments: mode + ["-ClipAnyUITestHistorySize", "many"], environment: [:]).historySize == nil)
     }
 
+    /// `-ClipAnyUITestOpenAbout YES` opens About at launch, but only in UI-test mode (its
+    /// throwaway data), never in a normal launch (T-105).
+    @Test func testOpenAboutOnlyInUITestMode() {
+        #expect(UITestLaunchOptions(arguments: ["-ClipAnyUITestMode", "YES", "-ClipAnyUITestOpenAbout", "YES"], environment: [:])
+            .opensAbout)
+        #expect(!UITestLaunchOptions(arguments: ["-ClipAnyUITestOpenAbout", "YES"], environment: [:]).opensAbout)
+        #expect(!UITestLaunchOptions(arguments: ["-ClipAnyUITestMode", "YES"], environment: [:]).opensAbout)
+    }
+
     /// `-ClipAnyUITestAppearance` (the accessibility audits' light, dark and
     /// high-contrast appearances); unknown values are ignored.
     @Test func testAppearanceOption() {

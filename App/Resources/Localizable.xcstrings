@@ -3541,6 +3541,18 @@
         }
       }
     },
+    "Third-party software" : {
+      "comment" : "About panel: heading above the licences of the open-source packages clipAny uses.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Third-party software"
+          }
+        }
+      }
+    },
     "This history comes from a newer version of %@. Quit, then install that version." : {
       "comment" : "Alert detail when the history database comes from a newer app version. The argument is the app name.",
       "extractionState" : "manual",
@@ -3789,6 +3801,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "clipAny History.json"
+          }
+        }
+      }
+    },
+    "clipAny is released under the MIT License. It includes the following open-source software, under these licences." : {
+      "comment" : "About panel: the sentence under the third-party heading.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "clipAny is released under the MIT License. It includes the following open-source software, under these licences."
           }
         }
       }

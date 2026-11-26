@@ -131,6 +131,10 @@ step_coverage() {
 step_module_deps() {
     use_xcode
     scripts/check-module-deps.sh
+    # T-105: About's third-party notices are the resolved packages' licence files,
+    # unchanged (the checkouts exist since the build step's swift build).
+    scripts/check-notices.py --self-test
+    scripts/check-notices.py
 }
 
 # The release scripts with everything that needs no credentials (T-085 to T-089): an

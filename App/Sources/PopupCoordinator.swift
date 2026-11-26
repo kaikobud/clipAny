@@ -126,7 +126,7 @@ final class PopupCoordinator: PopupActions, StatusItemActions {
     func showAbout() {
         popup?.close(reason: .openingOwnWindow)
         NSApp.activate()
-        NSApp.orderFrontStandardAboutPanel(nil)
+        AboutPanel.show()
     }
 
     /// F-18 AC2: the text recognised in image `id` goes on the pasteboard as

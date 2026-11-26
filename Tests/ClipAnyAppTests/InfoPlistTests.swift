@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Testing
 
@@ -13,5 +14,24 @@ struct InfoPlistTests {
     @Test func testAppIsEnglishOnly() {
         #expect(Bundle.main.localizations == ["en"])
         #expect(Bundle.main.developmentLocalization == "en")
+    }
+
+    /// T-105: the built app has its own icon at every macOS size (16 to 512 pt, at 1x
+    /// and 2x) in its asset catalog, compiled from `AppIcon.appiconset`, and the
+    /// `AppIcon.icns` that Info.plist names. (Xcode 27 puts only some sizes in the `.icns`;
+    /// the asset catalog has them all.)
+    @Test func testAppIconPresent() throws {
+        #expect(Bundle.main.object(forInfoDictionaryKey: "CFBundleIconName") as? String == "AppIcon")
+        #expect(Bundle.main.object(forInfoDictionaryKey: "CFBundleIconFile") as? String == "AppIcon")
+        #expect(Bundle.main.url(forResource: "AppIcon", withExtension: "icns") != nil)
+        let image = try #require(Bundle.main.image(forResource: "AppIcon"))
+        let widths = Set(image.representations.map(\.pixelsWide))
+        #expect(widths.isSuperset(of: [16, 32, 64, 128, 256, 512, 1024]), "pixel widths: \(widths.sorted())")
+    }
+
+    /// T-105: the copyright line names the holder the maintainer gave and the MIT licence.
+    @Test func testCopyrightNamesTheMITLicence() {
+        #expect(Bundle.main.object(forInfoDictionaryKey: "NSHumanReadableCopyright") as? String
+            == "Copyright © 2026 Binary Code Lab. MIT License.")
     }
 }

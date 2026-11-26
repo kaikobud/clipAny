@@ -40,6 +40,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if options.opensSettings {
                 environment.settingsWindow.show()
             }
+            if options.opensAbout {
+                AboutPanel.show()
+            }
         #endif
     }
 

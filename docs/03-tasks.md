@@ -1859,7 +1859,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `testDeploymentTargetIs14AndArm64Only` existed already (T-003). "Tests pass on macOS 14" has not been seen: it needs the first CI run (S-1 and B-1 of the checklist).)
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-105 · README, CONTRIBUTING, SECURITY, CHANGELOG, LICENSE (MIT), app icon and third-party notices
+### - [x] T-105 · README, CONTRIBUTING, SECURITY, CHANGELOG, LICENSE (MIT), app icon and third-party notices
 - **Module:** App + docs · **Covers:** INFRA (Stage 4 release readiness), NFR-17 · **Depends on:** T-089 · **Size:** M
 - **Added:** 2026-11-26, human decision. **Licence changed 2026-11-26 (seventh session): MIT; the GitHub project will be public.** (Until then: all rights reserved.) Copyright holder, as the maintainer gave it: Binary Code Lab.
 - **Files:** `LICENSE`, `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, `App/Resources/ThirdPartyNotices/{grdb.swift,keyboardshortcuts,sparkle}.txt`, `scripts/check-notices.py`, `App/Sources/AboutPanel.swift`, `App/Sources/PopupCoordinator.swift` (`showAbout`), `scripts/make-app-icon.swift`, `App/Resources/Assets.xcassets/AppIcon.appiconset/`, `project.yml` (`NSHumanReadableCopyright`, the notices as resources), `Tests/ClipAnyAppTests/{AboutWindowTests,InfoPlistTests}.swift`, `App/Resources/Localizable.xcstrings`
@@ -1889,15 +1889,23 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - Drawn by `scripts/make-app-icon.swift` (CoreGraphics only) at every macOS size; the PNGs and `Contents.json` are committed. The script's `--check` mode regenerates the icon into a temporary folder and compares.
     - The design is shown to the maintainer as screenshots before the commit.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `InfoPlistTests.testAppIconPresent` (the built app has an icon at every size)
     - `InfoPlistTests.testCopyrightNamesTheMITLicence`
     - `AboutWindowTests.testShowsThirdPartyNotices` (the credits contain each notice in full)
     - `AboutWindowTests.testEveryResolvedDependencyHasANotice` (every package in `Package.resolved` has its notice)
+    - `AboutWindowTests.testShowsTheAppIcon` (added: About gets the icon image at 64 pt, every size present)
+    - `UITestLaunchOptionsTests.testOpenAboutOnlyInUITestMode` (added: `-ClipAnyUITestOpenAbout` for the screenshots, UI-test mode only)
     - `scripts/check-notices.py --self-test` and the check itself in `make ci`
-  - [ ] Window-only screenshots of About and the icon, in light and dark, approved by the maintainer
-  - [ ] No real Team ID, key, signing identity or personal data other than the copyright name in any file
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] Window-only screenshots of About and the icon, in light and dark, approved by the maintainer
+  - [x] No real Team ID, key, signing identity or personal data other than the copyright name in any file
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+- **Notes (2026-11-26):**
+  - In Dark Mode (the system setting here) the standard About panel showed a generic placeholder instead of the icon. `actool` refuses a dark-appearance variant in a Mac app icon set ("unassigned children"), and the icon `NSWorkspace` gives was swapped too at 64 pt, so About is given the asset catalog's `AppIcon` image at 64 pt. Finder showed the icon correctly in both modes.
+  - Xcode 27's `actool` puts only the 16 and 128 pt sizes (1x, 2x) into `AppIcon.icns`; the asset catalog has all ten, which the tests check (gate attempt 1 failed on this).
+  - The KeyboardShortcuts and Sparkle notices contain their authors' email addresses; they are part of the licence texts and stay unchanged.
+  - Screenshots approved by the maintainer: About in light and dark, and the icon (`swift scripts/make-app-icon.swift --check` passes).
+  - Gate 3 attempt 2 PASS: `make ci` 11/11, package tests 648, Unit plan 158/0/2, guard and notices check ok; the UI suite 20/0/2 twice in attempt 1 stands (the maintainer's choice).
 ---
 
 ### - [ ] T-114 · Ad-hoc signed release
