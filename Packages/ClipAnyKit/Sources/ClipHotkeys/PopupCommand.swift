@@ -20,4 +20,6 @@ public enum PopupCommand: Sendable, Equatable {
     /// ⌘V: paste the pasteboard's text into the search field (F-17). The popup has no
     /// Edit menu, so the field editor would never see ⌘V by itself.
     case pasteIntoField
+    /// ⌘0: the snippets alone, or back to the history (F-64 AC2).
+    case toggleSnippets
 }

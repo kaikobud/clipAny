@@ -4,12 +4,12 @@ import SwiftUI
 /// Settings › Pins (F-28, F-29): every pin with its title (renamable), its shortcut
 /// key (a menu of the allowed keys no other pin uses, plus None) and a preview of
 /// its content. Drag a row to reorder the pins; VoiceOver and keyboard users get
-/// "Move up" / "Move down" actions.
+/// "Move up" / "Move down" actions. Below the pins, the snippets (F-64).
 struct PinsTab: View {
     @Bindable var model: PinsSettingsModel
 
     var body: some View {
-        Group {
+        VStack(alignment: .leading, spacing: 12) {
             if model.pins.isEmpty {
                 Text(String(
                     localized: "No pinned items. Pin an item in the popup with ⌥P.",
@@ -17,7 +17,7 @@ struct PinsTab: View {
                 ))
                 .settingsNoteStyle()
                 .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(maxWidth: .infinity, minHeight: 60)
                 .accessibilityIdentifier("pinsEmptyState")
             } else {
                 VStack(alignment: .leading, spacing: 8) {
@@ -43,9 +43,11 @@ struct PinsTab: View {
                     .settingsNoteStyle()
                     .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding()
             }
+            Divider()
+            SnippetsSection(model: model)
         }
+        .padding()
         // A container, so the tab's own identifier (SettingsRootView) doesn't replace
         // the empty state's when that is the only element.
         .accessibilityElement(children: .contain)

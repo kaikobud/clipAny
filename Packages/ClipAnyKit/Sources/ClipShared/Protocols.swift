@@ -58,6 +58,12 @@ public protocol HistoryEditing: Sendable {
     func insertManualText(_ text: String, at date: Date, policy: RetentionPolicy) async throws -> RecordOutcome
     /// Evicts down to a (lowered) limit; returns the evicted ids (F-35 AC2).
     func applyRetention(_ policy: RetentionPolicy) async throws -> [ItemID]
+    /// F-64: the item becomes a snippet: out of the history list, unpinned, never
+    /// evicted or cleared; only an explicit delete removes it.
+    func addToSnippets(_ id: ItemID) async throws
+    /// F-64: `text` as a new snippet; an item with the same content becomes the snippet.
+    @discardableResult
+    func insertSnippet(_ text: String, at date: Date) async throws -> ItemID
 }
 
 /// An edit refused because another item already has that content (F-29 AC2: the

@@ -109,7 +109,7 @@ public final class PreviewModel {
     @ObservationIgnored private let settings: SettingsStore
     @ObservationIgnored private let clock: any Clock<Duration>
     /// The selected item's summary (observed: pinning it makes it editable).
-    private var summary: ClipSummary?
+    private(set) var summary: ClipSummary?
     @ObservationIgnored private var isPopupOpen = false
     @ObservationIgnored private var timer: Task<Void, Never>?
     @ObservationIgnored private var loading: Task<Void, Never>?
@@ -302,10 +302,10 @@ public final class PreviewModel {
 
     // MARK: Editing a pin (F-29 AC2)
 
-    /// Only a pinned plain-text item whose whole text is shown can be edited: rich
+    /// Only a pinned or snippet (F-64) plain-text item whose whole text is shown can be edited: rich
     /// text, images, files and colours can't, nor a text cut at 2 MB (EC-01).
     public var canEdit: Bool {
-        guard editor != nil, let summary, summary.isPinned, summary.kind == .text, item == summary.id,
+        guard editor != nil, let summary, summary.isPinned || summary.collection == .snippet, summary.kind == .text, item == summary.id,
               case .text(_, truncated: false) = body
         else { return false }
         return true

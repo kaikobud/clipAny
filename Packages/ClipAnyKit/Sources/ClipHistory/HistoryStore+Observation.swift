@@ -22,7 +22,7 @@ extension HistoryStore: HistoryReading {
     }
 
     /// F-60 / I-13: the 1-based position in the unpinned-first order (unpinned items
-    /// in `sort` order, then pins), regardless of pin placement.
+    /// in `sort` order, then pins), regardless of pin placement. Snippets don't count (F-64).
     public func summary(at position: Int, sort: ClipShared.SortOrder) async throws -> ClipSummary? {
         guard position >= 1 else { return nil }
         return try await writer.read { database in
@@ -30,7 +30,8 @@ extension HistoryStore: HistoryReading {
             if let summary = unpinned.first {
                 return summary
             }
-            let unpinnedCount = try Int.fetchOne(database, sql: "SELECT COUNT(*) FROM item WHERE isPinned = 0") ?? 0
+            let count = "SELECT COUNT(*) FROM item WHERE isPinned = 0 AND \(SummaryQuery.history)"
+            let unpinnedCount = try Int.fetchOne(database, sql: count) ?? 0
             return try SummaryQuery.fetchPinned(database, limit: 1, offset: position - 1 - unpinnedCount).first
         }
     }

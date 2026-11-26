@@ -169,4 +169,15 @@ final class HistoryGateway: HistoryReading, HistoryEditing, Sendable {
     func applyRetention(_ policy: RetentionPolicy) async throws -> [ItemID] {
         try await store().applyRetention(policy)
     }
+
+    /// F-64.
+    func addToSnippets(_ id: ItemID) async throws {
+        try await store().addToSnippets(id)
+    }
+
+    /// F-64.
+    @discardableResult
+    func insertSnippet(_ text: String, at date: Date) async throws -> ItemID {
+        try await store().insertSnippet(text, at: date)
+    }
 }

@@ -127,7 +127,8 @@ public actor FakeHistory: HistoryReading, HistoryEditing {
     }
 
     public func summary(at position: Int, sort _: ClipShared.SortOrder) -> ClipSummary? {
-        let unpinnedFirst = items.filter { !$0.isPinned } + ordered.filter(\.isPinned)
+        let history = items.filter { $0.collection == .history }
+        let unpinnedFirst = history.filter { !$0.isPinned } + ordered.filter { $0.isPinned && $0.collection == .history }
         return unpinnedFirst.indices.contains(position - 1) ? unpinnedFirst[position - 1] : nil
     }
 
@@ -146,7 +147,7 @@ public actor FakeHistory: HistoryReading, HistoryEditing {
     public func clear(_ scope: ClearScope) -> Int {
         clearCalls.append(scope)
         let before = items.count
-        items.removeAll { scope == .all || !($0.isPinned || $0.isProtected) }
+        items.removeAll { $0.collection == .history && (scope == .all || !($0.isPinned || $0.isProtected)) }
         publish()
         return before - items.count
     }
@@ -224,7 +225,7 @@ public actor FakeHistory: HistoryReading, HistoryEditing {
             id = insertManualText(text, at: date)
             merged = false
         }
-        let unpinned = items.filter { !$0.isPinned && !$0.isProtected && $0.id != id }
+        let unpinned = items.filter { !$0.isPinned && !$0.isProtected && $0.collection == .history && $0.id != id }
         let surplus = max(0, unpinned.count + 1 - max(policy.historyLimit, 0))
         let evicted = unpinned.suffix(surplus).map(\.id)
         items.removeAll { evicted.contains($0.id) }
@@ -232,8 +233,21 @@ public actor FakeHistory: HistoryReading, HistoryEditing {
         return merged ? .merged(id, evicted: evicted) : .inserted(id, evicted: evicted)
     }
 
+    /// F-64: unpinned, out of the history list.
+    public func addToSnippets(_ id: ItemID) throws {
+        try update(id) { $0.withPin(false, key: nil, order: nil).inCollection(.snippet) }
+    }
+
+    /// F-64: merged into an item with the same title, else a new item; either becomes the snippet.
+    @discardableResult
+    public func insertSnippet(_ text: String, at date: Date) throws -> ItemID {
+        let id = items.first(where: { $0.title == text })?.id ?? insertManualText(text, at: date)
+        try addToSnippets(id)
+        return id
+    }
+
     public func applyRetention(_ policy: RetentionPolicy) -> [ItemID] {
-        let unpinned = items.filter { !$0.isPinned && !$0.isProtected }
+        let unpinned = items.filter { !$0.isPinned && !$0.isProtected && $0.collection == .history }
         guard unpinned.count > policy.historyLimit else { return [] }
         let evicted = unpinned.suffix(unpinned.count - policy.historyLimit).map(\.id)
         items.removeAll { evicted.contains($0.id) }
@@ -248,18 +262,22 @@ public actor FakeHistory: HistoryReading, HistoryEditing {
     }
 
     private func ordered(by sort: ClipShared.SortOrder) -> [ClipSummary] {
-        let pins = items.filter(\.isPinned).sorted { ($0.pinOrder ?? 0) < ($1.pinOrder ?? 0) }
-        let unpinned = items.filter { !$0.isPinned }
+        let history = items.filter { $0.collection == .history }
+        let pins = history.filter(\.isPinned).sorted { ($0.pinOrder ?? 0) < ($1.pinOrder ?? 0) }
+        let unpinned = history.filter { !$0.isPinned }
+        // F-64: after the history, by title, as the store lists them.
+        let snippets = items.filter { $0.collection == .snippet }
+            .sorted { $0.displayTitle.localizedCaseInsensitiveCompare($1.displayTitle) == .orderedAscending }
         switch sort {
         case .lastCopied:
-            return pins + unpinned
+            return pins + unpinned + snippets
         case .firstCopied:
-            return pins + unpinned.reversed()
+            return pins + unpinned.reversed() + snippets
         case .copyCount:
             let byCount = unpinned.enumerated().sorted { lhs, rhs in
                 lhs.element.copyCount != rhs.element.copyCount ? lhs.element.copyCount > rhs.element.copyCount : lhs.offset < rhs.offset
             }
-            return pins + byCount.map(\.element)
+            return pins + byCount.map(\.element) + snippets
         }
     }
 
@@ -317,6 +335,15 @@ private extension ClipSummary {
     }
 
     func withProtection(_ isProtected: Bool) -> ClipSummary {
+        ClipSummary(
+            id: id, kind: kind, title: title, customTitle: customTitle, isPinned: isPinned, pinKey: pinKey, pinOrder: pinOrder,
+            copyCount: copyCount, firstCopiedAt: firstCopiedAt, lastCopiedAt: lastCopiedAt, source: source,
+            thumbnailPNG: thumbnailPNG, pixelSize: pixelSize, byteSize: byteSize, colorHex: colorHex, fileCount: fileCount,
+            isProtected: isProtected, collection: collection, expiresAt: expiresAt, hasMoreLines: hasMoreLines
+        )
+    }
+
+    func inCollection(_ collection: ItemCollection) -> ClipSummary {
         ClipSummary(
             id: id, kind: kind, title: title, customTitle: customTitle, isPinned: isPinned, pinKey: pinKey, pinOrder: pinOrder,
             copyCount: copyCount, firstCopiedAt: firstCopiedAt, lastCopiedAt: lastCopiedAt, source: source,

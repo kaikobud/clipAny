@@ -186,4 +186,12 @@ final class GatedHistory: HistoryReading, HistoryEditing, Sendable {
     func applyRetention(_ policy: RetentionPolicy) async throws -> [ItemID] {
         await ready().applyRetention(policy)
     }
+
+    func addToSnippets(_ id: ItemID) async throws {
+        try await ready().addToSnippets(id)
+    }
+
+    func insertSnippet(_ text: String, at date: Date) async throws -> ItemID {
+        try await ready().insertSnippet(text, at: date)
+    }
 }

@@ -44,6 +44,8 @@ public final class PopupViewModel {
 
     /// The rows that fit in the list; the view updates it. One page for Page Up/Down (F-19 AC3).
     public var visibleRowCount = 10
+    /// ⌘0: the list shows the snippets alone (F-64 AC2); each opening starts with the history.
+    public internal(set) var showsSnippets = false
 
     /// The search text. Every change runs a new search (F-14).
     public var query = "" {
@@ -82,7 +84,7 @@ public final class PopupViewModel {
     @ObservationIgnored weak var actions: (any PopupActions)?
     /// Paces the preview's auto-open timer (F-31 AC3).
     @ObservationIgnored let clock: any Clock<Duration>
-    @ObservationIgnored private var summaries: [ClipSummary] = []
+    @ObservationIgnored private(set) var summaries: [ClipSummary] = []
     /// The current query's hits; `nil` while the query is empty.
     @ObservationIgnored var hits: [ItemID: SearchHit]?
     @ObservationIgnored var observation: Task<Void, Never>?
@@ -166,6 +168,7 @@ public final class PopupViewModel {
         if observationFailed {
             subscribe()
         }
+        showsSnippets = false
         if query.isEmpty {
             rebuild(selecting: .first)
         } else {
@@ -237,6 +240,7 @@ public final class PopupViewModel {
         case .deleteWordBackward: query = Self.deletingWordBackward(query)
         case .deleteCharBackward: query = String(query.dropLast())
         case .clearQuery: query = ""
+        case .toggleSnippets: toggleSnippets()
         default: return false
         }
         return true
@@ -253,11 +257,6 @@ public final class PopupViewModel {
         case let .clear(scope): await clear(scope)
         default: break
         }
-    }
-
-    /// The keys of the current pins, for `LocalBindings` (F-28).
-    public var pinKeys: Set<PinKey> {
-        Set(summaries.filter(\.isPinned).compactMap(\.pinKey))
     }
 
     /// Selects a row directly (a click).
@@ -302,7 +301,7 @@ public final class PopupViewModel {
 
     /// F-26: pin, with a free key the store chooses (F-28, I-07), or unpin.
     private func togglePinSelected() async {
-        guard let id = selection, let summary = summaries.first(where: { $0.id == id }) else { return }
+        guard let id = selection, let summary = summaries.first(where: { $0.id == id && $0.collection == .history }) else { return }
         do {
             if summary.isPinned {
                 try await editor.setPinned(false, for: id, key: nil)
@@ -316,7 +315,7 @@ public final class PopupViewModel {
 
     /// F-67: the item stays where it is, with or without its lock.
     private func toggleProtectSelected() async {
-        guard let id = selection, let summary = summaries.first(where: { $0.id == id }) else { return }
+        guard let id = selection, let summary = summaries.first(where: { $0.id == id && $0.collection == .history }) else { return }
         do {
             try await editor.setProtected(!summary.isProtected, for: id)
         } catch {
@@ -373,7 +372,7 @@ extension PopupViewModel {
 
     func rebuild(selecting policy: SelectionPolicy) {
         let previousIndex = selection.flatMap { id in rows.firstIndex { $0.id == id } }
-        rows = RowModel.rows(from: summaries, hits: hits, placement: settings.pinPlacement, rankByScore: ranksByScore)
+        rows = RowModel.rows(from: shownSummaries, hits: hits, placement: settings.pinPlacement, rankByScore: ranksByScore)
         guard !rows.isEmpty else {
             selection = nil
             return
@@ -389,5 +388,12 @@ extension PopupViewModel {
         case let .index(index):
             selection = rows[min(max(index, 0), rows.count - 1)].id
         }
+    }
+}
+
+public extension PopupViewModel {
+    /// The keys of the current pins, for `LocalBindings` (F-28).
+    var pinKeys: Set<PinKey> {
+        Set(summaries.filter(\.isPinned).compactMap(\.pinKey))
     }
 }

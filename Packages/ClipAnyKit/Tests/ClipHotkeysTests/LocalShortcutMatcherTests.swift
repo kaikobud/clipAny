@@ -46,8 +46,8 @@ struct LocalShortcutMatcherTests {
         }
         #expect(command(press(kVK_ANSI_1, "&", .command)) == .quickSelect(1, .primary))
         #expect(command(press(kVK_ANSI_Keypad7, "7", .command)) == .quickSelect(7, .primary))
-        // 0 is reserved; a bare digit is typed into the query.
-        #expect(command(press(kVK_ANSI_0, "0", .command)) == nil)
+        // ⌘0 is the snippets (F-64), never a row; a bare digit is typed into the query.
+        #expect(command(press(kVK_ANSI_0, "0", .command)) == .toggleSnippets)
         #expect(command(press(kVK_ANSI_2, "2")) == nil)
     }
 
@@ -101,6 +101,17 @@ struct LocalShortcutMatcherTests {
 
     /// F-67: ⌥L protects; a rebound shortcut replaces it, and a pin shortcut recorded as
     /// ⌥L wins over the default.
+    /// F-64 AC2: ⌘0 (top row or keypad, any layout's character) toggles the snippets;
+    /// 0 with other modifiers, or alone, is left to the search field.
+    @Test func testCommandZeroTogglesSnippets() {
+        #expect(command(press(kVK_ANSI_0, "0", .command)) == .toggleSnippets)
+        #expect(command(press(kVK_ANSI_0, "à", .command)) == .toggleSnippets, "French layout")
+        #expect(command(press(kVK_ANSI_Keypad0, "0", .command)) == .toggleSnippets)
+        #expect(command(press(kVK_ANSI_0, "0", .option)) == nil)
+        #expect(command(press(kVK_ANSI_0, "0", [.command, .shift])) == nil)
+        #expect(command(press(kVK_ANSI_0, "0")) == nil)
+    }
+
     @Test func testOptionLTogglesProtect() {
         #expect(command(press(kVK_ANSI_L, "l", .option)) == .toggleProtectSelected)
         #expect(command(press(kVK_ANSI_L, "l", .option, types: "¬")) == .toggleProtectSelected, "US keyboard")

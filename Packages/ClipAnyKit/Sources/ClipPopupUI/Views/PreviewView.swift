@@ -43,6 +43,17 @@ struct PreviewView: View {
                     ExpiryMenu(model: model)
                         .fixedSize()
                 }
+                if model.canAddToSnippets {
+                    Button(String(localized: "Add to Snippets", comment: "Preview button: keep the item as a snippet (F-64).")) {
+                        Task { await model.addToSnippets() }
+                    }
+                    .controlSize(.small)
+                    .accessibilityHint(String(
+                        localized: "Keeps this item as a snippet. Snippets are never cleared; ⌘0 shows them.",
+                        comment: "VoiceOver hint of the preview's Add to Snippets button (F-64)."
+                    ))
+                    .accessibilityIdentifier("previewAddToSnippetsButton")
+                }
             }
             if case .text(_, truncated: true) = model.body {
                 Text(String(localized: "Showing the first 2 MB.", comment: "Preview: a long text is cut for display (EC-01)."))

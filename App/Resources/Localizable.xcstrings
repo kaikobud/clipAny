@@ -181,6 +181,30 @@
         }
       }
     },
+    "Add Snippet" : {
+      "comment" : "Settings › Pins: adds the typed text as a snippet (F-64).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Snippet"
+          }
+        }
+      }
+    },
+    "Add to Snippets" : {
+      "comment" : "Preview button: keep the item as a snippet (F-64).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to Snippets"
+          }
+        }
+      }
+    },
     "Advanced" : {
       "comment" : "Settings tab.",
       "extractionState" : "manual",
@@ -961,6 +985,30 @@
         }
       }
     },
+    "Delete snippet" : {
+      "comment" : "Settings › Pins: tooltip of a snippet's delete button (F-64).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete snippet"
+          }
+        }
+      }
+    },
+    "Delete the snippet %@" : {
+      "comment" : "VoiceOver: a snippet's delete button in Settings › Pins (F-64). The argument is the snippet's title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete the snippet %@"
+          }
+        }
+      }
+    },
     "Delete unpinned items older than" : {
       "comment" : "Settings toggle; a number of days follows (F-63).",
       "extractionState" : "manual",
@@ -1513,6 +1561,18 @@
         }
       }
     },
+    "Keeps this item as a snippet. Snippets are never cleared; ⌘0 shows them." : {
+      "comment" : "VoiceOver hint of the preview's Add to Snippets button (F-64).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keeps this item as a snippet. Snippets are never cleared; ⌘0 shows them."
+          }
+        }
+      }
+    },
     "Key" : {
       "comment" : "Settings › Pins: column title, the pin's shortcut key (F-28).",
       "extractionState" : "manual",
@@ -1897,6 +1957,18 @@
         }
       }
     },
+    "New snippet" : {
+      "comment" : "Settings › Pins: the field for a new snippet's text (F-64).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New snippet"
+          }
+        }
+      }
+    },
     "No history yet. Copy something to see it here." : {
       "comment" : "Popup: the history is empty.",
       "extractionState" : "manual",
@@ -1941,6 +2013,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No results"
+          }
+        }
+      }
+    },
+    "No snippets yet. Add one in Settings › Pins, or from an item’s preview. ⌘0 shows the history." : {
+      "comment" : "Popup: the snippets view (⌘0) is empty (F-64).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No snippets yet. Add one in Settings › Pins, or from an item’s preview. ⌘0 shows the history."
+          }
+        }
+      }
+    },
+    "No snippets. Snippets are kept apart from the history and never cleared; ⌘0 shows them in the popup." : {
+      "comment" : "Settings › Pins: shown when there is no snippet (F-64).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No snippets. Snippets are kept apart from the history and never cleared; ⌘0 shows them in the popup."
           }
         }
       }
@@ -2925,6 +3021,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Size"
+          }
+        }
+      }
+    },
+    "Snippets" : {
+      "comment" : "Popup header while ⌘0 shows the snippets (F-64).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snippets"
           }
         }
       }

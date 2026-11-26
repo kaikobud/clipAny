@@ -3,7 +3,8 @@ import Foundation
 import GRDB
 
 public extension HistoryStore {
-    /// Pins first (by pin order), then unpinned items in `sort` order (§4.5).
+    /// Pins first (by pin order), then unpinned items in `sort` order (§4.5), then the
+    /// snippets by title (F-64; the popup shows them on their own, ⌘0).
     /// Representation bytes, `searchText` and `ocrText` are never selected (NFR-19).
     func summaries(sort: ClipShared.SortOrder) async throws -> [ClipSummary] {
         try await writer.read { database in
@@ -30,13 +31,24 @@ enum SummaryQuery {
     }
 
     static func fetchAll(_ database: Database, sort: ClipShared.SortOrder) throws -> [ClipSummary] {
-        try fetchPinned(database) + fetchUnpinned(database, sort: sort)
+        try fetchPinned(database) + fetchUnpinned(database, sort: sort) + fetchSnippets(database)
+    }
+
+    /// The history's items: everything but snippets (F-64).
+    static let history = "collection = 'history'"
+
+    /// F-64: the snippets, by the title they show (case-insensitive), then by id.
+    static func fetchSnippets(_ database: Database) throws -> [ClipSummary] {
+        try Row.fetchAll(
+            database,
+            sql: "SELECT \(columns) FROM item WHERE collection = 'snippet' ORDER BY COALESCE(customTitle, title) COLLATE NOCASE, id"
+        ).map(summary(from:))
     }
 
     static func fetchPinned(_ database: Database, limit: Int = -1, offset: Int = 0) throws -> [ClipSummary] {
         try Row.fetchAll(
             database,
-            sql: "SELECT \(columns) FROM item WHERE isPinned = 1 ORDER BY pinOrder, id LIMIT ? OFFSET ?",
+            sql: "SELECT \(columns) FROM item WHERE isPinned = 1 AND \(history) ORDER BY pinOrder, id LIMIT ? OFFSET ?",
             arguments: [limit, offset]
         ).map(summary(from:))
     }
@@ -49,7 +61,7 @@ enum SummaryQuery {
     ) throws -> [ClipSummary] {
         try Row.fetchAll(
             database,
-            sql: "SELECT \(columns) FROM item WHERE isPinned = 0 ORDER BY \(displayOrder(sort)) LIMIT ? OFFSET ?",
+            sql: "SELECT \(columns) FROM item WHERE isPinned = 0 AND \(history) ORDER BY \(displayOrder(sort)) LIMIT ? OFFSET ?",
             arguments: [limit, offset]
         ).map(summary(from:))
     }

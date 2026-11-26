@@ -18,7 +18,7 @@ public struct PinRow: Identifiable, Equatable, Sendable {
     public let kind: ItemKind
 }
 
-/// Settings › Pins (F-28, F-29): the pins in their order, each with a custom title,
+/// Settings › Pins (F-28, F-29, F-64): the pins in their order, each with a custom title,
 /// a key and a content preview. Renaming, key changes and reordering go through
 /// `HistoryEditing`; the list follows the store's summaries (ADR-0013: Settings
 /// never touches persistence directly).
@@ -27,10 +27,12 @@ public struct PinRow: Identifiable, Equatable, Sendable {
 public final class PinsSettingsModel {
     /// The pins, in pin order (as the popup lists them, F-27).
     public private(set) var pins: [PinRow] = []
+    /// The snippets, by title (F-64).
+    public internal(set) var snippets: [SnippetRow] = []
 
     @ObservationIgnored private let reader: any HistoryReading
-    @ObservationIgnored private let editor: any HistoryEditing
-    @ObservationIgnored private let logger = Log.logger(.settings)
+    @ObservationIgnored let editor: any HistoryEditing
+    @ObservationIgnored let logger = Log.logger(.settings)
 
     public init(reader: any HistoryReading, editor: any HistoryEditing) {
         self.reader = reader
@@ -64,6 +66,7 @@ public final class PinsSettingsModel {
             .filter(\.isPinned)
             .map { PinRow(id: $0.id, title: $0.displayTitle, customTitle: $0.customTitle, key: $0.pinKey, preview: $0.title, kind: $0.kind)
             }
+        snippets = summaries.filter { $0.collection == .snippet }.map { SnippetRow(id: $0.id, title: $0.displayTitle, kind: $0.kind) }
     }
 
     // MARK: Rename (F-29 AC1)

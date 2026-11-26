@@ -9,6 +9,8 @@ public enum PopupListState: String, Sendable, Equatable, CaseIterable {
     case unavailable
     /// The history is loaded and has no item.
     case emptyHistory
+    /// ⌘0 shows the snippets, and there are none (F-64).
+    case emptySnippets
     /// The history is loaded and the query matches no item.
     case noResults
     case items
@@ -26,6 +28,11 @@ public enum PopupListState: String, Sendable, Equatable, CaseIterable {
             )
         case .emptyHistory:
             String(localized: "No history yet. Copy something to see it here.", comment: "Popup: the history is empty.")
+        case .emptySnippets:
+            String(
+                localized: "No snippets yet. Add one in Settings › Pins, or from an item’s preview. ⌘0 shows the history.",
+                comment: "Popup: the snippets view (⌘0) is empty (F-64)."
+            )
         case .noResults:
             String(localized: "No results", comment: "Popup: the search matches no item.")
         case .items:

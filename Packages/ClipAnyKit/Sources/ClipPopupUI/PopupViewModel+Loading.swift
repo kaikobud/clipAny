@@ -13,7 +13,8 @@ public extension PopupViewModel {
         if !rows.isEmpty {
             return .items
         }
-        return query.isEmpty ? .emptyHistory : .noResults
+        guard query.isEmpty else { return .noResults }
+        return showsSnippets ? .emptySnippets : .emptyHistory
     }
 
     /// A non-empty query that matches nothing (never while the history is loading).

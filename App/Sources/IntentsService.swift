@@ -80,7 +80,8 @@ final class IntentsService {
         if position >= 1, let summary = try await reader.summary(at: position, sort: settings.sortOrder) {
             return summary
         }
-        let count = try await reader.summaries(sort: settings.sortOrder).count
+        // Positions count the history only, not the snippets (F-64).
+        let count = try await reader.summaries(sort: settings.sortOrder).filter { $0.collection == .history }.count
         throw count == 0 ? IntentsError.emptyHistory : IntentsError.positionOutOfRange(position, count: count)
     }
 

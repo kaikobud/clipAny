@@ -34,7 +34,7 @@ public struct PopupRootView: View {
         let chrome = PopupChrome(settings: settings, showsSearchField: showsSearchField)
         VStack(spacing: 0) {
             if chrome.showsHeader {
-                HeaderView(title: productName)
+                HeaderView(title: viewModel.showsSnippets ? Self.snippetsTitle : productName)
             }
             // Always in the view, so it keeps key focus; collapsed while hidden (F-17 AC3).
             SearchFieldView(viewModel: viewModel, controller: searchField, isRevealed: showsSearchField)
@@ -102,4 +102,9 @@ struct ListMessageView: View {
         }
         .frame(maxWidth: .infinity)
     }
+}
+
+extension PopupRootView {
+    /// The header's title while ⌘0 shows the snippets (F-64 AC2).
+    static let snippetsTitle = String(localized: "Snippets", comment: "Popup header while ⌘0 shows the snippets (F-64).")
 }

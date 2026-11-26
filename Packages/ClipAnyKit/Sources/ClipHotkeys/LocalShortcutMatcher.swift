@@ -57,6 +57,9 @@ public struct LocalShortcutMatcher: Sendable {
         if let command = specialKeyCommand(keyCode: Int(press.keyCode), modifiers: modifiers) {
             return command
         }
+        if modifiers == .command, Self.zeroKeys.contains(Int(press.keyCode)) {
+            return .toggleSnippets
+        }
         if let digit = Self.digits[Int(press.keyCode)], let gesture = Self.quickSelectGesture(modifiers) {
             return .quickSelect(digit, gesture)
         }
@@ -120,7 +123,10 @@ public struct LocalShortcutMatcher: Sendable {
         return table
     }()
 
-    /// Digit keys 1…9, top row and keypad. 0 is reserved (P2).
+    /// The 0 keys, top row and keypad: ⌘0 shows the snippets (F-64 AC2).
+    private static let zeroKeys: Set<Int> = [kVK_ANSI_0, kVK_ANSI_Keypad0]
+
+    /// Digit keys 1…9, top row and keypad.
     private static let digits: [Int: Int] = [
         kVK_ANSI_1: 1, kVK_ANSI_2: 2, kVK_ANSI_3: 3, kVK_ANSI_4: 4, kVK_ANSI_5: 5,
         kVK_ANSI_6: 6, kVK_ANSI_7: 7, kVK_ANSI_8: 8, kVK_ANSI_9: 9,
