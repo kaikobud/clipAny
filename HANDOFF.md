@@ -248,7 +248,7 @@ See docs/STATUS.md and the T-084 note in `docs/03-tasks.md`. `PopupNotice` on th
 3. **M3 milestone gate** (T-073–T-084, T-101, T-102).
 4. **M4:** T-085 → T-086 → T-087 → T-088 → T-089 in a chain; T-090 needs only T-007. Everything must work with placeholders. Real signing and notarization need the user's credentials.
 5. **M5:** T-091 first; then T-092 (T-091, T-040) → T-094; T-095, T-096, T-097 (need T-091). T-093, T-098, T-099 and T-100 have no M5 dependency.
-6. ~~Which licence~~ **Answered 2026-11-26 (end of the fifth session): all rights reserved** (closed source). T-105 can start: LICENSE says all rights reserved; CONTRIBUTING is a short note that contributions aren't accepted; the dependencies' notices go into About.
+6. **Stage 4:** clean clone, full audit, smoke test, `docs/04-final-report.md` (Appendix A, Stage 4).
 
 Notes for later tasks:
 
@@ -456,7 +456,7 @@ You (the main Claude Code session) are the **Coordinator Agent**. You run a mult
    - Idle CPU below 1%; resident memory below 80 MB with 1,000 text items.
    - Pasteboard polling uses `changeCount` with a configurable interval (default 500 ms) and must not block the main thread.
 5. **Git hygiene:** `git init`, Conventional Commits, one commit per completed task, `.gitignore` for Xcode/SPM. Never commit secrets or signing identities.
-6. ~~Which licence~~ **Answered 2026-11-26 (end of the fifth session): all rights reserved** (closed source). T-105 can start: LICENSE says all rights reserved; CONTRIBUTING is a short note that contributions aren't accepted; the dependencies' notices go into About.
+6. **Hand-offs are files:** each agent writes its output into `docs/` (paths below), so the Coordinator reviews files instead of chat text.
 7. **Accessibility and localization:** VoiceOver labels on all controls; every user-facing string goes through String Catalogs (`Localizable.xcstrings`), English first.
 
 ---
@@ -601,7 +601,7 @@ When all milestones pass, do a complete **parity audit** and write `docs/04-fina
 3. **Clean build from scratch:** fresh clone → `xcodegen generate` → build → full test suite → archive a Release build for arm64. Confirm with `lipo -info` that the binary is arm64.
 4. **Manual smoke test script** (run it and record the results): first launch and onboarding, copy text/image/file/RTF, open popup by hotkey, search in all 4 modes, ⌘1–9, pin/unpin, delete, paste, paste without formatting, auto-paste permission flow, ignore app/regex/concealed type (test with a password manager-style concealed copy), clear history, clear on quit, launch at login, settings persistence after relaunch, multiple displays, sleep/wake.
 5. **Performance results** compared with the budgets in §1.4 (from the performance tests and Instruments if needed).
-6. ~~Which licence~~ **Answered 2026-11-26 (end of the fifth session): all rights reserved** (closed source). T-105 can start: LICENSE says all rights reserved; CONTRIBUTING is a short note that contributions aren't accepted; the dependencies' notices go into About.
+6. **Security review:** entitlements, hardened runtime, no network except Sparkle, data location, data wipe.
 7. **Release readiness:** README (features, install, shortcuts, build from source, privacy statement), LICENSE, CHANGELOG, CONTRIBUTING, app icon (original), signing/notarization/DMG/Sparkle steps documented (use placeholders for the Team ID and keys; never invent or commit real ones).
 8. A list of known limitations and recommended next steps.
 
