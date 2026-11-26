@@ -16,16 +16,16 @@ The work runs as a pipeline with quality gates, with the main session as Coordin
 |---|---|---|
 | 1 | Requirements (`docs/01-requirements.md`) | PASS (attempt 2) |
 | 2 | Architecture, 14 ADRs, backlog, traceability | PASS (attempt 2) |
-| 3 | Implementation, milestones M0–M5 | M0, M1, M2 PASS; every M3 task verified; every M4 task (T-085 to T-090) verified; M5: T-091, T-092, T-094 and T-095 verified; added 2026-11-26: T-103 and T-104 verified, T-105 not started |
+| 3 | Implementation, milestones M0–M5 | M0, M1, M2 PASS; every M3 task verified; every M4 task (T-085 to T-090) verified; M5: T-091, T-092, T-094, T-095 and T-096 verified; added 2026-11-26: T-103 and T-104 verified, T-105 not started |
 | 4 | Final verification by the Coordinator, `docs/04-final-report.md` | Not started |
 
 **The original prompt is in [Appendix A](#appendix-a-the-original-prompt-word-for-word), word for word.** It was recovered from the session transcript and nothing is missing. It contains no numbered task list: the 105 numbered tasks (T-001…T-105) come from the architect's backlog plus five the user added (T-101, T-102 on 2026-11-24; T-103 to T-105 on 2026-11-26). Full task texts, with Definitions of Done, are in `docs/03-tasks.md`.
 
 ## 2. Where things stand, and the exact next step
 
-Counts (105 tasks): **98 Done and verified · 0 Done but not verified · 0 In progress · 7 Not started (T-093, T-096 to T-100, T-105) · 0 Blocked.** T-105 waits for the user's choice of licence.
+Counts (105 tasks): **99 Done and verified · 0 Done but not verified · 0 In progress · 6 Not started (T-093, T-097 to T-100, T-105) · 0 Blocked.** T-105 waits for the user's choice of licence.
 
-**Fifth session (2026-11-26):** the user's answers are in section 10 (items 4 to 14). T-103 (English only) and T-104 (`make perf` leaves no preferences files; the 135 leftovers removed) are verified. **Next: T-096**, then T-097, T-093 (the user's order); after those, stop and refresh this file for a new session. The App Store research is drafted as documents (proposed ADR-0015 and `docs/app-store-plan.md`), no code. **Exact next step (updated 2026-11-24, end of the fourth session):** T-090, T-091, T-092, T-094 and T-095 all passed their gates on the first attempt, and the session stopped after these five as agreed. **Next: T-096**, the first of the next five (T-096, T-097, T-093, T-098, T-099); T-100 is left after them. Notes:
+**Fifth session (2026-11-26):** the user's answers are in section 10 (items 4 to 14). T-103 (English only) and T-104 (`make perf` leaves no preferences files; the 135 leftovers removed) and T-096 (snippets) are verified. **Next: T-097**, then T-093 (the user's order); after those, stop and refresh this file for a new session. The App Store research is drafted as documents (proposed ADR-0015 and `docs/app-store-plan.md`), no code. **Exact next step (updated 2026-11-24, end of the fourth session):** T-090, T-091, T-092, T-094 and T-095 all passed their gates on the first attempt, and the session stopped after these five as agreed. **Next: T-096**, the first of the next five (T-096, T-097, T-093, T-098, T-099); T-100 is left after them. Notes:
 - **T-096 (snippets):** schema, eviction and both clear scopes already handle `collection = 'snippet'` (T-091), and "Clear all" spares snippets. Still showing them among the unpinned items: `SummaryQuery.fetchUnpinned`, `HistoryStore.summary(at:)` (F-60 positions) and the search documents; `FakeHistory.clear` ignores the collection. ⌘0 is reserved in `LocalShortcutMatcher`.
 - **T-097 (export):** `hasMoreLines` must be worked out again on import (`TitleSanitizer.firstLine`), and the export format has no expiry.
 - **T-093:** the TODO is in `ClipboardMonitor.swift` (`TODO(T-093)`), which its file list doesn't name; `PopupNotice` is there for the notice.
@@ -168,7 +168,7 @@ Rules from the user (2026-11-24): commit to `wip/handoff` only, never `main`, ne
 | T-093 | Maximum item size (skip or truncate, with a notice) | Not started | — | `Kit/S/ClipMonitor/{PasteboardService,CaptureFilter}.swift`, `App/Sources/CaptureCoordinator.swift` | T-021, T-036 |
 | T-094 | Per-item expiry and the global "older than N days" rule | Done and verified | 5f40be4 | `Kit/S/ClipHistory/ExpirySweeper.swift`, `App/Sources/LifecycleCoordinator.swift` | T-092 |
 | T-095 | Protected (non-evictable) items | Done and verified | 130a91c | `Kit/S/ClipHistory/HistoryStore+Protect.swift`, `Kit/S/ClipHotkeys/{ShortcutNames,LocalShortcutMatcher}.swift` | T-091, T-032 |
-| T-096 | Snippets group | Not started | — | `Kit/S/ClipHistory/HistoryStore+Snippets.swift`, `Kit/S/ClipPopupUI/{PopupViewModel,Views/SnippetsSection}.swift` | T-091, T-033 |
+| T-096 | Snippets group | Done and verified | 264facc | `Kit/S/ClipHistory/HistoryStore+Snippets.swift`, `Kit/S/ClipPopupUI/{PopupViewModel,Views/SnippetsSection}.swift` | T-091, T-033 |
 | T-097 | JSON export and import | Not started | — | `Kit/S/ClipHistory/{HistoryExporter,HistoryImporter,ExportSchema}.swift`, `Kit/S/ClipSettingsUI/StorageTab.swift` | T-091 |
 | T-098 | "Paste previous item" hotkey | Not started | — | `Kit/S/ClipHotkeys/HotkeyService.swift` | T-039, T-027 |
 | T-099 | Native colour pasteboard capture | Not started | — | `Kit/S/ClipMonitor/ClipBuilder+Color.swift` | T-067, T-020 |
@@ -239,7 +239,7 @@ See docs/STATUS.md and the T-084 note in `docs/03-tasks.md`. `PopupNotice` on th
 
 ## 5. Remaining work in order
 
-**Current (2026-11-26, fifth session):** T-103 and T-104 done; then T-096 → T-097 → T-093 → T-098 → T-099 → T-100 (the user's order of 2026-11-26; it fits every dependency). T-105 after the licence choice; the App Store tasks (proposed T-106 to T-111) after the user's decisions. Before (2026-11-24, fourth session): (T-085 to T-092, T-094 and T-095 done) T-096 → T-097 → T-093 → T-098 → T-099 → T-100. Items 1 to 3 below are done; item 3 had no run of its own, the T-102 gate covered the whole tree. The manual checks are rows of `docs/release-checklist.md`.
+**Current (2026-11-26, fifth session):** T-103, T-104 and T-096 done; then T-097 → T-093 → T-098 → T-099 → T-100 (the user's order of 2026-11-26; it fits every dependency). T-105 after the licence choice; the App Store tasks (proposed T-106 to T-111) after the user's decisions. Before (2026-11-24, fourth session): (T-085 to T-092, T-094 and T-095 done) T-096 → T-097 → T-093 → T-098 → T-099 → T-100. Items 1 to 3 below are done; item 3 had no run of its own, the T-102 gate covered the whole tree. The manual checks are rows of `docs/release-checklist.md`.
 
 1. **T-083** → **T-084** → watch items → batch 3 gate (with T-082).
 2. **T-101** (needs T-013, T-020) → **T-102** (needs T-021, T-070, T-084). New executor batch, own gate.

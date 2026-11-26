@@ -1944,7 +1944,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
       - A "Protect item" recorder in Settings › General isn't in requirements §5.)
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-096 · Snippets group
+### - [x] T-096 · Snippets group
 - **Module:** HistoryStore + PopupUI + Settings (UI) + Hotkeys · **Covers:** F-64 · **Depends on:** T-091, T-033 · **Size:** L
 - **Files:** `Kit/S/ClipHistory/HistoryStore+Snippets.swift`, `Kit/S/ClipPopupUI/{PopupViewModel,Views/SnippetsSection}.swift`, `Kit/S/ClipSettingsUI/PinsTab.swift` (Snippets table), `Kit/S/ClipHotkeys/LocalShortcutMatcher.swift` (⌘0), `Kit/T/ClipHistoryTests/SnippetsTests.swift`, `Kit/T/ClipPopupUITests/SnippetsViewTests.swift`
 - **Outline:**
@@ -1952,7 +1952,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - They are excluded from eviction, `clear(.unpinned)` and `clear(.all)`, and deleted only explicitly.
   - ⌘0 toggles a snippets-only view.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `SnippetsTests.testAddSnippetShowsInSection` (F-64 AC1)
     - `SnippetsTests.testSnippetSurvivesClearAll` (F-64 AC1)
     - `SnippetsTests.testSnippetNeverEvicted` (F-64 AC1)
@@ -1962,13 +1962,13 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `SnippetsViewTests.testEachOpeningStartsWithTheHistory`, `SnippetsViewTests.testEmptySnippetsSaySo`, `SnippetsViewTests.testSnippetIsNeitherPinnedNorProtected`, `SnippetsViewTests.testAddToSnippetsFromThePreview`
     - `LocalShortcutMatcherTests.testCommandZeroTogglesSnippets` (F-64 AC2)
     - `SnippetsSettingsTests.testAddListAndDeleteSnippets`
-    (T-096, done but not verified:
+    (T-096:
     - **Store:** `addToSnippets(_:)` and `insertSnippet(_:at:)` (`HistoryEditing`). A snippet is unpinned (key and order freed). The list query returns pins, then the history, then the snippets by title; pins and positions (F-60, `summary(at:)`, Shortcuts' count) count the history only. Search documents keep the snippets, so the snippets view can search them.
     - **Content is unique** (`contentHash UNIQUE`, F-37): adding text that is already an item makes that item the snippet, and copying a snippet's text again counts as a copy of the snippet; no separate history item appears.
     - **Popup:** the history list never shows snippets. ⌘0 (top row or keypad) shows the snippets alone, with the header "Snippets" and its own empty message; ⌘0 again goes back, and every opening starts with the history. ⌥P and ⌥L do nothing on a snippet. The preview offers "Add to Snippets" for a history item, and a snippet's text can be edited like a pin's.
     - **Settings › Pins:** a Snippets section under the pins: the snippets by title, each with a delete button, and a field with "Add Snippet". Deleting is the only way a snippet goes; it is scrubbed (NFR-13).
     - **FakeHistory** now spares snippets in both clear scopes and in eviction, as the store does.)
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-097 · JSON export and import
 - **Module:** HistoryStore + App + Settings (UI) · **Covers:** F-62 · **Depends on:** T-091 · **Size:** L
