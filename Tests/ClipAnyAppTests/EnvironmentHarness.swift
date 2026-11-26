@@ -182,7 +182,7 @@ final class EnvironmentHarness {
             keyPoster: poster,
             keyCodes: keyCodes,
             loginItem: loginItem,
-            statusBar: NSStatusBar(),
+            statusBar: TestStatusBar.shared,
             screens: screens,
             frontWindows: NoFrontWindow(),
             appActivation: apps,

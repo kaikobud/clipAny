@@ -30,7 +30,7 @@ struct AccessibilityPromptPolicyTests {
             environment: ["CLIPANY_DATA_DIR": dataDirectory.path, "CLIPANY_PASTEBOARD_NAME": pasteboardName]
         ))
         var dependencies = configuration.dependencies()
-        dependencies.statusBar = NSStatusBar() // not the user's menu bar
+        dependencies.statusBar = TestStatusBar.shared // not the user's menu bar
         dependencies.activateApp = {}
         dependencies.terminate = {}
         let spy = try #require(dependencies.accessibility as? SpyAccessibilityPermission)

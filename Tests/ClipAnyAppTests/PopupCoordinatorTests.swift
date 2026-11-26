@@ -100,7 +100,10 @@ struct PopupCoordinatorTests {
     @Test func testStatusClickOpensAnchoredPopup() async {
         let harness = EnvironmentHarness()
         await harness.start()
-        let anchor = CGRect(x: 700, y: 875, width: 30, height: 25)
+        // The panel is a real window, which AppKit keeps on the real display: the anchor
+        // is no higher than that display's visible top (CI's display is smaller, T-116).
+        let top = min(875, NSScreen.screens.first?.visibleFrame.maxY ?? 875)
+        let anchor = CGRect(x: 700, y: top, width: 30, height: 25)
 
         harness.environment.popupCoordinator.statusItemPrimaryClick(anchor: anchor)
 

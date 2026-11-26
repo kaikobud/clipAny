@@ -56,7 +56,7 @@ final class PerfHarness {
             keyPoster: FakeKeyEventPoster(),
             keyCodes: FakeKeyCodeResolver(),
             loginItem: FakeLoginItemController(),
-            statusBar: NSStatusBar(),
+            statusBar: TestStatusBar.shared,
             screens: FakeScreens(),
             frontWindows: NoFrontWindow(),
             appActivation: FakeAppActivation(),

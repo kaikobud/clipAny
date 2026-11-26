@@ -51,7 +51,7 @@ private final class Harness {
     let defaults = InMemoryDefaults.throwaway()
     let settings: SettingsStore
     let actions = SpyStatusActions()
-    let statusBar = NSStatusBar()
+    let statusBar = TestStatusBar.shared
     let controller: StatusItemController
 
     init() {

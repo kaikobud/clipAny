@@ -33,7 +33,7 @@ struct RecentCopyTitleTests {
 
         init() {
             settings = SettingsStore(defaults: defaults)
-            item = StatusItemController(settings: settings, actions: actions, statusBar: NSStatusBar(), productName: "clipAny")
+            item = StatusItemController(settings: settings, actions: actions, statusBar: TestStatusBar.shared, productName: "clipAny")
         }
 
         func settle() async {

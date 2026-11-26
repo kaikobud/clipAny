@@ -195,6 +195,7 @@ final class AccessibilityAuditUITests: XCTestCase {
                 let ignored = current.ignores(issue)
                 if !ignored {
                     XCTFail("\(what): \(issue.compactDescription) — \(issue.detailedDescription) — \(AuditFilter.describe(issue.element))")
+                    AuditFilter.attachScreenshot(of: issue.element, named: "\(what): \(issue.compactDescription)")
                 }
                 return true
             }
@@ -215,7 +216,10 @@ private struct AuditFilter {
     private(set) var deferredTexts: Set<String> = []
 
     mutating func ignores(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
-        switch issue.auditType {
+        if isTouchBar(issue.element) {
+            return true
+        }
+        return switch issue.auditType {
         case .action:
             isMenuControl(issue.element)
         case .parentChild:
@@ -225,6 +229,14 @@ private struct AuditFilter {
         default:
             false
         }
+    }
+
+    /// A Touch Bar element: the system's, not the app's (clipAny has no Touch Bar items).
+    /// The macOS 15 CI machine shows a virtual Touch Bar, which the audit flags as
+    /// "Element has no description" (T-116, the human's decision of 2026-11-27).
+    private func isTouchBar(_ element: XCUIElement?) -> Bool {
+        guard let element, element.exists else { return false }
+        return element.elementType == .touchBar
     }
 
     /// SwiftUI's pickers and menus are pop-up or menu buttons whose only action is
@@ -281,6 +293,18 @@ private struct AuditFilter {
     static func text(of element: XCUIElement) -> String {
         let value = (element.value as? String) ?? ""
         return value.isEmpty ? element.label : value
+    }
+
+    /// Keeps a picture of a finding's element with the failure (T-116: what another
+    /// macOS version draws can only be seen this way, e.g. in CI's result bundle).
+    static func attachScreenshot(of element: XCUIElement?, named name: String) {
+        guard let element, element.exists, element.frame.width > 1, element.frame.height > 1 else { return }
+        let attachment = XCTAttachment(screenshot: element.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        XCTContext.runActivity(named: "Screenshot: \(name)") { activity in
+            activity.add(attachment)
+        }
     }
 
     static func describe(_ element: XCUIElement?) -> String {
