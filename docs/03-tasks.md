@@ -1970,7 +1970,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - **FakeHistory** now spares snippets in both clear scopes and in eviction, as the store does.)
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-097 · JSON export and import
+### - [x] T-097 · JSON export and import
 - **Module:** HistoryStore + App + Settings (UI) · **Covers:** F-62 · **Depends on:** T-091 · **Size:** L
 - **Files:** `Kit/S/ClipHistory/{HistoryExporter,HistoryImporter,ExportSchema}.swift`, `Kit/S/ClipSettingsUI/StorageTab.swift` (Export…, Import… through `NSSavePanel` / `NSOpenPanel`), `Kit/T/ClipHistoryTests/ExportImportTests.swift`, `Kit/T/ClipHistoryTests/Fixtures/{export-v1.json,malformed.json}`
 - **Outline:**
@@ -1978,7 +1978,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - Import validates the whole file first, then inserts in one transaction (all or nothing) and dedups by hash.
   - The export file is written with mode 0600, and the UI warns that it isn't scrubbed by clipAny.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `ExportImportTests.testExportsTwelveRecordsWithFields` (F-62 AC1)
     - `ExportImportTests.testImportRestoresOrderAndPins` (F-62 AC2)
     - `ExportImportTests.testMalformedFileChangesNothing` (F-62 AC3)
@@ -1987,12 +1987,12 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `ExportImportTests.testExportFileIsOwnerOnly`
     - `StorageTransferTests.testExportAndImportReportTheResult`
     - `HistoryTransferTests.testExportThenImportIntoAnotherApp` (app-hosted: export from one app, import into another, found by search)
-    (T-097, done but not verified:
+    (T-097:
     - **Format** (`ExportSchema.swift`): `format`, `version` 1, `items` in the order stored, each with every representation (`item`, `type`, `base64`), title and custom title, the content hash (hex), timestamps (seconds since 1970, exact), copy count, pin flag, key and order, collection, protection, source, search text, OCR text, colour, file count, image size and thumbnail. **No expiry**, as the outline lists. Sorted keys, UTF-8.
     - **Import** (`HistoryImporter.swift`): the whole file is checked first (format, version, kind, collection, hash, base64, pin key, counts); then blobs are written and every new item is inserted in **one transaction**; on any error the written blobs are scrubbed. Content already stored, or repeated in the file, is skipped (counted). Pins go after the existing pins in their order; a key another pin holds is dropped, the pin kept; a pinned snippet is unpinned. "More lines" (F-50 AC2) is worked out again from the text. The search index is rebuilt after an import.
     - **Export file**: written with mode 0600, also when it replaces a file. Settings › Storage › Export and import: Export… and Import… through the save and open panels (only the file the user chooses is touched, which also suits the App Sandbox), a warning that clipAny never scrubs the file, and a line saying what happened. The storage guide says so too.
     - **Fixtures:** the tests build their files in code (from a real export, then broken in eight ways) instead of `Fixtures/export-v1.json` and `malformed.json`.)
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ### - [ ] T-098 · "Paste previous item" hotkey
 - **Module:** Hotkeys + App + Settings (UI) · **Covers:** F-10, F-22 (AC2 for paste-previous), NFR-12 · **Depends on:** T-039, T-027 · **Size:** M
