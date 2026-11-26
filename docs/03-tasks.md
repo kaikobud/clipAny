@@ -18,7 +18,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - Nothing is larger than L.
 - **Gates line**, present in every DoD: `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green.
   - "Build + test green" means `swift test` for the package and `xcodebuild test -testPlan Unit` both pass.
-  - Once T-007 exists, that is checked by `CLIPANY_ALLOW_ANY_XCODE=1 make ci` (the same step sequence as `macos-14` CI).
+  - Once T-007 exists, that is checked by `CLIPANY_ALLOW_ANY_XCODE=1 make ci` (the same step sequence as CI on `macos-15`; `macos-14` until GitHub retired it, T-115).
 - **Status:** the `- [ ]` box on each task's first line. Tick it when every DoD box is ticked.
 - `AC n` refers to acceptance criterion n of that F-ID in requirements §3.
 
@@ -1847,7 +1847,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 - **Module:** INFRA · **Covers:** NFR-16 · **Depends on:** T-007 · **Size:** S
 - **Files:** `.github/workflows/ci.yml` (a `lipo` step after build), `Tests/ClipAnyAppTests/BuildSettingsTests.swift`
 - **Outline:**
-  - CI on `macos-14` covers "tests pass on macOS 14".
+  - CI on `macos-14` covers "tests pass on macOS 14". (Since 2026-11-27, T-115: GitHub retired `macos-14`; CI runs on `macos-15`, and release-checklist row B-4 covers macOS 14.)
   - The release checklist covers "tests pass on the current macOS" (a local run on the host).
   - `lipo -archs` equals `arm64`.
 - **Definition of Done:**
@@ -2001,14 +2001,17 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - S-1 to S-4 name `macos-15`.
   - ADR-0012 gets a dated note. The architecture's CI section names `macos-15`.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `scripts/select-xcode.sh --self-test`: with 16.0, 16.2 and 16.4 installed, CI picks 16.2; with only 16.4 and 26.x installed, CI fails with the message; local behaviour unchanged
     - `scripts/ci-local.sh --check-parity` fails on a workflow with `macos-14` (self-test) and passes on the real workflows
     - `actionlint` accepts both workflows
-  - [ ] `make ci` green locally
+  - [x] `make ci` green locally
   - [ ] After a push (with the maintainer's OK), `ci.yml` runs on GitHub. Green: S-1 to S-4 are recorded from that run's log. Red: the cause is reported, and nothing is ticked.
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
-
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+- **Notes (2026-11-27):**
+  - `--check-parity` now also runs in `make ci` (the `module-deps` checks step) and checks the runner labels of `ci.yml` and `release.yml`; before, it ran only by hand and in `--self-test`.
+  - Local gate: `scripts/select-xcode.sh --self-test` 9/9; `scripts/ci-local.sh --self-test` 3/3 (with the `macos-14` case); `actionlint` ok on both workflows; `make ci` 11/11, package tests 648, Unit plan 158/0/2; real preferences byte-identical after each run.
+  - New release-checklist row B-4: the Unit test plan on a real macOS 14 Mac before each release.
 ---
 
 ## M5: P2 extras

@@ -41,7 +41,7 @@ env:
 jobs:
   dry-run:
     if: github.event_name == 'workflow_dispatch' && inputs.dry_run
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -63,7 +63,7 @@ jobs:
   # Signs and notarizes; makes a draft release that only maintainers can see.
   build:
     if: github.event_name == 'push' || !inputs.dry_run
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 120
     environment: release-signing
     permissions:

@@ -16,7 +16,7 @@ Companion documents: `docs/adr/0001…0014`, `docs/03-tasks.md` (backlog T-001�
 | [0009](adr/0009-app-lifecycle-appkit.md) | AppKit lifecycle and our own Settings window |
 | [0010](adr/0010-blob-storage-and-secure-deletion.md) | Inline ≤256 KB / file blobs above, scrub on delete |
 | [0011](adr/0011-pasteboard-access-and-concurrency.md) | One `PasteboardService` actor, `Clock`-driven polling |
-| [0012](adr/0012-toolchain-ci-and-test-frameworks.md) | Swift 6.0 baseline, macOS 14 APIs, CI on `macos-14` with local parity (`make ci`, actionlint, Xcode override), test framework split |
+| [0012](adr/0012-toolchain-ci-and-test-frameworks.md) | Swift 6.0 baseline, macOS 14 APIs, CI on `macos-14` (on `macos-15` with Xcode 16.0–16.2 since 2026-11-27, T-115) with local parity (`make ci`, actionlint, Xcode override), test framework split |
 | [0013](adr/0013-settings-persistence.md) | `UserDefaults` behind a typed `SettingsStore` |
 | [0014](adr/0014-accessibility-permission-policy.md) | Accessibility prompt only on two explicit user actions |
 | [0015](adr/0015-mac-app-store-distribution.md) | Mac App Store distribution (withdrawn 2026-11-26) |
@@ -922,7 +922,7 @@ Fixture: `PerfFixtures` (in `ClipTestSupport`) deterministically generates:
 
 Xcode 16 compatibility is guaranteed by the Swift 6.0 language baseline and the macOS 14 deployment target (ADR-0012). It is confirmed by the first green run on a GitHub remote, which is a manual item in the T-089 release checklist.
 
-### 12.2 CI (`.github/workflows/ci.yml`, `runs-on: macos-14`)
+### 12.2 CI (`.github/workflows/ci.yml`, `runs-on: macos-15` since 2026-11-27, T-115; `macos-14` before)
 
 **Single source of steps.** `scripts/ci-local.sh` defines the step list. Each workflow step is `scripts/ci-local.sh --step <name>`, so CI and `make ci` can't drift apart. `scripts/ci-local.sh --check-parity` fails if the steps in `ci.yml`, in order, differ from `scripts/ci-local.sh --list-steps`.
 
@@ -954,7 +954,7 @@ flowchart LR
   - `CLIPANY_ALLOW_ANY_XCODE=1 make ci` exits 0.
   - `scripts/ci-local.sh --self-test` seeds a lint violation in a temporary copy of the repository and asserts that the run exits non-zero.
 
-### 12.3 Release (`.github/workflows/release.yml`, on tag `v*`, `runs-on: macos-14`, M4)
+### 12.3 Release (`.github/workflows/release.yml`, on tag `v*`, `runs-on: macos-15` since 2026-11-27, M4)
 
 1. Import the Developer ID certificate (`DEVELOPER_ID_CERT_P12_BASE64`, `DEVELOPER_ID_CERT_PASSWORD`) into a temporary keychain.
 2. `scripts/build-release.sh`:

@@ -310,6 +310,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. It links `docs/01-requirements.md` �
 | T-104 | `PerfHarnessCleanupTests.testTearDownLeavesNoPreferencesFile`, `PerfHarnessCleanupTests.testSettingsStayInMemory`, `scripts/perf.sh` (counts `com.clipany.app.perftests.*.plist` before and after a run; fails if the count grew) | Done |
 | T-105 | `InfoPlistTests.testAppIconPresent`, `InfoPlistTests.testCopyrightNamesTheMITLicence`, `AboutWindowTests.testShowsThirdPartyNotices`, `AboutWindowTests.testEveryResolvedDependencyHasANotice`, `AboutWindowTests.testShowsTheAppIcon`, `UITestLaunchOptionsTests.testOpenAboutOnlyInUITestMode`, `scripts/check-notices.py` (`--self-test` and the check, in `make ci`'s `module-deps` step), `swift scripts/make-app-icon.swift --check` | Done (gate PASS 2026-11-26, attempt 2) |
 | T-112 | `make ci` guard in `scripts/ci-local.sh` (counts exact `test-<UUID>.plist` and `cycling-<UUID>.plist` names before and after the test steps and fails if either count grew; fails if a test source calls `UserDefaults(suiteName:` or falls back to `?? UserDefaults()`), `InMemoryDefaultsTests.testSettingsStayInMemory`, `SettingsDefaultsTests.testEveryKeyHasDocumentedDefault` (14 rows owned elsewhere), `InMemoryDefaultsTests.testSharedInstanceKeepsValuesAcrossStores` | Done (gate PASS 2026-11-26; 18,323 leftovers removed with the human's OK) |
+| T-115 | `scripts/select-xcode.sh --self-test` (CI picks Xcode 16.0–16.2; refuses 16.4 and 26.x), `scripts/ci-local.sh --check-parity` (runner labels, also in `make ci`) and `--self-test` (a `macos-14` workflow fails), `actionlint` | Local gate PASS 2026-11-27; the GitHub run pending |
 
 ## 5. Self-check record
 
@@ -324,7 +325,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. It links `docs/01-requirements.md` �
 5. **Swift 6 boundaries:** architecture §5. Every value crossing an actor or main-actor boundary is `Sendable`. Non-Sendable framework objects are confined to one isolation domain. No `@unchecked Sendable` is planned. ✔
 6. **Coordinator checks:**
    - Storage ADR weighs F-65 / NFR-13 (ADR-0001). ✔
-   - CI on `macos-14` with a macOS 14 deployment target (ADR-0012). ✔
+   - CI on `macos-14` with a macOS 14 deployment target (ADR-0012). ✔ (Since 2026-11-27 on `macos-15`, macOS 14 by release-checklist row B-4; T-115.)
    - M0 tasks are small and concrete. ✔
    - Accessibility prompt rule has its own task and tests (T-039, ADR-0014). ✔
    - Privacy tasks with named tests: T-018, T-022, T-041, T-042, T-043. ✔

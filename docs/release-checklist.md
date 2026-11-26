@@ -10,7 +10,7 @@ Nothing below has been done yet: there is no GitHub remote and no Sparkle key. T
 
 | ID | Task | Check | Owner | Result |
 |---|---|---|---|---|
-| S-1 | T-007 | Create the GitHub remote (the maintainer's decision). **CI green on the first push to a GitHub remote:** the first push to `main` runs `ci.yml` green on `macos-14` with Xcode 16 / Swift 6.0.x, as the job log shows. A throwaway pull request with a lint violation turns it red | not assigned | open |
+| S-1 | T-007 | Create the GitHub remote (the maintainer's decision). **CI green on the first push to a GitHub remote:** the first push to `main` runs `ci.yml` green on `macos-15` with Xcode 16.0–16.2 / Swift 6.0.x, as the job log shows (`macos-14` was retired by GitHub on 2026-11-02, T-115). A throwaway pull request with a lint violation turns it red | not assigned | open |
 | S-2 | T-002 | That run's log shows the package built with Xcode 16 | not assigned | open |
 | S-3 | T-004 | That run passes `LaunchUITests.testAppLaunchesWithoutDockIconAndOneStatusItem` and `testQuitMenuItemTerminatesTheApp`. They are skipped on macOS 26 and later | not assigned | open |
 | S-4 | T-008 | That run uploaded `coverage.lcov` and `coverage-summary.txt` | not assigned | open |
@@ -23,9 +23,10 @@ Nothing below has been done yet: there is no GitHub remote and no Sparkle key. T
 
 | ID | Task | Check | Owner | Result |
 |---|---|---|---|---|
-| B-1 | T-090 | `make ci` is green on the current macOS, and `ci.yml` is green on macOS 14 for the same commit | not assigned | open |
+| B-1 | T-090 | `make ci` is green on the current macOS, and `ci.yml` is green on `macos-15` for the same commit | not assigned | open |
 | B-2 | T-074, T-075, T-076, T-077, T-078, T-079, T-080 | `make perf` at multiplier 1.0 is green on an M1 Mac, with `IDLE_CPU_SECONDS=600` for NFR-03 | not assigned | open |
 | B-3 | T-086 | The version is higher than every released one (parts 0 to 99) and the changes since the last release are written down | not assigned | open |
+| B-4 | T-090, T-115 | The Unit test plan (`make test`) passes on a real Mac running macOS 14, for the same commit. GitHub no longer offers macOS 14 runners, so CI can't check the deployment floor (NFR-16) | not assigned | open |
 
 ## 3. On the draft release
 

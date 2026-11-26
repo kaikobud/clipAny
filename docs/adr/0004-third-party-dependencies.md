@@ -14,7 +14,7 @@ clipAny needs three capabilities that are expensive or risky to build in-house:
 Forces and constraints:
 - **The fixed constraints** allow KeyboardShortcuts, LaunchAtLogin-Modern (or `SMAppService` directly) and Sparkle. Anything else needs an ADR.
 - **Every dependency costs something.** It adds attack surface for an app that sees passwords and private text, it can bring transitive packages, and it can make network calls. NFR-08 forbids telemetry and any network traffic except Sparkle, and asks for a code review of dependencies.
-- **Toolchain compatibility.** Each package must build under Swift 6 strict concurrency, and with the oldest CI toolchain (Xcode 16 on `macos-14`, ADR-0012).
+- **Toolchain compatibility.** Each package must build under Swift 6 strict concurrency, and with the oldest CI toolchain (Xcode 16.0–16.2 on `macos-15` since 2026-11-27, `macos-14` before; ADR-0012).
 - **Upkeep.** Fewer packages means fewer updates to track and fewer licences to audit.
 
 ## Decision

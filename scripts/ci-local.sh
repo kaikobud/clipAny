@@ -135,6 +135,8 @@ step_module_deps() {
     # unchanged (the checkouts exist since the build step's swift build).
     scripts/check-notices.py --self-test
     scripts/check-notices.py
+    # T-115: the workflows still run every step, in order, on runners GitHub offers.
+    check_parity
 }
 
 # The release scripts with everything that needs no credentials (T-085 to T-089): an
@@ -190,14 +192,20 @@ run_all() {
 # Parity with the workflow: every `scripts/ci-local.sh --step X` in the workflow
 # names a known step; within each job the steps keep the --list-steps order; and
 # the jobs together run every step. (Each job is a fresh VM and so repeats
-# select-xcode/bootstrap; that is why the check is per job.)
+# select-xcode/bootstrap; that is why the check is per job.) It also checks the
+# runner labels: only the ones in ALLOWED_RUNNERS, so a retired image (macos-14 was
+# retired on 2026-11-02, T-115) fails here rather than on GitHub. Without an argument
+# it checks ci.yml, and release.yml's labels too.
+ALLOWED_RUNNERS="macos-15 ubuntu-latest"
 check_parity() {
     local workflow="${1:-$ROOT/.github/workflows/ci.yml}"
-    python3 -I - "$workflow" "${STEPS[@]}" <<'PY'
+    local -a label_files=("$workflow")
+    [[ -n "${1:-}" ]] || label_files+=("$ROOT/.github/workflows/release.yml")
+    python3 -I - "$workflow" "$ALLOWED_RUNNERS" "${label_files[*]}" "${STEPS[@]}" <<'PY'
 import re
 import sys
 
-workflow, steps = sys.argv[1], sys.argv[2:]
+workflow, allowed, label_files, steps = sys.argv[1], sys.argv[2].split(), sys.argv[3].split(), sys.argv[4:]
 order = {name: i for i, name in enumerate(steps)}
 jobs, current, in_jobs = {}, None, False
 for line in open(workflow, encoding="utf-8"):
@@ -231,12 +239,17 @@ covered = {n for names in jobs.values() for n in names}
 missing = [n for n in steps if n not in covered]
 if missing:
     errors.append("steps never run by the workflow: " + ", ".join(missing))
+for path in label_files:
+    for number, line in enumerate(open(path, encoding="utf-8"), 1):
+        match = re.match(r"^\s*runs-on:\s*(\S+)\s*$", line)
+        if match and match.group(1).strip("'\"") not in allowed:
+            errors.append(f"{path}:{number}: runner '{match.group(1)}' is not one of: {', '.join(allowed)}")
 if errors:
     print("ci-local --check-parity: FAILED", file=sys.stderr)
     for e in errors:
         print("  " + e, file=sys.stderr)
     sys.exit(1)
-print(f"ci-local --check-parity: ok ({workflow} runs all {len(steps)} steps, in order within every job)")
+print(f"ci-local --check-parity: ok ({workflow} runs all {len(steps)} steps, in order within every job; runners: {', '.join(allowed)})")
 PY
 }
 
@@ -275,6 +288,18 @@ self_test() {
         failures=$((failures + 1))
     else
         echo "ok    a workflow with build/test-unit swapped fails --check-parity"
+    fi
+
+    # 3. A workflow on a retired runner (macos-14, T-115) fails the parity check.
+    sed -e 's/runs-on: macos-15$/runs-on: macos-14/' "$ROOT/.github/workflows/ci.yml" >"$tmp/retired.yml"
+    if cmp -s "$ROOT/.github/workflows/ci.yml" "$tmp/retired.yml"; then
+        echo "FAIL  could not build a macos-14 workflow for the runner self-test"
+        failures=$((failures + 1))
+    elif check_parity "$tmp/retired.yml" >/dev/null 2>&1; then
+        echo "FAIL  a workflow on macos-14 passed --check-parity"
+        failures=$((failures + 1))
+    else
+        echo "ok    a workflow on macos-14 fails --check-parity"
     fi
 
     if ((failures > 0)); then

@@ -1,6 +1,7 @@
 # ADR-0012: Toolchain baseline (Swift 6.0 features, macOS 14 APIs), CI on `macos-14` with local parity, and test framework split
 
 - **Status:** Accepted, 2026-11-14 (amended in Stage 2 attempt 1 after Gate 2 review: local CI parity, Xcode override)
+- **Note, 2026-11-27 (T-115):** GitHub retired its macOS 14 runners on 2026-11-02, so CI and the release workflow run on `macos-15`. The Swift 6.0 baseline stands: on CI, `scripts/select-xcode.sh` picks Xcode 16.0, 16.1 or 16.2 (Swift 6.0.x) and never 16.3 or 16.4 (Swift 6.1; 16.4 is the image's default). macOS 14 stays the deployment target, but CI no longer runs the tests on it; the release checklist has a row for a run on a real macOS 14 Mac (B-4). The text below describes the decision as made on 2026-11-14.
 - **Requirements weighed:** NFR-16, the fixed constraints (Swift 6 strict concurrency, Swift Testing / XCTest / XCUITest split, zero lint warnings), NFR-01–07 and NFR-19 (performance tests).
 
 ## Context

@@ -27,7 +27,7 @@ env:
 jobs:
   lint:
     if: github.event_name != 'schedule'
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -48,7 +48,7 @@ jobs:
   build-test:
     needs: lint
     if: github.event_name != 'schedule'
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -100,7 +100,7 @@ jobs:
   perf:
     needs: build-test
     if: github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'perf')
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 60
     env:
       PERF_BUDGET_MULTIPLIER: "1.5"
@@ -143,7 +143,7 @@ jobs:
   # 9,999-item cold start (NFR-19, T-080) with XCTest's launch metric.
   nightly:
     if: github.event_name == 'schedule'
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 90
     env:
       PERF_BUDGET_MULTIPLIER: "1.5"
