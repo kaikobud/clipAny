@@ -4,7 +4,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 
 ## Conventions
 
-- **IDs:** T-001…T-102. T-001…T-100 are in execution order; T-101 and T-102 were added on 2026-11-24 and run in M3, after T-084 and before T-085. **Every dependency points to a lower ID**, so the numeric order is a valid topological order (see §Dependency check at the end).
+- **IDs:** T-001…T-105. T-001…T-100 are in execution order; T-101 and T-102 were added on 2026-11-24 and run in M3, after T-084 and before T-085. T-103, T-104 (M3) and T-105 (M4) were added on 2026-11-26 and run after T-095. **Every dependency points to a lower ID**, so the numeric order is a valid topological order (see §Dependency check at the end).
 - **Paths:**
   - `Kit/` = `Packages/ClipAnyKit/`
   - `Kit/S/<T>` = `Packages/ClipAnyKit/Sources/<T>/`
@@ -29,10 +29,10 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 | M0 Scaffold and CI | T-001 – T-008 | 8 |
 | M1 P0 core | T-009 – T-044 | 36 |
 | M2 P1 parity | T-045 – T-072 | 28 |
-| M3 Polish, perf, a11y, l10n | T-073 – T-084, T-101, T-102 | 14 |
-| M4 Release pipeline | T-085 – T-090 | 6 |
+| M3 Polish, perf, a11y, l10n | T-073 – T-084, T-101 – T-104 | 16 |
+| M4 Release pipeline | T-085 – T-090, T-105 | 7 |
 | M5 P2 extras | T-091 – T-100 | 10 |
-| **Total** | | **102** |
+| **Total** | | **105** |
 
 ---
 
@@ -1669,6 +1669,41 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - [x] The notice passes the T-082 audits and has German text (not reviewed by a native speaker, as T-083).
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
+### - [ ] T-103 · English only
+- **Module:** App + all UI modules + tests · **Covers:** F-56, NFR-15 · **Depends on:** T-083 · **Size:** S
+- **Added:** 2026-11-26, human decision: remove every language except English. Runs after T-095 and before T-096.
+- **Files:** `App/Resources/{Localizable,AppShortcuts}.xcstrings`, `Kit/T/ClipSharedTests/LocalizationCatalogTests.swift`, `Tests/ClipAnyUITests/{PseudoLocalizationUITests,AccessibilityAuditUITests}.swift`, `scripts/check-release-checklist.py`, `docs/release-checklist.md` (row S-8), `docs/01-requirements.md` (F-56), `docs/traceability.md` (F-56, NFR-15), T-083's notes
+- **Outline:**
+  - Remove the German (`de`) localizations from both catalogs. English stays the only language, through String Catalogs (NFR-15).
+  - Remove the German-only tests (`testGermanCatalogCoversSettings`, `testGermanSettingsLabels`, `testGermanPassesAudit`) and the German runs of `testMissingFileBadgeAndNoticePassAudit` and `testDiskFullNoticePassesAudit`; their English runs stay.
+  - F-56 becomes: 1. whatever the system language, the interface is in English and never shows a raw key; 2. the catalogs hold English only. The old fallback test (which removed a German entry) is replaced by one that resolves the compiled catalog with other preferred languages.
+  - Keep the String Catalogs, `no_hardcoded_ui_strings` and the pseudo-localization test.
+  - Remove release-checklist row S-8 and T-083 from the checker's list of noted manual checks: 19 tasks keep open manual checks.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `LocalizationCatalogTests.testCatalogsAreEnglishOnly` (F-56 AC2; fails if a `de` entry is put back)
+    - `LocalizationCatalogTests.testOtherSystemLanguagesShowEnglish` (F-56 AC1; replaces `testMissingTranslationFallsBackToEnglish`)
+    - `LocalizationCatalogTests.testNoStaleOrMissingEntries` and `PseudoLocalizationUITests.testNoUnlocalizedTextInSettings` still pass (NFR-15)
+  - [ ] `scripts/check-release-checklist.py` passes without row S-8
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-104 · `make perf` leaves no preferences files
+- **Module:** Tests + INFRA · **Covers:** INFRA (test isolation, architecture §11) · **Depends on:** T-073 · **Size:** S
+- **Added:** 2026-11-26, human decision. Runs after T-103.
+- **Files:** `Tests/ClipAnyPerfTests/PerfHarness.swift`, a new cleanup test in `Tests/ClipAnyPerfTests/`, the `make perf` script
+- **Outline:**
+  - Today `PerfHarness.tearDown` calls `removePersistentDomain`, which empties the `com.clipany.app.perftests.<UUID>` domain but leaves an empty `~/Library/Preferences/<suite>.plist` behind: four per run.
+  - Test first: a test shows that the file is still there after `tearDown`, and fails on the code before the fix.
+  - The fix deletes that one file by its literal path, built only for names that start with `com.clipany.app.perftests.`. It can never name `com.clipany.app.plist`.
+  - `make perf` counts the `com.clipany.app.perftests.*.plist` files before and after the run and fails if the count grew.
+  - After the gate, the leftover files are listed and counted for the human, then removed one by one by literal path. `com.clipany.app.plist` is never touched.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `PerfHarnessCleanupTests.testTearDownLeavesNoPreferencesFile` (fails before the fix)
+  - [ ] A `make perf` run adds no `com.clipany.app.perftests.*.plist` file
+  - [ ] The leftovers are removed; the real preferences are byte-identical to the backup
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
 ---
 
 ## M4: Release pipeline
@@ -1785,6 +1820,24 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - **It checks every file in `Contents/MacOS`**, because in a Debug build the executable is a stub and the code is in `clipAny.debug.dylib`. The Release build is checked by `verify-signature.sh` in `release-dry-run`.
     - `testDeploymentTargetIs14AndArm64Only` existed already (T-003). "Tests pass on macOS 14" has not been seen: it needs the first CI run (S-1 and B-1 of the checklist).)
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+
+### - [ ] T-105 · README, CONTRIBUTING, CHANGELOG, LICENSE, app icon and third-party notices
+- **Module:** App + docs · **Covers:** INFRA (Stage 4 release readiness), NFR-17 · **Depends on:** T-089 · **Size:** M
+- **Added:** 2026-11-26, human decision. **Waits for the human's choice of licence.**
+- **Files:** `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `LICENSE`, `App/Resources/Assets.xcassets/AppIcon.appiconset/`, the icon's source file, the About window
+- **Outline:**
+  - An original app icon of our own, nothing from Maccy, at every macOS size, generated from a source file kept in the repository.
+  - `LICENSE` with the licence the human chooses; `CONTRIBUTING.md` matched to it.
+  - `README.md`: features, install, shortcuts, build from source, privacy statement, data location, and the signing, notarization, DMG and update steps with placeholders only.
+  - `CHANGELOG.md` in the Keep a Changelog format.
+  - The third-party licences (GRDB, KeyboardShortcuts, Sparkle) are shown in the app's About window.
+- **Definition of Done:**
+  - [ ] Tests:
+    - `InfoPlistTests.testAppIconPresent` (the built app has an icon at every size)
+    - `AboutWindowTests.testShowsThirdPartyNotices`
+  - [ ] Window-only screenshots of About and the icon in light and dark
+  - [ ] No real Team ID, key or signing identity in any file
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
 ---
 
@@ -1954,9 +2007,9 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 
 ## Dependency check (self-check)
 
-**Method:** every task's dependencies were checked to be strictly smaller IDs. The numeric order T-001 → T-102 is therefore a valid topological order, and no cycle is possible.
+**Method:** every task's dependencies were checked to be strictly smaller IDs. The numeric order T-001 → T-105 is therefore a valid topological order, and no cycle is possible.
 
-**Checked order:** T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008 (M0) → T-009 … T-044 (M1) → T-045 … T-072 (M2) → T-073 … T-084, T-101, T-102 (M3) → T-085 … T-090 (M4) → T-091 … T-100 (M5). No task in M4 or M5 is a dependency of T-101 or T-102.
+**Checked order:** T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008 (M0) → T-009 … T-044 (M1) → T-045 … T-072 (M2) → T-073 … T-084, T-101, T-102 (M3) → T-085 … T-090 (M4) → T-091 … T-100 (M5). No task in M4 or M5 is a dependency of T-101 or T-102. T-103 (needs T-083), T-104 (needs T-073) and T-105 (needs T-089) were added later and depend only on lower IDs.
 
 The edges that cross milestones all point backwards:
 
