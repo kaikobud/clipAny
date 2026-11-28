@@ -102,13 +102,16 @@ enum RegexLiterals {
         return RegexAnchors(branches: anchors)
     }
 
-    /// The pattern split at its top-level `|`. `nil` when the split can't be done
-    /// safely: a `|` with a class (`[`), an inline flag or comment (`(?`, which can
-    /// change how the rest is read), or unbalanced parentheses.
+    /// The pattern split at its top-level `|`. A `|` inside a class (`[a|b]`, nested
+    /// sets included) is a literal and doesn't split (T-116: before, any class with a
+    /// `|` gave up, so a long pattern with both searched every text with ICU). `nil`
+    /// when the split can't be done safely: an inline flag or comment (`(?`, which can
+    /// change how the rest is read), a class that starts with `]` or `^]` (whether ICU
+    /// reads that `]` as a literal isn't modelled), or unbalanced parentheses or classes.
     static func branches(of pattern: String) -> [[Unicode.Scalar]]? {
         let scalars = Array(pattern.unicodeScalars)
         guard scalars.contains("|") else { return [scalars] }
-        guard !scalars.contains("["), !zip(scalars, scalars.dropFirst()).contains(where: { $0 == "(" && $1 == "?" }) else {
+        guard !zip(scalars, scalars.dropFirst()).contains(where: { $0 == "(" && $1 == "?" }) else {
             return nil
         }
         var branches: [[Unicode.Scalar]] = []
@@ -116,32 +119,59 @@ enum RegexLiterals {
         var depth = 0
         var index = 0
         while index < scalars.count {
-            let scalar = scalars[index]
-            switch scalar {
+            let end: Int
+            switch scalars[index] {
             case "\\":
                 // An escape: `\Q` quotes up to `\E`; any other escapes one scalar.
-                let end = escapeEnd(scalars, from: index)
-                current += scalars[index ..< end]
-                index = end
-                continue
-            case "(":
-                depth += 1
-            case ")":
-                depth -= 1
+                end = escapeEnd(scalars, from: index)
+            case "[":
+                // A class, whose `|`, `(` and `)` are literals.
+                guard let classEnd = classEnd(scalars, from: index) else { return nil }
+                end = classEnd
+            case "(", ")":
+                depth += scalars[index] == "(" ? 1 : -1
                 guard depth >= 0 else { return nil }
+                end = index + 1
             case "|" where depth == 0:
                 branches.append(current)
                 current = []
                 index += 1
                 continue
             default:
+                end = index + 1
+            }
+            current += scalars[index ..< end]
+            index = end
+        }
+        return depth == 0 ? branches + [current] : nil
+    }
+
+    /// The index after the class that starts at `start` (a `[`), nested sets and
+    /// escapes included; `nil` when a set starts with `]` or `^]` or isn't closed.
+    private static func classEnd(_ scalars: [Unicode.Scalar], from start: Int) -> Int? {
+        var depth = 0
+        var index = start
+        while index < scalars.count {
+            switch scalars[index] {
+            case "\\":
+                index = escapeEnd(scalars, from: index)
+                continue
+            case "[":
+                let next = index + 1 < scalars.count ? scalars[index + 1] : nil
+                let afterCaret = index + 2 < scalars.count ? scalars[index + 2] : nil
+                guard next != "]", next != "^" || afterCaret != "]" else { return nil }
+                depth += 1
+            case "]":
+                depth -= 1
+                if depth == 0 {
+                    return index + 1
+                }
+            default:
                 break
             }
-            current.append(scalar)
             index += 1
         }
-        guard depth == 0 else { return nil }
-        return branches + [current]
+        return nil
     }
 
     /// The index after the escape that starts at `index` (a `\`).
