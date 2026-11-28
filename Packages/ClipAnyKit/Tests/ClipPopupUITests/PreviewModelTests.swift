@@ -78,6 +78,23 @@ struct PreviewModelTests {
         #expect(metadata.dimensionsText == nil)
     }
 
+    /// F-06 AC3: a native colour item (from the colour panel) previews as its hex, as text.
+    @Test func testColorItemPreviewShowsHex() async throws {
+        let orange = NSColor(srgbRed: 1, green: 136.0 / 255, blue: 0, alpha: 1)
+        let data = try NSKeyedArchiver.archivedData(withRootObject: orange, requiringSecureCoding: true)
+        let harness = await Harness([Self.summary(1, kind: .color, title: "#FF8800", bytes: data.count)])
+        await harness.history.setContent(Self.content(1, .color, [("com.apple.cocoa.pasteboard.color", data)]))
+
+        await Self.openPreview(harness)
+
+        guard case let .text(shown, truncated) = harness.viewModel.preview.body else {
+            Issue.record("expected text, got \(String(describing: harness.viewModel.preview.body))")
+            return
+        }
+        #expect(shown == "#FF8800")
+        #expect(!truncated)
+    }
+
     /// F-18 AC2: the preview of an image with recognised text offers "Copy text";
     /// clicking it puts "Quarterly Report" on the pasteboard (written the way the
     /// app's coordinator writes it, as the image item's own write). Images without

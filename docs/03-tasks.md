@@ -2236,14 +2236,26 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 
 ### - [ ] T-099 · Native colour pasteboard capture
 - **Module:** ClipboardMonitor + PopupUI + Paster · **Covers:** F-06 (AC3) · **Depends on:** T-067, T-020 · **Size:** S
-- **Files:** `Kit/S/ClipMonitor/ClipBuilder+Color.swift` (`NSColor` pasteboard type via `NSKeyedUnarchiver.unarchivedObject(ofClass: NSColor.self, from:)`, sRGB conversion, hex), `Kit/T/ClipMonitorTests/ClipBuilderTests.swift`, `Kit/T/ClipPopupUITests/RowModelTests.swift`, `Kit/T/ClipPasterTests/PasterTests.swift`
-- **Outline:** The colour type yields `kind = .color` with a hex title and `colorHex` set. The original representation is kept, so pasting returns a colour.
+- **Amended 2026-11-29** (the user's "go"; four product decisions: colour outranks rich text and text; a colour item always shows its swatch; plain paste writes the hex; the preview shows the hex. The decoder lives in ClipShared, the user's choice).
+- **Files:** `Kit/S/ClipShared/PasteboardType.swift` (`color` = `com.apple.cocoa.pasteboard.color`, `legacyColor` = `NSColor pasteboard type`), `Kit/S/ClipShared/ClipContent+Color.swift` (`ClipContent.nativeColorHex`: decode via `NSKeyedUnarchiver.unarchivedObject(ofClass: NSColor.self, from:)`, `usingColorSpace(.sRGB)`, hex; in ClipShared because the preview may not depend on ClipMonitor), `Kit/S/ClipMonitor/ClipBuilder+Color.swift` (the colour item), `Kit/S/ClipMonitor/KindClassifier.swift`, `Kit/S/ClipMonitor/ClipBuilder.swift`, `Kit/S/ClipPopupUI/RowModel.swift`, `Kit/S/ClipMonitor/PasteboardService.swift`, `Kit/S/ClipPopupUI/PreviewModel+Body.swift`, `Kit/T/ClipMonitorTests/ClipBuilderTests.swift`, `Kit/T/ClipPopupUITests/RowModelTests.swift`, `Kit/T/ClipPasterTests/PasterTests.swift`, `Kit/T/ClipPopupUITests/PreviewModelTests.swift`
+- **Outline:**
+  - A copy that carries a colour type becomes `kind = .color`. Order: file > image > colour > rich text > text.
+  - Title, `searchText` and `colorHex` are the sRGB hex: `#RRGGBB`, or `#RRGGBBAA` when alpha < 1. Components are rounded to the nearest 8-bit value. The content hash is `ContentHash.color(hex)`.
+  - Every representation is kept, so pasting gives back a colour.
+  - Colour data that doesn't decode, or can't convert to sRGB, is ignored: the copy is classified by its other types, and if there are none, nothing is recorded.
+  - A colour item's row shows its swatch whatever "Show HEX colour swatch" says (that setting covers hex text only, F-06 AC1/AC2).
+  - Paste without formatting writes the hex as plain text. The preview shows the hex as text.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `ClipBuilderTests.testNSColorPasteboardCreatesColorItemWithHexTitle` (F-06 AC3)
+    - `ClipBuilderTests.testColorConvertsToSRGBHexWithAlpha`
+    - `ClipBuilderTests.testUndecodableColorFallsBackToOtherTypes`
     - `RowModelTests.testColorItemShowsSwatch` (F-06 AC3)
-    - `PasterTests.testColorItemWritesOriginalColorType`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - `PasterTests.testColorItemWritesOriginalColorType` (a guard; expected to pass before the code)
+    - `PasterTests.testPastePlainColorWritesHexText`
+    - `PreviewModelTests.testColorItemPreviewShowsHex`
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green (package build and tests, app Debug build; the app tests are part of the deferred gate)
+- **Status 2026-11-29:** Done but not verified. The gate is deferred to one combined gate after T-114 (the user's decision of 2026-11-29); the box in the heading is ticked when it passes.
 
 ### - [ ] T-100 · Save an image to a file from the preview
 - **Module:** PopupUI + App · **Covers:** F-68 · **Depends on:** T-059 · **Size:** S

@@ -15,6 +15,10 @@ extension PreviewModel {
             let paths = content.fileURLs.map(\.path).joined(separator: "\n")
             return paths.isEmpty ? .unavailable : .text(paths, truncated: false)
         }
+        // A native colour: its hex (F-06 AC3), not any text the copy carried.
+        if content.kind == .color, let hex = content.nativeColorHex {
+            return .text(hex, truncated: false)
+        }
         if let rich = richTextBody(content) {
             return rich
         }

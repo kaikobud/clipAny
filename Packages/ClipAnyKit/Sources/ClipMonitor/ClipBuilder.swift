@@ -4,14 +4,15 @@ import Foundation
 /// Turns a `PasteboardSnapshot` into a `NewClip` (architecture §3.4). Pure and
 /// `Sendable`: it runs inside the monitor's isolation, never on the main thread.
 ///
-/// - Kind: file > image > rich text > text (`KindClassifier`).
+/// - Kind: file > image > colour > rich text > text (`KindClassifier`).
 /// - Title: `TitleSanitizer` on the plain text (first non-blank line, U+FFFC
 ///   stripped, EC-18). Files: the first file name plus " +N" (F-05 AC1).
 /// - `searchText`: at most the first 100,000 characters (NFR-06).
 /// - `contentHash`: architecture §4.3 (`ContentHasher`).
 /// - Images: a ≤ 400 px PNG thumbnail and the pixel size via ImageIO; the original
 ///   bytes are kept unchanged (F-04 AC2).
-/// - `colorHex` for hex-colour text (F-06).
+/// - `colorHex` for hex-colour text (F-06 AC1) and native colours (AC3,
+///   `ClipBuilder+Color`).
 public struct ClipBuilder: Sendable {
     /// Types that describe a copy rather than hold its content; not stored. (A
     /// stored Universal Clipboard marker would make clipAny's own re-copy look remote.)
@@ -24,6 +25,10 @@ public struct ClipBuilder: Sendable {
     public func build(_ snapshot: PasteboardSnapshot, source: AppIdentity?, now: Date) throws -> NewClip? {
         let representations = Self.representations(of: snapshot)
         guard let kind = KindClassifier.kind(of: representations) else { return nil }
+        return try build(kind, representations, source: source, now: now)
+    }
+
+    private func build(_ kind: ItemKind, _ representations: [Representation], source: AppIdentity?, now: Date) throws -> NewClip? {
         switch kind {
         case .file:
             return fileClip(representations, source: source, now: now)
@@ -33,7 +38,12 @@ public struct ClipBuilder: Sendable {
         case .text, .richText:
             return textClip(kind: kind, representations, source: source, now: now)
         case .color:
-            return nil // P2: native colour pasteboard data (T-099).
+            if let clip = colorClip(representations, source: source, now: now) {
+                return clip
+            }
+            // Colour data that doesn't decode: the other types decide (never `.color`).
+            guard let other = Self.kindIgnoringColor(representations) else { return nil }
+            return try build(other, representations, source: source, now: now)
         }
     }
 

@@ -152,6 +152,7 @@ Conventions: "the popup" is the floating history panel. "Item N" is the N-th vis
 1. Given "HEX swatch" is on, when I copy "#FF8800", then the row shows a swatch filled with RGB(255,136,0) next to the text.
 2. Given "HEX swatch" is off, when I copy "#FF8800", then no swatch is shown.
 3. (P2) Given I copy a colour from the system colour panel (a colour pasteboard type), then an item is created whose title is the colour's hex value and whose row shows a swatch.
+   *Decided 2026-11-29 (T-099):* the hex is sRGB, `#RRGGBBAA` when alpha < 1; a colour type outranks rich text and text in the same copy (every type is kept); the swatch shows whatever "HEX swatch" says (that setting covers hex text, AC1/AC2); paste without formatting writes the hex as text; the preview shows the hex.
 
 **F-07 Saved content-type filter.** As a user, I want to choose which kinds are stored so that history only holds what I need.
 1. Given "Images" is unchecked, when I copy a screenshot, then no new item is created.

@@ -1,3 +1,4 @@
+import AppKit
 import ClipMonitor
 import ClipShared
 import ClipTestSupport
@@ -76,6 +77,20 @@ private func richContent() -> ClipContent {
         Representation(pasteboardItemIndex: 0, type: rtfType, data: Data(#"{\rtf1 {\b bold}}"#.utf8)),
         Representation(pasteboardItemIndex: 0, type: plainType, data: Data("bold".utf8)),
     ])
+}
+
+private let colorType = "com.apple.cocoa.pasteboard.color"
+private let legacyColorType = "NSColor pasteboard type"
+
+/// The orange #FF8800 as `NSColor` puts it on the pasteboard: a keyed archive under both
+/// of its types, plus `extra` on the same pasteboard item.
+private func colorContent(extra: [Representation] = []) throws -> (ClipContent, Data) {
+    let data = try NSKeyedArchiver.archivedData(
+        withRootObject: NSColor(srgbRed: 1, green: 136.0 / 255, blue: 0, alpha: 1),
+        requiringSecureCoding: true
+    )
+    let colors = [colorType, legacyColorType].map { Representation(pasteboardItemIndex: 0, type: $0, data: data) }
+    return (ClipContent(id: ItemID(4), kind: .color, representations: colors + extra), data)
 }
 
 private func fileContent() -> ClipContent {
@@ -269,6 +284,33 @@ struct PasterTests {
 
         #expect(await harness.perform(.paste, richContent(), sleeps: true) == .pasted)
         #expect(try harness.writtenItems().first?.map(\.type) == [rtfType, plainType])
+    }
+
+    /// F-06 AC3: copying or pasting a colour item writes its colour types with their
+    /// original bytes, so the target app receives a colour.
+    @Test func testColorItemWritesOriginalColorType() async throws {
+        let (content, data) = try colorContent()
+        let expected = [[TypedData(type: colorType, data: data), TypedData(type: legacyColorType, data: data)]]
+        for action in [PasteAction.copy, .paste] {
+            let harness = PasterHarness(trusted: true)
+            _ = await harness.perform(action, content, sleeps: action == .paste)
+            #expect(try harness.writtenItems() == expected, "\(action)")
+        }
+    }
+
+    /// Paste without formatting of a colour item writes its hex as plain text, also when
+    /// the copy carried text of its own (the row shows the hex).
+    @Test func testPastePlainColorWritesHexText() async throws {
+        let text = Representation(pasteboardItemIndex: 0, type: plainType, data: Data("Orange".utf8))
+        for extra in [[], [text]] {
+            let (content, _) = try colorContent(extra: extra)
+            let harness = PasterHarness(trusted: true)
+
+            let outcome = await harness.perform(.pastePlain, content, sleeps: true)
+
+            #expect(outcome == .pasted)
+            #expect(try harness.writtenItems() == [[TypedData(type: plainType, data: Data("#FF8800".utf8))]])
+        }
     }
 
     /// The posted stroke is ⌘ only, and the CGEvents carry exactly `.maskCommand`, so a

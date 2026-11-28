@@ -21,12 +21,14 @@ struct RowModelTests {
         pixelSize: PixelSize? = nil,
         source: AppIdentity? = nil,
         title: String? = nil,
-        customTitle: String? = nil
+        customTitle: String? = nil,
+        colorHex: String? = nil
     ) -> ClipSummary {
         ClipSummary(
             id: ItemID(id), kind: kind, title: title ?? "item \(id)", customTitle: customTitle, isPinned: pinOrder != nil, pinKey: pinKey,
             pinOrder: pinOrder,
-            firstCopiedAt: date, lastCopiedAt: date, source: source, thumbnailPNG: thumbnail, pixelSize: pixelSize, byteSize: 10
+            firstCopiedAt: date, lastCopiedAt: date, source: source, thumbnailPNG: thumbnail, pixelSize: pixelSize, byteSize: 10,
+            colorHex: colorHex
         )
     }
 
@@ -172,6 +174,26 @@ struct RowModelTests {
         #expect(!SettingsDefaults.showAppIcons, "off by default")
         #expect(rows.map { $0.appIconBundleID(showAppIcons: SettingsDefaults.showAppIcons) } == [nil, nil, nil])
         #expect(rows.map { $0.appIconBundleID(showAppIcons: true) } == ["com.apple.Safari", nil, nil])
+    }
+
+    /// F-06 AC3: a native colour item's row shows its swatch whatever "Show HEX colour
+    /// swatch" says; that setting covers hex text only (F-06 AC1, AC2).
+    @Test func testColorItemShowsSwatch() throws {
+        let rows = RowModel.rows(
+            from: [
+                Self.summary(1, kind: .color, title: "#FF8800", colorHex: "#FF8800"),
+                Self.summary(2, title: "#00AAFF", colorHex: "#00AAFF"),
+            ],
+            hits: nil,
+            placement: .top
+        )
+        for showHexSwatch in [true, false] {
+            let swatch = try #require(rows[0].swatchColor(showHexSwatch: showHexSwatch), "setting \(showHexSwatch)")
+            #expect([swatch.red, swatch.green, swatch.blue] == [255, 136, 0])
+        }
+        #expect(rows[0].kindDescription == "Colour")
+        #expect(rows[1].swatchColor(showHexSwatch: true) != nil, "hex text follows the setting")
+        #expect(rows[1].swatchColor(showHexSwatch: false) == nil, "hex text follows the setting")
     }
 
     /// EC-03: a file row says when its files were moved or deleted, VoiceOver included;

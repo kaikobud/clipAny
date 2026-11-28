@@ -182,10 +182,13 @@ public actor PasteboardService: PasteboardAccessing {
     /// `.plainTextKeepingFiles` (F-23) keeps only plain text and file URLs, so file
     /// items still paste as files (AC2). Rich text without a plain representation
     /// gets its derived plain text. Content with nothing textual (an image) is written
-    /// in full rather than emptying the pasteboard.
+    /// in full rather than emptying the pasteboard. A colour item gives its hex (F-06).
     static func pasteboardItems(for content: ClipContent, mode: PasteboardWriteMode) -> [[TypedData]] {
         let full = groupedItems(content.representations)
         guard mode == .plainTextKeepingFiles else { return full }
+        if content.kind == .color, let hex = content.nativeColorHex {
+            return [[TypedData(type: PasteboardType.plainText, data: Data(hex.utf8))]]
+        }
         let kept: Set<String> = [PasteboardType.plainText, PasteboardType.fileURL]
         var plain = full.map { item in item.filter { kept.contains($0.type) } }
         if plain.joined().isEmpty, let text = content.plainText {

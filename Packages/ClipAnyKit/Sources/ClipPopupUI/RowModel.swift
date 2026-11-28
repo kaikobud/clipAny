@@ -49,10 +49,11 @@ public struct RowModel: Sendable, Equatable, Identifiable {
         return hasMoreLines ? mapped + String(SpecialSymbols.newline) : mapped
     }
 
-    /// The colour a HEX swatch shows next to the title (F-06 AC1), from the item's
-    /// `colorHex`; `nil` with "Show HEX colour swatch" off (F-06 AC2) or no colour.
+    /// The colour a swatch shows next to the title, from the item's `colorHex`: for hex
+    /// text only with "Show HEX colour swatch" on (F-06 AC1, AC2), for a native colour
+    /// item always (AC3). `nil` without a colour.
     public func swatchColor(showHexSwatch: Bool) -> HexColor? {
-        guard showHexSwatch, let hex = summary.colorHex else { return nil }
+        guard showHexSwatch || summary.kind == .color, let hex = summary.colorHex else { return nil }
         return HexColor(hex)
     }
 

@@ -1,7 +1,18 @@
+import AppKit
 import ClipShared
 import Foundation
 import Testing
 @testable import ClipMonitor
+
+/// The two types `NSColor` writes (the colour panel, colour wells), spelled out so the
+/// tests don't depend on the constants they check.
+private let colorType = "com.apple.cocoa.pasteboard.color"
+private let legacyColorType = "NSColor pasteboard type"
+
+/// An `NSColor` archived as it is on the pasteboard (a keyed archive).
+private func colorData(_ color: NSColor) throws -> Data {
+    try NSKeyedArchiver.archivedData(withRootObject: color, requiringSecureCoding: true)
+}
 
 struct ClipBuilderTests {
     private let builder = ClipBuilder()
@@ -231,6 +242,74 @@ struct ClipBuilderTests {
             let clip = try build([[typed(PasteboardType.plainText, text)]])
             #expect(clip.colorHex == expected, "\(text)")
             #expect(clip.kind == .text)
+        }
+    }
+
+    /// F-06 AC3: a colour from the colour panel (both types `NSColor` writes) is a colour
+    /// item titled with its hex. Every representation is kept, so pasting gives back a
+    /// colour. A colour outranks rich text and text; files and images outrank a colour.
+    @Test func testNSColorPasteboardCreatesColorItemWithHexTitle() throws {
+        let data = try colorData(NSColor(srgbRed: 1, green: 136.0 / 255, blue: 0, alpha: 1))
+        let clip = try build([[TypedData(type: colorType, data: data), TypedData(type: legacyColorType, data: data)]])
+        #expect(clip.kind == .color)
+        #expect(clip.title == "#FF8800")
+        #expect(clip.colorHex == "#FF8800")
+        #expect(clip.searchText == "#FF8800")
+        #expect(clip.contentHash == ContentHash.color("#FF8800"))
+        #expect(clip.contentHash != ContentHash.text("#FF8800"), "not merged with the text #FF8800")
+        #expect(clip.representations.map(\.type) == [colorType, legacyColorType])
+        #expect(clip.representations.map(\.data) == [data, data])
+
+        let rich = typed(PasteboardType.rtf, #"{\rtf1 Orange}"#)
+        let withText = try build([[TypedData(type: colorType, data: data), rich, typed(PasteboardType.plainText, "Orange")]])
+        #expect(withText.kind == .color)
+        #expect(withText.title == "#FF8800")
+        #expect(withText.representations.count == 3)
+
+        #expect(KindClassifier.kind(ofTypes: [colorType, PasteboardType.plainText, PasteboardType.rtf]) == .color)
+        #expect(KindClassifier.kind(ofTypes: [legacyColorType]) == .color)
+        #expect(KindClassifier.kind(ofTypes: [colorType, PasteboardType.png]) == .image)
+        #expect(KindClassifier.kind(ofTypes: [colorType, PasteboardType.fileURL]) == .file)
+    }
+
+    /// The hex is sRGB, each component rounded to the nearest 8-bit value; `#RRGGBBAA`
+    /// only when alpha < 1. Colours in other spaces are converted first.
+    @Test func testColorConvertsToSRGBHexWithAlpha() throws {
+        let cases: [(NSColor, String)] = [
+            (NSColor(srgbRed: 0.2, green: 0.4, blue: 0.6, alpha: 1), "#336699"),
+            (NSColor(srgbRed: 0.2, green: 0.4, blue: 0.6, alpha: 0.25), "#33669940"),
+            (NSColor(srgbRed: 0.999, green: 0.001, blue: 0.5, alpha: 1), "#FF0080"),
+            (NSColor(displayP3Red: 1, green: 0, blue: 0, alpha: 0.5), "#FF000080"),
+            (NSColor(colorSpace: .extendedSRGB, components: [0, 0, 1, 1], count: 4), "#0000FF"),
+        ]
+        for (color, expected) in cases {
+            let data = try colorData(color)
+            let clip = try build([[TypedData(type: colorType, data: data)]])
+            #expect(clip.title == expected, "\(color)")
+            #expect(clip.colorHex == expected, "\(color)")
+        }
+        let blue = try colorData(.systemBlue)
+        let catalog = try build([[TypedData(type: colorType, data: blue)]])
+        #expect(catalog.kind == .color)
+        #expect(catalog.colorHex.flatMap(HexColor.init) != nil, "a catalogue colour converts too")
+    }
+
+    /// Colour data that doesn't decode to an `NSColor` is ignored: the copy is classified
+    /// by its other types, with every representation kept; with none, nothing is recorded.
+    @Test func testUndecodableColorFallsBackToOtherTypes() throws {
+        let garbage = TypedData(type: colorType, data: Data("not a colour".utf8))
+        let string = try NSKeyedArchiver.archivedData(withRootObject: "orange" as NSString, requiringSecureCoding: true)
+        let notAColor = TypedData(type: colorType, data: string)
+        for bad in [garbage, notAColor] {
+            let text = try build([[bad, typed(PasteboardType.plainText, "hello")]])
+            #expect(text.kind == .text)
+            #expect(text.title == "hello")
+            #expect(text.colorHex == nil)
+            #expect(text.contentHash == ContentHash.text("hello"))
+            #expect(text.representations.map(\.type) == [colorType, PasteboardType.plainText])
+
+            let alone = PasteboardSnapshot(changeCount: 1, items: [[bad]])
+            #expect(try builder.build(alone, source: nil, now: now) == nil)
         }
     }
 

@@ -115,13 +115,13 @@ public struct CaptureFilter: Sendable {
     }
 
     /// Stage 4: the saved content types (F-07). The kind is decided from the types
-    /// with the builder's own classifier (file > image > rich text > text), so a
+    /// with the builder's own classifier (file > image > colour > rich text > text), so a
     /// file copy that also carries an icon and the file names as text is a file.
     /// Content of no stored kind passes; the builder reports it as unsupported.
     func contentTypeStage(types: Set<String>, rules: CaptureRules) -> CaptureDecision? {
         guard let kind = KindClassifier.kind(ofTypes: types) else { return nil }
         let saved = switch kind {
-        // A colour is stored as its hex text (F-06), so it follows Text.
+        // A native colour (F-06 AC3) follows Text: F-07 has no colour checkbox.
         case .text, .richText, .color: rules.saveText
         case .image: rules.saveImages
         case .file: rules.saveFiles
