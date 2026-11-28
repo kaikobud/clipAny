@@ -2015,7 +2015,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - GitHub run 45876498779 on 83aa445 (attempt 1): `lint` green; `build-test` red, the package failed to compile with Xcode 16.2 (Swift 6.0.3, macOS 15 SDK). Nothing ticked; the fix is T-116.
   - **Superseded 2026-11-27 by T-116:** the Swift 6.0 choice above. CI picks Xcode 16.3–16.4 (Swift 6.1), the floor the pinned packages need.
 
-### - [ ] T-116 · Build with the oldest CI toolchain (Xcode 16.3–16.4, Swift 6.1)
+### - [x] T-116 · Build with the oldest CI toolchain (Xcode 16.3–16.4, Swift 6.1)
 - **Module:** INFRA, all Swift modules · **Covers:** NFR-16, INFRA (ADR-0004 "toolchain compatibility", ADR-0012) · **Depends on:** T-115 · **Size:** M
 - **Added:** 2026-11-27, human decision. The first CI run on `macos-15` (45876498779, on 83aa445) failed in `build-test` when compiling the package with Xcode 16.2 (Swift 6.0.3, macOS 15 SDK). Until then the code had only been compiled with Xcode 27. The first errors, in ClipShared:
   - `Signposts.swift:44`: `PerfSignpostToken` is `Sendable`, but the macOS 15 SDK doesn't mark `OSSignpostIntervalState` as `Sendable`.
@@ -2054,10 +2054,10 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - When CI is green, record S-1 to S-4 from that run's log and tick T-115's last box.
 - **Definition of Done:**
   - [x] `ci.yml` green on GitHub (`lint` and `build-test`) on `macos-15` with Xcode 16.3–16.4; S-1 to S-4 recorded from that run's log, and T-115 ticked. (Run 46172853846 on de4ff42, 2026-11-28: `lint`, `build-test` and `perf` green; Xcode 16.4 (16F6), Swift 6.1.2; 648 package tests, Unit plan 163/163, Performance plan 14/14.)
-  - [ ] `select-xcode.sh --self-test` and `check-resolved-pins.py --self-test` pass. The pins check passes in `make ci` locally and on CI. (Self-tests 9/9 and 6/6; on CI ok in every run since 45880598155; locally in the `build` step; `make ci` pending.)
-  - [ ] `make ci` green locally (Xcode 27) on the final tree; real preferences byte-identical.
-  - [ ] No test removed, skipped or weakened (the test-count diff is reported); `check-dod` clean.
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green.
+  - [x] `select-xcode.sh --self-test` and `check-resolved-pins.py --self-test` pass. The pins check passes in `make ci` locally and on CI. (Self-tests 9/9 and 6/6; on CI ok in every run since 45880598155; locally in `make ci` on 2026-11-29, 3 packages for the package and the app.)
+  - [x] `make ci` green locally (Xcode 27) on the final tree; real preferences byte-identical. (2026-11-29 01:33–01:47 on 03c6778's tree, Mac on AC with `caffeinate`: 11/11, 0 warnings, package tests 648, Unit plan 161/0/2 of 163, coverage ClipHistory 95.73 / ClipMonitor 95.18 / ClipPaster 95.38 / ClipSearch 99.59; `cmp` exit 0.)
+  - [x] No test removed, skipped or weakened (the test-count diff is reported); `check-dod` clean. (Diff 83aa445..HEAD: no test function removed, no skip added; +3 `ContrastMeterTests` (Unit plan 160 → 163; package tests 648 → 648); three assertion lines rewritten, not dropped: the two expected-first `#expect`s and `branches("a|[|]")`, now split, with eight new cases. Audit filter rules added by the human's decisions: Touch Bar elements, title-bar buttons, the ink measure.)
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green.
 ---
 
 ## M5: P2 extras
