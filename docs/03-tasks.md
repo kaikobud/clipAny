@@ -1987,7 +1987,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 
 ---
 
-### - [ ] T-115 · CI and release workflows on `macos-15` (macOS 14 runners retired)
+### - [x] T-115 · CI and release workflows on `macos-15` (macOS 14 runners retired)
 - **Module:** INFRA · **Covers:** NFR-16, INFRA (CI, ADR-0012) · **Depends on:** T-090 · **Size:** S
 - **Added:** 2026-11-27, human decision. GitHub retired its macOS 14 runners on 2026-11-02; the first CI run (45873870909) was cancelled before any step ran ("configuration `macos-14-arm64-us-xl` is not supported").
 - **Files:** `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `scripts/select-xcode.sh`, `scripts/ci-local.sh` (`--check-parity`), `docs/adr/0012-toolchain-ci-and-test-frameworks.md` (a note), `docs/02-architecture.md` §12, `docs/release-checklist.md`, `docs/03-tasks.md` (a T-090 note)
@@ -2006,7 +2006,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `scripts/ci-local.sh --check-parity` fails on a workflow with `macos-14` (self-test) and passes on the real workflows
     - `actionlint` accepts both workflows
   - [x] `make ci` green locally
-  - [ ] After a push (with the maintainer's OK), `ci.yml` runs on GitHub. Green: S-1 to S-4 are recorded from that run's log. Red: the cause is reported, and nothing is ticked.
+  - [x] After a push (with the maintainer's OK), `ci.yml` runs on GitHub. Green: S-1 to S-4 are recorded from that run's log. Red: the cause is reported, and nothing is ticked. (First green run: 46172853846 on de4ff42, 2026-11-28, after the T-116 rounds; evidence in release-checklist S-1 to S-4, not signed off; S-1's lint-violation PR not done yet.)
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 - **Notes (2026-11-27):**
   - `--check-parity` now also runs in `make ci` (the `module-deps` checks step) and checks the runner labels of `ci.yml` and `release.yml`; before, it ran only by hand and in `--self-test`.
@@ -2053,8 +2053,8 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     Each round is a separate commit `fix(build): … (T-116)`.
   - When CI is green, record S-1 to S-4 from that run's log and tick T-115's last box.
 - **Definition of Done:**
-  - [ ] `ci.yml` green on GitHub (`lint` and `build-test`) on `macos-15` with Xcode 16.3–16.4; S-1 to S-4 recorded from that run's log, and T-115 ticked.
-  - [ ] `select-xcode.sh --self-test` and `check-resolved-pins.py --self-test` pass. The pins check passes in `make ci` locally and on CI.
+  - [x] `ci.yml` green on GitHub (`lint` and `build-test`) on `macos-15` with Xcode 16.3–16.4; S-1 to S-4 recorded from that run's log, and T-115 ticked. (Run 46172853846 on de4ff42, 2026-11-28: `lint`, `build-test` and `perf` green; Xcode 16.4 (16F6), Swift 6.1.2; 648 package tests, Unit plan 163/163, Performance plan 14/14.)
+  - [ ] `select-xcode.sh --self-test` and `check-resolved-pins.py --self-test` pass. The pins check passes in `make ci` locally and on CI. (Self-tests 9/9 and 6/6; on CI ok in every run since 45880598155; locally in the `build` step; `make ci` pending.)
   - [ ] `make ci` green locally (Xcode 27) on the final tree; real preferences byte-identical.
   - [ ] No test removed, skipped or weakened (the test-count diff is reported); `check-dod` clean.
   - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green.
