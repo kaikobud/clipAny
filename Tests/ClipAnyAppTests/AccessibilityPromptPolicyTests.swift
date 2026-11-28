@@ -120,6 +120,27 @@ struct AccessibilityPromptPolicyTests {
         await harness.tearDown()
     }
 
+    /// F-22 AC2, NFR-12: the paste-previous hotkey without trust copies item 2, shows
+    /// the same sheet and doesn't prompt (F-10).
+    @Test func testPastePreviousUntrustedShowsSheetNoPrompt() async throws {
+        let harness = EnvironmentHarness(trusted: false)
+        await harness.start()
+        harness.registry.setShortcut(PastePreviousTests.optionShiftCommandV, for: .pastePrevious)
+        await harness.copy("beta")
+        await harness.copy("newest")
+
+        harness.registry.press(shortcut: PastePreviousTests.optionShiftCommandV)
+        await harness.waitUntil { harness.environment.explainer.isVisible }
+
+        #expect(harness.environment.popupCoordinator.lastOutcome == .copiedNeedsAccessibility)
+        let written = try #require(harness.pasteboard.writes.last)
+        #expect(written.flatMap(\.self).contains { $0.data == Data("beta".utf8) }, "item 2 is on the clipboard")
+        #expect(harness.poster.strokes.isEmpty, "no key event without trust")
+        #expect(harness.environment.explainer.isVisible)
+        #expect(harness.accessibility.promptRequests.isEmpty)
+        await harness.tearDown()
+    }
+
     /// F-22 AC2: only "Grant access…" prompts, once per click.
     @Test func testGrantAccessClickPromptsExactlyOnce() async {
         let harness = EnvironmentHarness(trusted: false)

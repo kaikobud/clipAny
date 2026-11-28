@@ -174,9 +174,20 @@ public final class GeneralSettingsModel {
         loginItemStatus = loginItem.status
     }
 
+    /// The binding suggested for the unassigned "Paste previous item" hotkey (F-10).
+    static let pastePreviousSuggestion = KeyboardShortcuts.Shortcut(.v, modifiers: [.option, .shift, .command])
+
     /// The shortcut a local name uses when its recorder is empty: the matcher falls
-    /// back to the default (`LocalBindings.current`), so the row says so.
+    /// back to the default (`LocalBindings.current`), so the row says so. The empty
+    /// "Paste previous item" recorder suggests ⌥⇧⌘V instead; nothing is assigned (F-10 AC2).
     public func defaultHint(for name: HotkeyName) -> String? {
+        if name == .pastePrevious {
+            guard currentShortcut(name) == nil else { return nil }
+            return String(
+                localized: "Suggested: \(Self.pastePreviousSuggestion.description)",
+                comment: "Shortcut recorder hint when the paste-previous shortcut is empty (F-10). The argument is a shortcut like ⌥⇧⌘V."
+            )
+        }
         guard !name.isGlobal, currentShortcut(name) == nil, let shortcut = name.defaultShortcut else { return nil }
         return String(
             localized: "Default: \(shortcut.description)",

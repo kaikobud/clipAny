@@ -2214,18 +2214,25 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - **Fixtures:** the tests build their files in code (from a real export, then broken in eight ways) instead of `Fixtures/export-v1.json` and `malformed.json`.)
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
 
-### - [ ] T-098 · "Paste previous item" hotkey
-- **Module:** Hotkeys + App + Settings (UI) · **Covers:** F-10, F-22 (AC2 for paste-previous), NFR-12 · **Depends on:** T-039, T-027 · **Size:** M
-- **Files:** `Kit/S/ClipHotkeys/HotkeyService.swift` (`pastePrevious` handler when assigned), `App/Sources/PopupCoordinator+PastePrevious.swift`, `Kit/S/ClipSettingsUI/GeneralTab.swift` (recorder, suggested ⌥⇧⌘V), `Tests/ClipAnyAppTests/{PastePreviousTests,AccessibilityPromptPolicyTests}.swift`
+### - [x] T-098 · "Paste previous item" hotkey
+- **Module:** App + Settings (UI) · **Covers:** F-10, F-22 (AC2 for paste-previous), NFR-12 · **Depends on:** T-039, T-027 · **Size:** M
+- **Amended 2026-11-29** (the user's "go"; both product decisions answered: fewer than two unpinned items → nothing; the hotkey always pastes).
+- **Files:** `App/Sources/PopupCoordinator+PastePrevious.swift`, `App/Sources/PopupCoordinator.swift` (the `.pastePrevious` case calls it; TODO removed), `Kit/S/ClipSettingsUI/GeneralTab.swift` (recorder "Paste previous item" in the Popup section, empty by default) and `Kit/S/ClipSettingsUI/GeneralSettingsModel.swift` (hint "Suggested: ⌥⇧⌘V" while empty), `App/Resources/Localizable.xcstrings`, `Tests/ClipAnyAppTests/{PastePreviousTests,AccessibilityPromptPolicyTests}.swift`, `Kit/T/ClipSettingsUITests/GeneralSettingsModelTests.swift`. `Kit/S/ClipHotkeys/HotkeyService.swift` needs no change: T-027 already attaches the `pastePrevious` handler and emits `.pastePrevious`, and KeyboardShortcuts registers nothing while the name has no shortcut.
 - **Outline:**
-  - Item #2 in display order (unpinned group) → paste action → it becomes item 1 through `touch`.
-  - Untrusted → the same sheet as F-22 AC2.
+  - The hotkey takes unpinned item #2 in the current sort order (`summary(at: 2)`, used only if it isn't pinned). With fewer than two unpinned items, nothing happens.
+  - Action: `.paste`, or `.pastePlain` when "Always paste without formatting" is on. "Paste automatically" plays no part (the hotkey always pastes). It goes through `PopupCoordinator.perform`, so an open popup closes first, and the item becomes item 1 through the monitor's own-write `touch` (EC-25). If the item's files are missing (EC-03), nothing is pasted.
+  - Untrusted: the item is copied, the same sheet as F-22 AC2 appears, and there is no prompt.
+  - Test helper: `FakeHotkeyRegistry` gains `press(shortcut:)`, which runs only the handlers of names whose stored shortcut matches, as Carbon does. Its storage becomes `private(set)`, and the helper lives in an extension in `PastePreviousTests.swift` (EnvironmentHarness.swift is at the 400-line limit).
 - **Definition of Done:**
-  - [ ] Tests:
-    - `PastePreviousTests.testPastesSecondItemAndMakesItFirst` (F-10 AC1)
-    - `PastePreviousTests.testUnassignedDoesNothing` (F-10 AC2)
+  - [x] Tests:
+    - `PastePreviousTests.testPastesSecondItemAndMakesItFirst` (F-10 AC1: history ["b","a"], ⌥⇧⌘V assigned, trusted → "a" written, one ⌘V, "a" is item 1)
+    - `PastePreviousTests.testUnassignedDoesNothing` (F-10 AC2: ⌥⇧⌘V pressed with no shortcut stored → no write, no keystroke, order unchanged)
+    - `PastePreviousTests.testFewerThanTwoUnpinnedItemsDoesNothing` (one unpinned item plus a pin → nothing written)
+    - `PastePreviousTests.testAlwaysPastePlainPastesWithoutFormatting` (F-23 AC3 applies to the hotkey)
     - `AccessibilityPromptPolicyTests.testPastePreviousUntrustedShowsSheetNoPrompt` (F-22 AC2, NFR-12)
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - `GeneralSettingsModelTests.testPastePreviousHintSuggestsOptionShiftCommandV`
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] Screenshots of the new recorder row in light and dark, rendered offscreen from the row alone (never the whole General tab)
 
 ### - [ ] T-099 · Native colour pasteboard capture
 - **Module:** ClipboardMonitor + PopupUI + Paster · **Covers:** F-06 (AC3) · **Depends on:** T-067, T-020 · **Size:** S

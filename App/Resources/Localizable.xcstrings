@@ -2389,6 +2389,18 @@
         }
       }
     },
+    "Paste previous item" : {
+      "comment" : "Settings: the global paste-previous shortcut, empty by default (F-10).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste previous item"
+          }
+        }
+      }
+    },
     "Pasteboard types" : {
       "comment" : "Settings › Ignore section title (F-39).",
       "extractionState" : "manual",
@@ -3297,6 +3309,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Storage"
+          }
+        }
+      }
+    },
+    "Suggested: %@" : {
+      "comment" : "Shortcut recorder hint when the paste-previous shortcut is empty (F-10). The argument is a shortcut like ⌥⇧⌘V.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggested: %@"
           }
         }
       }

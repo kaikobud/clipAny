@@ -20,6 +20,13 @@ struct GeneralTab: View {
             }
             Section(String(localized: "Popup", comment: "Settings › General section title.")) {
                 recorder(String(localized: "Open popup", comment: "Settings: the global popup shortcut."), .togglePopup)
+                recorder(
+                    String(
+                        localized: "Paste previous item",
+                        comment: "Settings: the global paste-previous shortcut, empty by default (F-10)."
+                    ),
+                    .pastePrevious
+                )
                 Toggle(
                     String(localized: "Cycle through history", comment: "Settings toggle: history cycling with the popup shortcut (F-09)."),
                     isOn: $model.historyCycling

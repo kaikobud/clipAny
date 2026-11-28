@@ -13,7 +13,7 @@ import os
 /// Stores shortcuts in memory and lets a test press a global hotkey.
 @MainActor
 final class FakeHotkeyRegistry: HotkeyRegistry {
-    private var shortcuts: [HotkeyName: KeyboardShortcuts.Shortcut] = [:]
+    private(set) var shortcuts: [HotkeyName: KeyboardShortcuts.Shortcut] = [:]
     private var keyDown: [HotkeyName: [@MainActor () -> Void]] = [:]
     private(set) var unregistered: [HotkeyName] = []
 

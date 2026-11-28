@@ -65,6 +65,7 @@ final class PopupCoordinator: PopupActions, StatusItemActions {
 
     /// F-08 AC1/AC2: the global hotkey opens and closes the popup; while its
     /// modifiers are held it cycles through the history (F-09, `+Cycling`).
+    /// F-10: the paste-previous hotkey (`+PastePrevious`).
     func handle(_ event: HotkeyEvent) {
         switch event {
         case .togglePopupDown:
@@ -73,8 +74,7 @@ final class PopupCoordinator: PopupActions, StatusItemActions {
             // The hold ends on the modifiers' release, not the key's (ADR-0007 §3).
             break
         case .pastePrevious:
-            // TODO(T-098): paste the item before the current one.
-            break
+            Task { await pastePrevious() }
         }
     }
 

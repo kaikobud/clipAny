@@ -115,6 +115,18 @@ struct GeneralSettingsModelTests {
         #expect(model.defaultHint(for: .togglePopup) == nil)
     }
 
+    /// F-10 (T-098): the empty "Paste previous item" recorder suggests ⌥⇧⌘V; once a
+    /// shortcut is recorded the hint goes. Nothing is assigned by default (AC2).
+    @Test func testPastePreviousHintSuggestsOptionShiftCommandV() {
+        let empty = model()
+        let hint = empty.defaultHint(for: .pastePrevious)
+        #expect(hint?.hasPrefix("Suggested: ") == true)
+        #expect(hint?.contains("⌥⇧⌘") == true)
+
+        let recorded = model(stored: [.pastePrevious: KeyboardShortcuts.Shortcut(.p, modifiers: [.control, .option])])
+        #expect(recorded.defaultHint(for: .pastePrevious) == nil)
+    }
+
     /// F-54: the toggle drives the login item; opening Settings never registers it.
     @Test func testLaunchAtLoginToggleUsesLoginItem() {
         let model = model()
