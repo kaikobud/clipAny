@@ -223,7 +223,7 @@ private struct AuditFilter {
         case .action:
             isMenuControl(issue.element)
         case .parentChild:
-            isTextCursor(issue)
+            isTextCursor(issue) || isTitleBarButton(issue.element)
         case .contrast:
             isScrolledOut(issue.element) || measuresEnoughContrast(issue.element)
         default:
@@ -265,6 +265,20 @@ private struct AuditFilter {
             .matching(NSPredicate(format: "elementType IN %@", [
                 XCUIElement.ElementType.searchField.rawValue, XCUIElement.ElementType.textField.rawValue,
             ])).firstMatch.exists
+    }
+
+    /// A window's own title-bar button (close, minimize, zoom): AppKit's window frame.
+    /// On macOS 15 a greyed-out one (Settings can't be resized) is a 14×16 group that the
+    /// audit finds is no accessibility child of its parent (T-116, the human's decision of
+    /// 2026-11-27). Only elements at most 20×20 pt inside a window's top 28 pt count.
+    private func isTitleBarButton(_ element: XCUIElement?) -> Bool {
+        guard let element, element.exists else { return false }
+        let frame = element.frame
+        guard frame.width <= 20, frame.height <= 20 else { return false }
+        return app.windows.allElementsBoundByIndex.contains { window in
+            let titleBar = CGRect(x: window.frame.minX, y: window.frame.minY, width: window.frame.width, height: 28)
+            return titleBar.contains(frame)
+        }
     }
 
     /// Settings content outside the window: see `auditScrolling`.
@@ -315,8 +329,13 @@ private struct AuditFilter {
 }
 
 /// The WCAG contrast of a text element, from its pixels: its most common colour (the
-/// background) against the most common colour that differs from it (the ink; the
-/// antialiased edges are many different, rarer colours).
+/// background) against its ink, the colour farthest from the background among those
+/// that cover at least 2% of the other pixels.
+///
+/// Not the most common other colour (T-116, the human's decision of 2026-11-27): on a
+/// 1× display (CI) thin strokes rarely cover a whole pixel, so the most common other
+/// colour is a half-blended edge (#868686 for #595959 ink on #EEEEEE: 3.2:1 instead of
+/// 6.0:1). The 2% floor keeps a few stray pixels from counting as ink.
 @MainActor
 enum ContrastMeter {
     static func ratio(of element: XCUIElement) -> Double? {
@@ -346,9 +365,15 @@ enum ContrastMeter {
             counts[key(pixels[offset], pixels[offset + 1], pixels[offset + 2]), default: 0] += 1
         }
         guard let background = counts.max(by: { $0.value < $1.value })?.key else { return nil }
-        let ink = counts.filter { ratio($0.key, background) > 1.3 }.max { $0.value < $1.value }?.key
+        let others = counts.filter { $0.key != background }
+        let floor = Double(others.values.reduce(0, +)) * inkShare
+        let ink = others.filter { Double($0.value) >= floor && ratio($0.key, background) > 1.3 }
+            .max { ratio($0.key, background) < ratio($1.key, background) }?.key
         return ink.map { ratio($0, background) }
     }
+
+    /// The share of the non-background pixels a colour needs to count as the ink.
+    static let inkShare = 0.02
 
     /// 5 bits a channel: small differences (dithering, material noise) count as one colour.
     private static func key(_ red: UInt8, _ green: UInt8, _ blue: UInt8) -> Int {

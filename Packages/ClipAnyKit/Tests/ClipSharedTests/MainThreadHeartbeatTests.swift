@@ -13,7 +13,13 @@ struct MainThreadHeartbeatTests {
         #expect(heartbeat.interval == .milliseconds(10))
         heartbeat.start()
         #expect(heartbeat.isRunning)
-        try await Task.sleep(for: .milliseconds(100))
+        // Waits for the beats up to a deadline, not a fixed 100 ms: with the whole
+        // package's tests in parallel on a slow CI machine, other main-actor tests can
+        // hold the main actor that long (T-116: 0 beats in 100 ms on macOS 15 CI).
+        let deadline = ContinuousClock.now + .seconds(10)
+        while heartbeat.beats < 2, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(10))
+        }
         #expect(heartbeat.beats >= 2, "an idle main actor beats")
 
         Self.blockMainThread(for: 0.3)
