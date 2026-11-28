@@ -28,6 +28,17 @@ struct PreviewView: View {
                     ))
                     .accessibilityIdentifier("previewCopyTextButton")
                 }
+                if model.canSaveImage {
+                    Button(String(localized: "Save Image…", comment: "Preview button: saves the image as a PNG file (F-68).")) {
+                        Task { await model.saveImage() }
+                    }
+                    .controlSize(.small)
+                    .accessibilityHint(String(
+                        localized: "Saves this image as a PNG file. Shortcut: Command-S.",
+                        comment: "VoiceOver hint of the preview's Save Image button (F-68)."
+                    ))
+                    .accessibilityIdentifier("previewSaveImageButton")
+                }
                 if model.canEdit {
                     Button(String(localized: "Edit", comment: "Preview button: edit the text of a pinned item (F-29).")) {
                         model.beginEditing()

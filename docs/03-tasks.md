@@ -2255,17 +2255,30 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `PasterTests.testPastePlainColorWritesHexText`
     - `PreviewModelTests.testColorItemPreviewShowsHex`
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green (package build and tests, app Debug build; the app tests are part of the deferred gate)
+  - Manual check (open, release checklist R-16, added with T-100): a copy from the real colour panel.
 - **Status 2026-11-29:** Done but not verified. The gate is deferred to one combined gate after T-114 (the user's decision of 2026-11-29); the box in the heading is ticked when it passes.
 
 ### - [ ] T-100 · Save an image to a file from the preview
 - **Module:** PopupUI + App · **Covers:** F-68 · **Depends on:** T-059 · **Size:** S
-- **Files:** `Kit/S/ClipPopupUI/Views/PreviewView.swift` (toolbar Save, ⌘S), `App/Sources/PopupCoordinator+SaveImage.swift` (`NSSavePanel` and ImageIO PNG encode), `Tests/ClipAnyAppTests/SaveImageTests.swift`
-- **Outline:** Decode the original image representation and encode it as PNG with the same pixel dimensions. The save panel is injectable for tests.
+- **Amended 2026-11-29** (the user's "go"; three product decisions: ⌘S saves while the preview shows an image, a pin on S keeps ⌘S elsewhere; the popup closes and focus returns afterwards; the file name is the item's title, else "Image"; plumbing files added to the list with the user's OK).
+- **Files:** `Kit/S/ClipPopupUI/Views/PreviewView.swift` (a "Save Image…" button for image items), `Kit/S/ClipPopupUI/PreviewModel+SaveImage.swift` (`canSaveImage`, the suggested file name), `Kit/S/ClipPopupUI/PopupViewModel+SaveImage.swift` (⌘S routing), `Kit/S/ClipPopupUI/PopupViewModel.swift` (the `.pin` case goes through the routing; the init sets the preview's `onSaveImage` hook), `Kit/S/ClipPopupUI/PopupActions.swift` (`saveImage(_:suggestedName:)`), `Kit/S/ClipPopupUI/PreviewModel.swift` (`onSaveImage` hook, like `onCopyText`), the two `PopupActions` test fakes (`Kit/T/ClipPopupUITests/PopupViewModelHarness.swift`, `PopupViewModelCreateTests.swift`), `Kit/S/ClipHotkeys/PopupCommand.swift` (`.saveImage`), `Kit/S/ClipHotkeys/LocalShortcutMatcher.swift` (⌘S → `.saveImage`, checked after pins, so a pin on S still gets `.pin(S)`), `Kit/T/ClipHotkeysTests/LocalShortcutMatcherTests.swift`, `App/Sources/PopupCoordinator+SaveImage.swift` (an injectable save panel and alert; ImageIO PNG encoding off the main actor), `App/Sources/PopupCoordinator.swift` (stub and `TODO(T-100)` removed), `App/Resources/Localizable.xcstrings`, `Tests/ClipAnyAppTests/SaveImageTests.swift`, `Kit/T/ClipPopupUITests/PreviewSaveImageTests.swift`
+- **Outline:**
+  - ⌘S, or the preview's "Save Image…" button, saves the image item shown in the preview. ⌘S does this only while the preview is open on an image item. Everywhere else, ⌘S stays the key of a pin on S (F-28).
+  - The popup closes (`.openingOwnWindow`) and clipAny activates. An `NSSavePanel` limited to PNG suggests the item's custom title or title when it has text: characters a file name can't hold are replaced, it's cut to at most 100 characters, and it falls back to "Image". `.png` is always added.
+  - The first image of the item (PNG > TIFF > JPEG > HEIC; for several images, the first) is decoded with ImageIO and written as a PNG with identical pixel dimensions, off the main actor.
+  - After Save or Cancel, the app that was in front gets focus back. Cancel writes nothing. A failed write shows an alert naming the error. No path is kept anywhere.
 - **Definition of Done:**
-  - [ ] Tests:
-    - `SaveImageTests.testCommandSWritesPNGWithIdenticalDimensions` (F-68 AC1)
+  - [x] Tests:
+    - `SaveImageTests.testCommandSWritesPNGWithIdenticalDimensions` (F-68 AC1: a JPEG item, saved through a fake panel to a temporary folder, gives a PNG of the same width and height)
     - `SaveImageTests.testCommandSIgnoredForNonImages`
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - `SaveImageTests.testCancelWritesNothing`
+    - `SaveImageTests.testWriteFailureShowsAlert`
+    - `PreviewSaveImageTests.testCommandSSavesOnlyInImagePreview` (⌘S in an image preview saves; a pin on S is pasted when the preview is closed or shows text)
+    - `PreviewSaveImageTests.testSuggestedFileName`
+    - `LocalShortcutMatcherTests.testCommandSIsSaveImageUnlessAPinUsesS`
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green (package tests, app unit tests; the UI suite and `make ci` are part of the deferred gate)
+  - Manual check (open, release checklist R-17): the real save panel and the focus return.
+- **Status 2026-11-29:** Done but not verified. The gate is deferred to one combined gate after T-114 (the user's decision of 2026-11-29); the box in the heading is ticked when it passes.
 
 ### - [ ] T-111 · Clipboard privacy (`NSPasteboard.accessBehavior`)
 - **Module:** Monitor + App + PopupUI · **Covers:** F-01, INFRA (macOS clipboard privacy) · **Depends on:** T-021 · **Size:** M

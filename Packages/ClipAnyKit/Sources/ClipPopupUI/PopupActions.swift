@@ -18,8 +18,9 @@ public protocol PopupActions: AnyObject {
     /// OCR "Copy text" (F-18 AC2): puts `text`, recognised in image item `id`, on
     /// the pasteboard as clipAny's own write of that item; the popup closes.
     func copyText(_ text: String, from id: ItemID) async
-    /// F-68.
-    func saveImage(_ id: ItemID) async
+    /// F-68: saves image item `id` as a PNG through the save panel, which suggests
+    /// `suggestedName`. Not an image: nothing happens.
+    func saveImage(_ id: ItemID, suggestedName: String) async
     /// Closes the popup without touching the pasteboard (Esc, F-34; after clearing, F-43 AC4).
     func closePopup()
 }

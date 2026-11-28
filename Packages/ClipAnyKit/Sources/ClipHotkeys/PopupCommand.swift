@@ -22,4 +22,6 @@ public enum PopupCommand: Sendable, Equatable {
     case pasteIntoField
     /// ⌘0: the snippets alone, or back to the history (F-64 AC2).
     case toggleSnippets
+    /// ⌘S: save the image the preview shows (F-68). A pin on S gets `.pin` instead.
+    case saveImage
 }

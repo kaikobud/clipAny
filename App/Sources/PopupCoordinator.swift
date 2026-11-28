@@ -24,6 +24,8 @@ final class PopupCoordinator: PopupActions, StatusItemActions {
     var onItemSelected: (@MainActor (ItemID) -> Void)?
     /// The last paste result (diagnostics and tests).
     private(set) var lastOutcome: PasteOutcome?
+    /// The save panel and its failure alert (F-68); tests put a fake here.
+    var imageSaveUI: any ImageSaveUI = SystemImageSaveUI()
 
     let settings: SettingsStore
     let history: any HistoryReading & HistoryEditing
@@ -140,10 +142,6 @@ final class PopupCoordinator: PopupActions, StatusItemActions {
         )
         popup?.close(reason: .action)
         lastOutcome = await paster.perform(.copy, content: content)
-    }
-
-    func saveImage(_: ItemID) async {
-        // TODO(T-100): save an image item to a PNG file.
     }
 
     func closePopup() {

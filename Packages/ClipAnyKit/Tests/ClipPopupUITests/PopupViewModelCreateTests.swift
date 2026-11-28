@@ -102,7 +102,7 @@ private final class CopyingActions: PopupActions {
     func showAbout() {}
     func clearHistory(_: ClearScope) async {}
     func copyText(_: String, from _: ItemID) async {}
-    func saveImage(_: ItemID) async {}
+    func saveImage(_: ItemID, suggestedName _: String) async {}
     func closePopup() {}
 }
 

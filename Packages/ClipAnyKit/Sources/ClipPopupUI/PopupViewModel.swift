@@ -124,6 +124,9 @@ public final class PopupViewModel {
         preview.onCopyText = { [weak self] text, id in
             await self?.actions?.copyText(text, from: id)
         }
+        preview.onSaveImage = { [weak self] in
+            _ = await self?.saveShownImage()
+        }
     }
 
     // MARK: Lifecycle
@@ -236,7 +239,8 @@ public final class PopupViewModel {
         switch command {
         case let .select(gesture): await selectCurrent(gesture)
         case let .quickSelect(number, gesture): await quickSelect(number, gesture)
-        case let .pin(key): await selectPin(key)
+        case let .pin(key): await saveImageOrSelectPin(key)
+        case .saveImage: await saveShownImage()
         case .deleteSelected: await deleteSelected()
         case .togglePinSelected: await togglePinSelected()
         case .toggleProtectSelected: await toggleProtectSelected()
@@ -268,7 +272,7 @@ public final class PopupViewModel {
     }
 
     /// F-28: the pin with that key, even when the query hides it; copied or pasted per F-24.
-    private func selectPin(_ key: PinKey) async {
+    func selectPin(_ key: PinKey) async {
         guard let pin = summaries.first(where: { $0.isPinned && $0.pinKey == key }) else { return }
         await actions?.select(pin.id, gesture: .primary)
     }

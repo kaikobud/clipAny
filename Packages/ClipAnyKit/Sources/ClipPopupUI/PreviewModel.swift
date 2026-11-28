@@ -102,6 +102,8 @@ public final class PreviewModel {
     @ObservationIgnored public var onContentEdited: (() -> Void)?
     /// "Copy text" (F-18 AC2): the popup's actions put the text on the pasteboard.
     @ObservationIgnored public var onCopyText: ((String, ItemID) async -> Void)?
+    /// "Save Image…" (F-68): the popup asks the app to save the shown image.
+    @ObservationIgnored public var onSaveImage: (() async -> Void)?
 
     @ObservationIgnored private let reader: any HistoryReading
     @ObservationIgnored let editor: (any HistoryEditing)?

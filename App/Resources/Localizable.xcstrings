@@ -2833,6 +2833,18 @@
         }
       }
     },
+    "Save Image…" : {
+      "comment" : "Preview button: saves the image as a PNG file (F-68).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save Image…"
+          }
+        }
+      }
+    },
     "Save files" : {
       "comment" : "Settings checkbox: store copied files (F-07).",
       "extractionState" : "manual",
@@ -2889,6 +2901,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Saved content"
+          }
+        }
+      }
+    },
+    "Saves this image as a PNG file. Shortcut: Command-S." : {
+      "comment" : "VoiceOver hint of the preview's Save Image button (F-68).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saves this image as a PNG file. Shortcut: Command-S."
           }
         }
       }
@@ -3501,6 +3525,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The history isn’t open yet. Try again in a moment."
+          }
+        }
+      }
+    },
+    "The image couldn't be read or converted to PNG." : {
+      "comment" : "Alert text: the image of an item can't be decoded or encoded as PNG (F-68).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The image couldn't be read or converted to PNG."
+          }
+        }
+      }
+    },
+    "The image couldn't be saved." : {
+      "comment" : "Alert title: saving an image as a PNG file failed (F-68).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The image couldn't be saved."
           }
         }
       }

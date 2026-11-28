@@ -19,7 +19,8 @@ public struct MatchContext: Sendable, Equatable {
 ///   conversion instead of selecting (EC-21).
 /// - Caps Lock and Fn never matter (EC-23).
 /// - Order: the customisable bindings (delete, pin, preview, protect), then the fixed keys,
-///   then ⌘ + pin key. So a delete rebound to ⌘⌫ wins over "clear query".
+///   then ⌘ + pin key, then ⌘S "save image" (F-68). So a delete rebound to ⌘⌫ wins over
+///   "clear query", and a pin on S keeps ⌘S.
 /// - Special keys match by key code; letters by the character the layout types
 ///   (the ANSI letter of the key when that character isn't Latin).
 /// - Anything else returns `nil` and goes to the search field: a bare letter is
@@ -33,7 +34,7 @@ public struct LocalShortcutMatcher: Sendable {
 
     public func command(for press: KeyPress, context: MatchContext) -> PopupCommand? {
         guard !context.hasMarkedText else { return nil }
-        return customCommand(for: press) ?? fixedCommand(for: press) ?? pinCommand(for: press)
+        return customCommand(for: press) ?? fixedCommand(for: press) ?? pinCommand(for: press) ?? saveImageCommand(for: press)
     }
 
     private func customCommand(for press: KeyPress) -> PopupCommand? {
@@ -87,6 +88,12 @@ public struct LocalShortcutMatcher: Sendable {
               bindings.pinKeys.contains(key)
         else { return nil }
         return .pin(key)
+    }
+
+    /// ⌘S with exactly ⌘ held: save the image the preview shows (F-68). The popup
+    /// ignores it unless the preview is open on an image item.
+    private func saveImageCommand(for press: KeyPress) -> PopupCommand? {
+        press.modifiers.significant == .command && Self.latinCharacter(of: press) == "s" ? .saveImage : nil
     }
 
     // MARK: Tables

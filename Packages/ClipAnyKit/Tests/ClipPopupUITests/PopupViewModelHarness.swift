@@ -56,7 +56,12 @@ final class SpyActions: PopupActions {
         _ = await pasteboard?.write(content, mode: .full)
     }
 
-    func saveImage(_: ItemID) async {}
+    /// "Save Image…" / ⌘S (F-68), recorded with the suggested file name.
+    var savedImages: [(id: ItemID, name: String)] = []
+
+    func saveImage(_ id: ItemID, suggestedName: String) async {
+        savedImages.append((id, suggestedName))
+    }
 
     func closePopup() {
         closeCount += 1

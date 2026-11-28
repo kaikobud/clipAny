@@ -191,6 +191,23 @@ struct LocalShortcutMatcherTests {
         #expect(command(press(kVK_ANSI_V, "v")) == nil)
     }
 
+    /// F-68 (T-100): ⌘S is "save image" unless a pin uses S, which keeps ⌘S (F-28); the
+    /// popup decides whether the preview shows an image. ⇧⌘S and a bare S go to the field.
+    @Test func testCommandSIsSaveImageUnlessAPinUsesS() throws {
+        #expect(command(press(kVK_ANSI_S, "s", .command)) == .saveImage)
+        #expect(command(press(kVK_ANSI_S, "S", [.command, .capsLock])) == .saveImage)
+        #expect(command(press(kVK_ANSI_S, "s", [.command, .shift])) == nil)
+        #expect(command(press(kVK_ANSI_S, "s")) == nil)
+        let keyS = try pin("S")
+        let withPinOnS = LocalShortcutMatcher(bindings: LocalBindings(
+            delete: LocalBindings.defaults.delete,
+            togglePin: LocalBindings.defaults.togglePin,
+            togglePreview: LocalBindings.defaults.togglePreview,
+            pinKeys: [keyS]
+        ))
+        #expect(command(press(kVK_ANSI_S, "s", .command), matcher: withPinOnS) == .pin(keyS))
+    }
+
     /// EC-23: Caps Lock changes nothing, for the customisable keys and pin keys alike.
     @Test func testCapsLockIgnored() throws {
         let withPins = try LocalShortcutMatcher(bindings: LocalBindings(

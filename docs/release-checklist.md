@@ -47,6 +47,8 @@ S-1 to S-4 have evidence from the first green CI run (2026-11-28), not yet signe
 | R-13 | T-080 | With VoiceOver on and a large history, opening the popup right after launch speaks "Loading history…" | not assigned | open |
 | R-14 | T-081 | Lock the Mac overnight: the number of items is unchanged (NFR-18) | not assigned | open |
 | R-15 | T-082 | The VoiceOver script below (F-57 AC1, NFR-14), and Settings and the popup with the system's Increase Contrast on | not assigned | open |
+| R-16 | T-099 | Put a colour from the system colour panel on the clipboard (an app whose Copy writes an `NSColor`; dragging a swatch uses the drag pasteboard and is no copy) and check clipAny records a colour item titled with its hex and showing a swatch, also with "Show HEX colour swatch" off; ↩ on it pastes a colour into a colour well (F-06 AC3). Not covered by the tests, which use a keyed `NSColor` archive on a fake pasteboard | not assigned | open |
+| R-17 | T-100 | With TextEdit in front, open the popup, open the preview on an image item and press ⌘S: the popup closes, the save panel appears in front, Save writes a PNG of the same pixel size that Preview opens, and afterwards TextEdit has focus again; Cancel writes nothing and gives focus back too (F-68 AC1). The tests use a fake panel | not assigned | open |
 
 ### VoiceOver script (R-15)
 
