@@ -126,6 +126,10 @@ targets:
         buildPhase: resources
       - path: App/clipAny.entitlements
         buildPhase: resources
+      # The ad-hoc release's entitlements (T-114): never a build setting; build-release.sh
+      # passes them on the command line. A copy for EntitlementsTests only.
+      - path: App/clipAny-AdHoc.entitlements
+        buildPhase: resources
       - path: Packages/ClipAnyKit/Package.resolved
         buildPhase: resources
     dependencies:

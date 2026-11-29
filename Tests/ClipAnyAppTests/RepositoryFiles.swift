@@ -46,9 +46,18 @@ enum RepositoryFiles {
 
     /// The app's entitlements file.
     static func entitlements() throws -> [String: Any] {
-        let data = try Data(contentsOf: url("clipAny", "entitlements"))
+        try entitlements(named: "clipAny")
+    }
+
+    /// The ad-hoc release's entitlements file (T-114), passed on the command line only.
+    static func adHocReleaseEntitlements() throws -> [String: Any] {
+        try entitlements(named: "clipAny-AdHoc")
+    }
+
+    private static func entitlements(named name: String) throws -> [String: Any] {
+        let data = try Data(contentsOf: url(name, "entitlements"))
         let plist = try PropertyListSerialization.propertyList(from: data, format: nil)
-        guard let entitlements = plist as? [String: Any] else { throw Failure.missingResource("a dictionary in clipAny.entitlements") }
+        guard let entitlements = plist as? [String: Any] else { throw Failure.missingResource("a dictionary in \(name).entitlements") }
         return entitlements
     }
 

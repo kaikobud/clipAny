@@ -954,44 +954,40 @@ flowchart LR
   - `CLIPANY_ALLOW_ANY_XCODE=1 make ci` exits 0.
   - `scripts/ci-local.sh --self-test` seeds a lint violation in a temporary copy of the repository and asserts that the run exits non-zero.
 
-### 12.3 Release (`.github/workflows/release.yml`, on tag `v*`, `runs-on: macos-15` since 2026-11-27, M4)
+### 12.3 Release (`.github/workflows/release.yml`, on tag `v*`, `runs-on: macos-15` since 2026-11-27, M4; ad-hoc signed since T-114)
 
-1. Import the Developer ID certificate (`DEVELOPER_ID_CERT_P12_BASE64`, `DEVELOPER_ID_CERT_PASSWORD`) into a temporary keychain.
-2. `scripts/build-release.sh`:
-   - `--app` does this step and step 3, `--package` does step 4. The app is notarized and stapled in between (step 5)
-   - `--dry-run` (CI, no credentials) archives ad hoc and packages unsigned artefacts, for checking only: an ad-hoc Hardened Runtime build can't load Sparkle, so it can't be started
+clipAny has no Apple Developer ID (ADR-0016): a release is signed ad hoc, with the Hardened Runtime, and is not notarized. Every step uses `--adhoc-release`.
+
+1. Check before building: `scripts/build-release.sh --adhoc-release --check-env` (only `CLIPANY_APPCAST_URL` and `CLIPANY_SPARKLE_PUBLIC_KEY`, real HTTPS URL and a 32-byte key; no Team ID or identity) and `scripts/make-appcast.sh --check-env`.
+2. `scripts/build-release.sh --adhoc-release --app <version>`:
    - `CURRENT_PROJECT_VERSION` comes from the version (1.2.3 → 10203), because Sparkle compares it
    - `xcodegen generate`
-   - `xcodebuild archive -scheme clipAny -configuration Release ARCHS=arm64 DEVELOPMENT_TEAM=$CLIPANY_TEAM_ID MARKETING_VERSION=${tag#v}`
-   - `xcodebuild -exportArchive -exportOptionsPlist scripts/ExportOptions.plist` (method `developer-id`, team `TEAM_ID_PLACEHOLDER`)
-3. `scripts/verify-signature.sh`:
+   - `xcodebuild archive -scheme clipAny -configuration Release ARCHS=arm64 MARKETING_VERSION=${tag#v} CODE_SIGN_ENTITLEMENTS=App/clipAny-AdHoc.entitlements` (identity `-` from `project.yml`; the entitlements file holds exactly `com.apple.security.cs.disable-library-validation`, passed on the command line only, so `project.yml` keeps the empty `App/clipAny.entitlements`)
+   - no export: the archived app is taken as it is
+   - `--dry-run` with `--adhoc-release` needs nothing and keeps the placeholders; `make ci`'s `release-dry-run` step runs it on every CI run
+3. `scripts/verify-signature.sh --adhoc-release`:
    - `codesign --verify --deep --strict`
-   - `codesign -d --entitlements -` shows an empty set
-   - `codesign -d --verbose` shows `flags=0x10000(runtime)`
-   - `lipo -info` shows arm64 only
-   - the Team ID is `$CLIPANY_TEAM_ID`, with a secure timestamp, on the app and on everything in it
-   - nothing in the app has `get-task-allow` or a Hardened Runtime exception, and every nested executable has the Hardened Runtime
-   - `--adhoc` (CI, no certificates) leaves out only the certificate, Team ID and timestamp. The `release-dry-run` step runs it on an ad-hoc Release build (T-085, T-086)
-4. Package:
+   - the app's entitlements are exactly `com.apple.security.cs.disable-library-validation`
+   - `codesign -d --verbose` shows the `runtime` flag on the app and on every nested executable
+   - `lipo -archs` shows arm64 only
+   - nothing nested has `get-task-allow` or a Hardened Runtime exception
+   - a small helper (not the app), signed ad hoc with the app's entitlements and the Hardened Runtime, `dlopen`s the app's `Sparkle.framework`. Without the entitlement that load fails ("different Team IDs": an ad-hoc library has no Team ID); the self-test shows both. Loading runs no update and makes no network call
+4. `scripts/build-release.sh --adhoc-release --package <version>`:
    - `ditto -c -k --keepParent clipAny.app clipAny-<v>.zip` (for Sparkle)
-   - `hdiutil create -volname clipAny -srcfolder … -format UDZO clipAny-<v>.dmg`, then codesign the DMG
-5. `scripts/notarize.sh`:
-   - `xcrun notarytool submit <file> --key AuthKey.p8 --key-id $ASC_KEY_ID --issuer $ASC_ISSUER_ID --wait` for the ZIP's app and the DMG
-   - `xcrun stapler staple` on the app (before zipping) and on the DMG
-   - `xcrun stapler validate`
-   - anything but "Accepted" prints Apple's log and fails
-   - `--check-env` checks the credentials, `--self-test` runs with stubs for Apple's tools (CI)
-   - `spctl -a -vv -t install clipAny-<v>.dmg` must say "Notarized Developer ID"
-6. `scripts/make-appcast.sh`:
+   - `hdiutil create -volname clipAny -srcfolder … -format UDZO clipAny-<v>.dmg` (not signed)
+   - the app in the ZIP and in the DMG is verified again, then the SHA-256 sums are written
+5. `scripts/make-appcast.sh`:
    - Sparkle's `generate_appcast --ed-key-file -` signs the ZIP and writes the appcast, with the key on standard input and HTTPS enclosure URLs (`CLIPANY_DOWNLOAD_URL_PREFIX`) pointing at the GitHub Release assets
    - CryptoKit checks the signature with the public key inside the app
-   - `appcast.xml` goes to the `gh-pages` branch in step 8 (its URL is `CLIPANY_APPCAST_URL`; the placeholder in `project.yml` is `https://updates.example.invalid/appcast.xml`)
-7. `scripts/build-release.sh --sums` (stapling changed the DMG), then a **draft** GitHub Release with the DMG, ZIP, SHA-256 sums and release notes. `docs/release-checklist.md` is done on these files.
-8. The `publish` job waits for the reviewers of the `release` environment, makes the release public, then publishes the appcast.
+   - `appcast.xml` goes to the `gh-pages` branch in step 7 (its URL is `CLIPANY_APPCAST_URL`; the placeholder in `project.yml` is `https://updates.example.invalid/appcast.xml`)
+6. A **draft** GitHub Release with the DMG, ZIP and SHA-256 sums. Its notes say the build is not notarized and point to the README's two steps (Open Anyway on first launch; the Accessibility permission again after every update), above GitHub's generated list of changes. `docs/release-checklist.md` is done on these files.
+7. The `publish` job waits for the reviewers of the `release` environment, makes the release public, then publishes the appcast.
 
 `workflow_dispatch` with `dry_run: true` runs only the `release-dry-run` step and needs no secrets.
 
-Secrets (placeholders only in the repository): `CLIPANY_TEAM_ID`, `DEVELOPER_ID_CERT_P12_BASE64`, `DEVELOPER_ID_CERT_PASSWORD`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8_BASE64`, `SPARKLE_ED_PRIVATE_KEY`. The public key goes into `project.yml` as `CLIPANY_SPARKLE_PUBLIC_KEY: SPARKLE_PUBLIC_ED_KEY_PLACEHOLDER`.
+Secret (placeholders only in the repository): `SPARKLE_ED_PRIVATE_KEY` (environment `release-signing`). Variables: `CLIPANY_APPCAST_URL`, `CLIPANY_SPARKLE_PUBLIC_KEY`. The public key goes into `project.yml` as `CLIPANY_SPARKLE_PUBLIC_KEY: SPARKLE_PUBLIC_ED_KEY_PLACEHOLDER`.
+
+**Kept, unused (ADR-0016):** the Developer ID path: `build-release.sh` without `--adhoc-release` (export with `scripts/ExportOptions.plist`, method `developer-id`, team `TEAM_ID_PLACEHOLDER`, a signed DMG, `--sums` after stapling), `verify-signature.sh` in release mode (Developer ID certificate, Team ID `$CLIPANY_TEAM_ID`, secure timestamp) and `--adhoc` (no entitlements), and `scripts/notarize.sh` (`notarytool`, `stapler`, `spctl`). `make ci` runs their self-tests so they keep working if a Developer ID is ever used.
 
 ## 13. Requirement interpretations
 

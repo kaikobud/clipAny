@@ -1962,28 +1962,39 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 ### - [ ] T-114 · Ad-hoc signed release
 - **Module:** INFRA + App · **Covers:** NFR-17, NFR-12, F-55 · **Depends on:** T-089 · **Size:** M
 - **Added:** 2026-11-26, human decision (ADR-0016): no Apple Developer ID; releases are ad-hoc signed and not notarized.
-- **Files:** `App/clipAny-AdHoc.entitlements`, `scripts/build-release.sh` (`--adhoc-release`), `scripts/verify-signature.sh` (`--adhoc-release`), `.github/workflows/release.yml`, `Tests/ClipAnyAppTests/EntitlementsTests.swift`, `docs/release-checklist.md`, `docs/02-architecture.md` §12.3
+- **Amended 2026-11-29** (the user's "go"): the file list gains `RepositoryFiles.swift` and `scripts/ci-local.sh`; the options, environment checks and Sparkle load check are spelled out.
+- **Files:** `App/clipAny-AdHoc.entitlements`, `scripts/build-release.sh`, `scripts/verify-signature.sh`, `scripts/ci-local.sh` (the `release-dry-run` step), `.github/workflows/release.yml`, `Tests/ClipAnyAppTests/EntitlementsTests.swift`, `Tests/ClipAnyAppTests/RepositoryFiles.swift` (reads the second entitlements file), `project.yml` (only the test target's resources gain `App/clipAny-AdHoc.entitlements`, with the user's OK; the signing settings are unchanged), `docs/release-checklist.md`, `docs/02-architecture.md` §12.3
 - **Outline:**
-  - `build-release.sh --adhoc-release <version>`:
-    - Release archive signed ad hoc, Hardened Runtime on, with the entitlements file holding exactly `com.apple.security.cs.disable-library-validation`.
-    - The override is on the command line only. `project.yml` and the Developer ID entitlements stay as they are.
+  - **`build-release.sh --adhoc-release`**, combinable with `--app`, `--package`, `--sums`, `--check-env` and `--dry-run`:
+    - The Release archive is signed ad hoc (`CLIPANY_CODE_SIGN_IDENTITY=-`) with the Hardened Runtime on and `CODE_SIGN_ENTITLEMENTS=App/clipAny-AdHoc.entitlements`. That file holds exactly `com.apple.security.cs.disable-library-validation`.
+    - The override is on the command line only; `project.yml` and the Developer ID entitlements stay as they are. The archived app is taken as it is, with no export.
     - Then the DMG, ZIP and SHA-256 sums. No notarization or stapling. The appcast is still EdDSA-signed (`make-appcast.sh` unchanged).
-  - `verify-signature.sh --adhoc-release`:
-    - It checks for an ad-hoc signature, the Hardened Runtime on every nested binary, exactly that one entitlement, no `get-task-allow`, and arm64 only.
-    - It also loads the app's `Sparkle.framework` from a small helper with the same signature settings. The self-test shows that the same load fails without the entitlement.
-    - The Developer ID mode is unchanged (empty entitlements) and stays unused.
-  - `release.yml`: a tag builds with `--adhoc-release`. No certificate import and no notarization; it needs only the secret `SPARKLE_ED_PRIVATE_KEY`. The header lists only what is used. The release notes say the build is not notarized and how to open it. The Developer ID scripts stay in the repository, unused, with their self-tests in `make ci`.
-  - `make ci`'s `release-dry-run` step uses the `--adhoc-release` path, so every CI run checks it.
-  - The app is never started from the repository here: a Release build ignores `CLIPANY_DATA_DIR`, so it would use the real data folder and preferences.
+    - A real `--adhoc-release` needs only `CLIPANY_APPCAST_URL` and `CLIPANY_SPARKLE_PUBLIC_KEY`: no Team ID and no identity. With `--dry-run` it needs nothing, and placeholders stay in.
+    - The self-test covers the new environment check.
+  - **`verify-signature.sh --adhoc-release`:**
+    - It checks an ad-hoc signature, the Hardened Runtime on every nested executable, exactly that one entitlement on the app and none of `get-task-allow` or `cs.*` on nested code, and arm64 only.
+    - It then compiles a small helper (not the app), signs it ad hoc with the same settings, and lets it `dlopen` the app's `Sparkle.framework`. Loading runs no update and makes no network call.
+    - The self-test builds its own tiny library and shows the same load fails without the entitlement and succeeds with it. It also shows that a second entitlement, a missing Hardened Runtime and `get-task-allow` each fail.
+    - `--adhoc` and the Developer ID mode stay as they are and stay unused.
+  - **`release.yml`:**
+    - A tag builds with `--adhoc-release`: no certificate import and no notarization.
+    - The `release-signing` environment needs only the secret `SPARKLE_ED_PRIVATE_KEY`; `CLIPANY_APPCAST_URL` and `CLIPANY_SPARKLE_PUBLIC_KEY` remain repository variables. The header lists only what is used.
+    - The draft release's notes say the build is not notarized and point to the README's two steps (Open Anyway; Accessibility again after every update).
+    - The Developer ID scripts (`notarize.sh`, the Developer ID mode) stay in the repository, unused, with their self-tests in `make ci`.
+  - **`make ci`'s `release-dry-run`** runs `--dry-run --adhoc-release`, so every CI run builds, verifies (including the Sparkle load) and packages the ad-hoc release.
+  - **The app is never started from the repository here:** a Release build ignores `CLIPANY_DATA_DIR`, so it would use the real data folder and preferences.
 - **Definition of Done:**
-  - [ ] Tests:
+  - [x] Tests:
     - `EntitlementsTests.testAdHocReleaseEntitlementsAreOnlyLibraryValidation`
     - `EntitlementsTests.testEntitlementsFileIsEmpty` (Developer ID, unchanged, still green)
-    - `verify-signature.sh --self-test` covers `--adhoc-release` (a second entitlement, a missing Hardened Runtime and `get-task-allow` each fail; Sparkle fails to load without the entitlement)
+    - `verify-signature.sh --self-test` covers `--adhoc-release` (a second entitlement, a missing Hardened Runtime and `get-task-allow` each fail; the library load fails without the entitlement and succeeds with it)
+    - `build-release.sh --self-test` covers the `--adhoc-release` environment check
     - `actionlint` accepts `release.yml`
-  - [ ] Release checklist rows: first launch from the downloaded DMG on a Mac account without clipAny is blocked, then started through Open Anyway, as the README says; after updating from the previous version, auto-paste shows the permission sheet, and the README steps restore it
-  - [ ] No Team ID, key or signing identity in any file
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+  - [x] Release checklist rows written (R-19, R-20; open, manual, never marked passed): first launch from the downloaded DMG on a Mac account without clipAny is blocked, then started through Open Anyway, as the README says; after updating from the previous version, auto-paste shows the permission sheet, and the README steps restore it
+  - [x] No Team ID, key or signing identity in any file (diff scanned)
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green (app unit tests; `build-release.sh --dry-run --adhoc-release 0.0.0` end to end; `make ci` is the deferred gate)
+- **Implementation notes (2026-11-29):** checked first in a scratch probe: an ad-hoc, Hardened Runtime process can't `dlopen` an ad-hoc library ("mapping process and mapped file (non-platform) have different Team IDs") and can with `disable-library-validation`. `CODE_SIGN_ENTITLEMENTS` on the `xcodebuild` command line reached only the app (nested code stays clean, as `verify-signature.sh` checks). `--check-env` now runs after all options are read, so `--adhoc-release` can come before or after it. The `--sums` step after stapling is gone from `release.yml` (`--package` writes the sums; nothing is stapled). The release notes rely on `gh release create --notes … --generate-notes` putting the notes above the generated list; that is checked on the first real draft (R-19).
+- **Status 2026-11-29:** Done but not verified. The combined gate (the user's decision of 2026-11-29) runs next; the box in the heading is ticked when it passes. R-19 and R-20 stay open.
 
 ---
 
@@ -2302,7 +2313,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - **Mac check, 2026-11-29:**
     - System Settings › Privacy & Security on macOS 27.2.1 declares a pasteboard page (`com.apple.settings.PrivacySecurity.extension.privacy-pasteboard`).
     - A command-line probe that read only `NSPasteboard.general.accessBehavior` reported `alwaysAllow`. It ran from VS Code's terminal, so the state belongs to that host app and says nothing about a new app's default.
-    - Whether macOS asks a new app by default is the user's look in System Settings (asked 2026-11-29, answer pending), plus open manual check R-18.
+    - Whether macOS asks a new app by default: the user looked on 2026-11-29 and reported that System Settings › Privacy & Security lists many apps (which page was not said, so the pasteboard page's list is not confirmed); open manual check R-18 decides.
 - **Definition of Done:**
   - [x] Tests:
     - `PasteboardAccessTests.testDenyPausesRecordingWithNotice` (monitor: no data read, nothing recorded, `.accessBlocked(.deny)` emitted)

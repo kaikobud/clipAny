@@ -152,9 +152,11 @@ step_module_deps() {
     check_parity
 }
 
-# The release scripts with everything that needs no credentials (T-085 to T-089): an
-# ad-hoc signed Release build (never started), checked as a release would be except for
-# the Developer ID, team and timestamp, then packaged as ZIP and DMG and checked again.
+# The release scripts with everything that needs no credentials (T-085 to T-089, T-114):
+# the ad-hoc release (ADR-0016) as a tag would build it, with placeholders: a Release
+# build signed ad hoc with only disable-library-validation (never started), checked
+# with verify-signature.sh --adhoc-release (including that Sparkle loads under that
+# signature), then packaged as ZIP and DMG and checked again.
 step_release_dry_run() {
     use_xcode
     scripts/verify-signature.sh --self-test
@@ -162,7 +164,7 @@ step_release_dry_run() {
     scripts/notarize.sh --self-test
     scripts/check-release-checklist.py --self-test
     scripts/check-release-checklist.py
-    CLIPANY_DERIVED_DATA="$DERIVED_DATA" CLIPANY_DIST_DIR="$DERIVED_DATA/dist" scripts/build-release.sh --dry-run "${RELEASE_DRY_RUN_VERSION:-0.0.0}"
+    CLIPANY_DERIVED_DATA="$DERIVED_DATA" CLIPANY_DIST_DIR="$DERIVED_DATA/dist" scripts/build-release.sh --dry-run --adhoc-release "${RELEASE_DRY_RUN_VERSION:-0.0.0}"
     # After the build: it needs Sparkle's tools, which come with the resolved packages.
     CLIPANY_DERIVED_DATA="$DERIVED_DATA" scripts/make-appcast.sh --self-test
 }

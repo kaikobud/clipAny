@@ -8,6 +8,14 @@
 #   scripts/build-release.sh --check-env                      are the release variables set?
 #   scripts/build-release.sh --self-test                      versions and variables are checked
 #
+# --adhoc-release (T-114, ADR-0016: no Apple Developer ID) goes with any of the above:
+# the Release archive is signed ad hoc with the Hardened Runtime and
+# CODE_SIGN_ENTITLEMENTS=App/clipAny-AdHoc.entitlements (exactly
+# disable-library-validation, so Sparkle loads), passed here only: project.yml keeps the
+# empty entitlements. No export, notarization or stapling, and the DMG is not signed.
+# A real --adhoc-release needs CLIPANY_APPCAST_URL and CLIPANY_SPARKLE_PUBLIC_KEY only;
+# with --dry-run it needs nothing. The Developer ID path below stays, unused.
+#
 # The phases are separate because the app is notarized and stapled in between (T-087):
 # a ZIP can't be stapled, so the app inside must be.
 #
@@ -37,6 +45,8 @@ PRODUCT=clipAny
 APP="$WORK/$PRODUCT.app"
 IDENTITY="${CLIPANY_CODE_SIGN_IDENTITY:-Developer ID Application}"
 DRY_RUN=0
+ADHOC_RELEASE=0
+ADHOC_ENTITLEMENTS=App/clipAny-AdHoc.entitlements
 
 say() { echo "build-release: $*"; }
 fail() {
@@ -58,7 +68,8 @@ build_number() {
 
 check_env() {
     local missing=0 key="${CLIPANY_SPARKLE_PUBLIC_KEY:-}" url="${CLIPANY_APPCAST_URL:-}"
-    if ! [[ "${CLIPANY_TEAM_ID:-}" =~ ^[A-Z0-9]{10}$ ]]; then
+    # An ad-hoc release has no team.
+    if ! ((ADHOC_RELEASE)) && ! [[ "${CLIPANY_TEAM_ID:-}" =~ ^[A-Z0-9]{10}$ ]]; then
         echo "build-release: CLIPANY_TEAM_ID must be the 10-character Team ID" >&2
         missing=1
     fi
@@ -76,7 +87,9 @@ check_env() {
 # The app is signed as a release, is the version asked for, and has no debug code.
 check_app() {
     local app="$1" version="$2" value
-    if ((DRY_RUN)); then
+    if ((ADHOC_RELEASE)); then
+        scripts/verify-signature.sh --adhoc-release "$app" || return 1
+    elif ((DRY_RUN)); then
         scripts/verify-signature.sh --adhoc "$app" || return 1
     else
         scripts/verify-signature.sh "$app" || return 1
@@ -95,7 +108,14 @@ check_app() {
 archive_and_export() {
     local version="$1" archive="$WORK/$PRODUCT.xcarchive"
     local -a settings=(ARCHS=arm64 "MARKETING_VERSION=$version" "CURRENT_PROJECT_VERSION=$(build_number "$version")") actions=(archive)
-    if ! ((DRY_RUN)); then
+    if ((ADHOC_RELEASE)); then
+        settings+=("CODE_SIGN_ENTITLEMENTS=$ADHOC_ENTITLEMENTS")
+        if ! ((DRY_RUN)); then
+            check_env || fail "set the variables above, or use --dry-run" 2
+            settings+=("CLIPANY_APPCAST_URL=$CLIPANY_APPCAST_URL" "CLIPANY_SPARKLE_PUBLIC_KEY=$CLIPANY_SPARKLE_PUBLIC_KEY")
+            actions=(clean archive)
+        fi
+    elif ! ((DRY_RUN)); then
         check_env || fail "set the variables above, or use --dry-run" 2
         settings+=(
             "CLIPANY_TEAM_ID=$CLIPANY_TEAM_ID" "CLIPANY_CODE_SIGN_IDENTITY=$IDENTITY" CLIPANY_CODE_SIGN_FLAGS=--timestamp
@@ -110,7 +130,7 @@ archive_and_export() {
     say "archiving $PRODUCT $version ($(build_number "$version"))"
     xcodebuild -scheme clipAny -configuration Release -destination 'generic/platform=macOS' \
         -derivedDataPath "$DERIVED_DATA" -archivePath "$archive" "${settings[@]}" "${actions[@]}" -quiet
-    if ((DRY_RUN)); then
+    if ((DRY_RUN || ADHOC_RELEASE)); then
         # Exporting needs a Developer ID certificate; the archived app is taken as it is.
         ditto "$archive/Products/Applications/$PRODUCT.app" "$APP"
     else
@@ -141,7 +161,7 @@ package() {
     ditto "$APP" "$staging/$PRODUCT.app"
     ln -s /Applications "$staging/Applications"
     hdiutil create -quiet -volname "$PRODUCT" -srcfolder "$staging" -format UDZO -fs HFS+ "$dmg"
-    if ! ((DRY_RUN)); then
+    if ! ((DRY_RUN || ADHOC_RELEASE)); then
         codesign --force --sign "$IDENTITY" --timestamp "$dmg"
         codesign --verify --strict "$dmg"
     fi
@@ -235,6 +255,24 @@ self_test() {
     expect "--sums refuses a missing artefact" 2 "no $dist/$PRODUCT-1.2.4.zip" "CLIPANY_DIST_DIR=$dist" -- --sums 1.2.4
     rm -rf "${dist:?}"
     expect "a real release without variables stops before building" 2 "or use --dry-run" -- --app 1.2.3
+
+    # --adhoc-release (T-114): no Team ID and no identity; the appcast URL and key still.
+    expect "--adhoc-release --check-env accepts a release without a team" 0 "variables are set" \
+        "$url" "CLIPANY_SPARKLE_PUBLIC_KEY=$key" -- --adhoc-release --check-env
+    expect "--adhoc-release --check-env names the missing appcast" 1 "CLIPANY_APPCAST_URL" -- --adhoc-release --check-env
+    expect "--adhoc-release --check-env names the missing key" 1 "CLIPANY_SPARKLE_PUBLIC_KEY" -- --adhoc-release --check-env
+    expect "--adhoc-release refuses the placeholder appcast" 1 "CLIPANY_APPCAST_URL" \
+        CLIPANY_APPCAST_URL=https://updates.example.invalid/appcast.xml "CLIPANY_SPARKLE_PUBLIC_KEY=$key" -- --adhoc-release --check-env
+    local output
+    output="$(env -u CLIPANY_TEAM_ID -u CLIPANY_APPCAST_URL -u CLIPANY_SPARKLE_PUBLIC_KEY bash "$SELF" --adhoc-release --check-env 2>&1 || true)"
+    if [[ "$output" != *CLIPANY_TEAM_ID* ]]; then
+        echo "ok    --adhoc-release never asks for a Team ID"
+    else
+        echo "FAIL  --adhoc-release asks for a Team ID:"
+        sed 's/^/        /' <<<"$output"
+        failures=$((failures + 1))
+    fi
+    expect "a real ad-hoc release without variables stops before building" 2 "or use --dry-run" -- --adhoc-release --app 1.2.3
     if ((failures > 0)); then
         echo "build-release self-test: $failures check(s) failed" >&2
         return 1
@@ -254,14 +292,11 @@ PHASE=both
 while (($# > 0)); do
     case "$1" in
         --dry-run) DRY_RUN=1 ;;
+        --adhoc-release) ADHOC_RELEASE=1 ;;
         --app) PHASE=app ;;
         --package) PHASE=package ;;
         --sums) PHASE=sums ;;
-        --check-env)
-            check_env || exit 1
-            say "the release variables are set"
-            exit 0
-            ;;
+        --check-env) PHASE=check ;;
         --self-test)
             self_test
             exit 0
@@ -271,7 +306,12 @@ while (($# > 0)); do
     esac
     shift
 done
-(($# == 1)) || fail "usage: $0 [--dry-run] [--app | --package | --sums] <version> | --check-env | --self-test" 2
+if [[ "$PHASE" == check ]]; then
+    check_env || exit 1
+    say "the release variables are set"
+    exit 0
+fi
+(($# == 1)) || fail "usage: $0 [--dry-run] [--adhoc-release] [--app | --package | --sums] <version> | [--adhoc-release] --check-env | --self-test" 2
 check_version "$1"
 if [[ "$PHASE" == sums ]]; then
     write_sums "$1"

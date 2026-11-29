@@ -3,14 +3,20 @@
 #
 #   CLIPANY_TEAM_ID=… scripts/verify-signature.sh <clipAny.app>   a release build
 #   scripts/verify-signature.sh --adhoc <clipAny.app>             a local or CI build without certificates
+#   scripts/verify-signature.sh --adhoc-release <clipAny.app>     the ad-hoc signed release (T-114, ADR-0016)
 #   scripts/verify-signature.sh --self-test                       every check must catch its own defect
 #
-# Both modes: the seal of the app and of everything in it, the Hardened Runtime flag
-# and no entitlements on the app, arm64 only, the Hardened Runtime on every nested
-# executable, and no get-task-allow or Hardened Runtime exception anywhere.
-# Release mode also: everything is signed with a Developer ID Application certificate
-# of team CLIPANY_TEAM_ID and has a secure timestamp (notarization needs both).
-# --adhoc leaves those three out and checks nothing less otherwise.
+# Every mode: the seal of the app and of everything in it, the Hardened Runtime flag on
+# the app, arm64 only, the Hardened Runtime on every nested executable, and no
+# get-task-allow or Hardened Runtime exception on nested code.
+# Release mode (Developer ID, unused since ADR-0016) and --adhoc: no entitlements on the
+# app. Release mode also: everything is signed with a Developer ID Application
+# certificate of team CLIPANY_TEAM_ID and has a secure timestamp (notarization needs both).
+# --adhoc-release: the app's entitlements are exactly
+# com.apple.security.cs.disable-library-validation, and a small helper (not the app),
+# signed ad hoc with the app's entitlements and the Hardened Runtime, can load the app's
+# Sparkle.framework; without the entitlement that load fails (an ad-hoc library has no
+# Team ID). Loading runs no update and makes no network call.
 #
 # The app is only read, never started.
 set -euo pipefail
@@ -33,6 +39,51 @@ entitlement_keys() {
 }
 
 has_runtime() { grep -Eq 'flags=0x[0-9a-f]+\(([a-z-]+,)*runtime(,[a-z-]+)*\)' <<<"$1"; }
+
+LIBRARY_VALIDATION=com.apple.security.cs.disable-library-validation
+
+# sparkle_loads <app> <entitlements file, or "" for none>: a helper signed ad hoc with
+# the Hardened Runtime and those entitlements dlopens the app's Sparkle.framework.
+# Prints dlopen's error and fails when it can't.
+sparkle_loads() {
+    local binary="$1/Contents/Frameworks/Sparkle.framework/Sparkle" entitlements="$2" dir status=0
+    [[ -e "$binary" ]] || return 1
+    dir="$(mktemp -d)"
+    printf '%s\n' '#include <dlfcn.h>' '#include <stdio.h>' \
+        'int main(int argc, char **argv) {' \
+        '    if (argc != 2 || !dlopen(argv[1], RTLD_NOW)) { fprintf(stderr, "%s\n", dlerror()); return 1; }' \
+        '    return 0;' '}' >"$dir/load.c"
+    if xcrun clang -arch arm64 -o "$dir/load" "$dir/load.c"; then
+        if [[ -n "$entitlements" ]]; then
+            codesign --force --sign - --options runtime --entitlements "$entitlements" "$dir/load" 2>/dev/null || status=1
+        else
+            codesign --force --sign - --options runtime "$dir/load" 2>/dev/null || status=1
+        fi
+        ((status == 0)) && { "$dir/load" "$binary" || status=1; }
+    else
+        status=1
+    fi
+    rm -rf "${dir:?}"
+    return "$status"
+}
+
+# The ad-hoc release's own checks: exactly one entitlement, and Sparkle loads with it.
+check_adhoc_release() {
+    local app="$1" keys="$2" entitlements load_error file=""
+    [[ "$keys" == "$LIBRARY_VALIDATION" ]] ||
+        problem "the app's entitlements are not exactly $LIBRARY_VALIDATION: ${keys:-none}"
+    if [[ ! -e "$app/Contents/Frameworks/Sparkle.framework/Sparkle" ]]; then
+        problem "no Sparkle.framework in the app"
+        return
+    fi
+    # The helper gets the app's own entitlements (none if it has none).
+    entitlements="$(mktemp)"
+    codesign -d --entitlements - --xml "$app" >"$entitlements" 2>/dev/null || true
+    [[ -s "$entitlements" ]] && file="$entitlements"
+    load_error="$(sparkle_loads "$app" "$file" 2>&1)" ||
+        problem "Sparkle.framework doesn't load under this signature: $load_error"
+    rm -f "${entitlements:?}"
+}
 
 # Developer ID, team and timestamp of one signature.
 check_release_identity() {
@@ -61,8 +112,12 @@ verify() {
     info="$(codesign -d --verbose=4 "$app" 2>&1 || true)"
     has_runtime "$info" || problem "the app has no Hardened Runtime flag"
     keys="$(entitlement_keys "$app")"
-    [[ -z "$keys" ]] || problem "the app's entitlements are not empty: $keys"
-    [[ "$mode" == adhoc ]] || check_release_identity "$(basename "$app")" "$info"
+    if [[ "$mode" == adhoc-release ]]; then
+        check_adhoc_release "$app" "$keys"
+    else
+        [[ -z "$keys" ]] || problem "the app's entitlements are not empty: $keys"
+    fi
+    [[ "$mode" == release ]] && check_release_identity "$(basename "$app")" "$info"
 
     executable="$app/Contents/MacOS/$(plutil -extract CFBundleExecutable raw "$app/Contents/Info.plist")"
     archs="$(lipo -archs "$executable" 2>/dev/null || echo none)"
@@ -81,14 +136,18 @@ verify() {
                 com.apple.security.get-task-allow | com.apple.security.cs.*) problem "$name: entitlement $key" ;;
             esac
         done
-        [[ "$mode" == adhoc ]] || check_release_identity "$name" "$info"
+        [[ "$mode" == release ]] && check_release_identity "$name" "$info"
     done < <(find "$app/Contents" -type f -print0)
 
     if ((problems > 0)); then
         echo "verify-signature: $problems problem(s) in $app" >&2
         return 1
     fi
-    echo "verify-signature: ok ($mode, $archs, Hardened Runtime, no entitlements): $app"
+    if [[ "$mode" == adhoc-release ]]; then
+        echo "verify-signature: ok ($mode, $archs, Hardened Runtime, only disable-library-validation, Sparkle loads): $app"
+    else
+        echo "verify-signature: ok ($mode, $archs, Hardened Runtime, no entitlements): $app"
+    fi
 }
 
 # MARK: Self-test
@@ -109,6 +168,31 @@ make_app() {
     xcrun clang -arch arm64 -o "$app/Contents/Helpers/helper" "$app/../main.c"
     codesign --force --sign - --options runtime "$app/Contents/Helpers/helper" 2>/dev/null
     codesign --force --sign - --options runtime "$app" 2>/dev/null
+}
+
+# make_release_app <folder> [entitlements file]: as make_app, plus a tiny ad-hoc signed
+# Sparkle.framework, with the app signed with those entitlements (none when omitted).
+make_release_app() {
+    local app="$1/Sample.app" framework
+    make_app "$1" -arch arm64
+    framework="$app/Contents/Frameworks/Sparkle.framework"
+    mkdir -p "$framework/Versions/A/Resources"
+    printf 'int sparkle_sample(void) { return 1; }\n' >"$1/sparkle.c"
+    xcrun clang -arch arm64 -dynamiclib -install_name @rpath/Sparkle.framework/Versions/A/Sparkle \
+        -o "$framework/Versions/A/Sparkle" "$1/sparkle.c"
+    plutil -create xml1 "$framework/Versions/A/Resources/Info.plist"
+    plutil -insert CFBundleIdentifier -string com.example.sparkle "$framework/Versions/A/Resources/Info.plist"
+    plutil -insert CFBundleExecutable -string Sparkle "$framework/Versions/A/Resources/Info.plist"
+    plutil -insert CFBundlePackageType -string FMWK "$framework/Versions/A/Resources/Info.plist"
+    ln -s A "$framework/Versions/Current"
+    ln -s Versions/Current/Sparkle "$framework/Sparkle"
+    ln -s Versions/Current/Resources "$framework/Resources"
+    codesign --force --sign - --options runtime "$framework" 2>/dev/null
+    if [[ -n "${2:-}" ]]; then
+        codesign --force --sign - --options runtime --entitlements "$2" "$app" 2>/dev/null
+    else
+        codesign --force --sign - --options runtime "$app" 2>/dev/null
+    fi
 }
 
 entitlements_file() {
@@ -189,6 +273,40 @@ self_test() {
     codesign --force --sign - --options runtime "$tmp/helper-debug/Sample.app" 2>/dev/null
     expect "get-task-allow on a helper is caught" 1 "Contents/Helpers/helper: entitlement com.apple.security.get-task-allow" --adhoc "$tmp/helper-debug/Sample.app"
 
+    # --adhoc-release (T-114): exactly disable-library-validation on the app, and the
+    # app's Sparkle.framework loads under the Hardened Runtime with that signature.
+    local lv=com.apple.security.cs.disable-library-validation extra
+    entitlements_file "$tmp/lv.plist" "$lv"
+    make_release_app "$tmp/release" "$tmp/lv.plist"
+    expect "a correct ad-hoc release passes" 0 "verify-signature: ok (adhoc-release, arm64" --adhoc-release "$tmp/release/Sample.app"
+    expect "--adhoc still refuses the release entitlement" 1 "entitlements are not empty: $lv" --adhoc "$tmp/release/Sample.app"
+    make_release_app "$tmp/release-none"
+    expect "an ad-hoc release without the entitlement is caught" 1 "entitlements are not exactly $lv" --adhoc-release "$tmp/release-none/Sample.app"
+    for extra in com.apple.security.app-sandbox com.apple.security.get-task-allow; do
+        entitlements_file "$tmp/two-$extra.plist" "$lv"
+        /usr/libexec/PlistBuddy -c "Add :$extra bool true" "$tmp/two-$extra.plist" >/dev/null
+        make_release_app "$tmp/release-$extra" "$tmp/two-$extra.plist"
+        expect "a second entitlement $extra is caught" 1 "entitlements are not exactly $lv" --adhoc-release "$tmp/release-$extra/Sample.app"
+    done
+    make_release_app "$tmp/release-no-runtime" "$tmp/lv.plist"
+    codesign --force --sign - --entitlements "$tmp/lv.plist" "$tmp/release-no-runtime/Sample.app" 2>/dev/null
+    expect "an ad-hoc release without Hardened Runtime is caught" 1 "the app has no Hardened Runtime" --adhoc-release "$tmp/release-no-runtime/Sample.app"
+    make_app "$tmp/release-no-sparkle" "${arm[@]}"
+    codesign --force --sign - --options runtime --entitlements "$tmp/lv.plist" "$tmp/release-no-sparkle/Sample.app" 2>/dev/null
+    expect "an ad-hoc release without Sparkle is caught" 1 "no Sparkle.framework" --adhoc-release "$tmp/release-no-sparkle/Sample.app"
+    if sparkle_loads "$tmp/release/Sample.app" "" 2>/dev/null; then
+        echo "FAIL  the library loaded without disable-library-validation"
+        failures=$((failures + 1))
+    else
+        echo "ok    without disable-library-validation the library doesn't load"
+    fi
+    if sparkle_loads "$tmp/release/Sample.app" "$tmp/lv.plist"; then
+        echo "ok    with disable-library-validation the library loads"
+    else
+        echo "FAIL  the library didn't load with disable-library-validation"
+        failures=$((failures + 1))
+    fi
+
     if ((failures > 0)); then
         echo "verify-signature self-test: $failures check(s) failed" >&2
         return 1
@@ -199,8 +317,9 @@ self_test() {
 case "${1:-}" in
     --self-test) self_test ;;
     --adhoc) verify adhoc "${2:?usage: $0 --adhoc <app>}" ;;
+    --adhoc-release) verify adhoc-release "${2:?usage: $0 --adhoc-release <app>}" ;;
     "" | -*)
-        echo "usage: $0 [--adhoc] <clipAny.app> | --self-test" >&2
+        echo "usage: $0 [--adhoc | --adhoc-release] <clipAny.app> | --self-test" >&2
         exit 2
         ;;
     *) verify release "$1" ;;

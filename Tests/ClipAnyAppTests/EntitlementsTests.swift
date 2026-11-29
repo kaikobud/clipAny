@@ -10,6 +10,17 @@ struct EntitlementsTests {
         #expect(try RepositoryFiles.projectYML().contains("CODE_SIGN_ENTITLEMENTS: App/clipAny.entitlements\n"))
     }
 
+    /// T-114 (ADR-0016): the ad-hoc release's entitlements hold exactly
+    /// `disable-library-validation`, so Sparkle loads under the Hardened Runtime. The
+    /// release script passes them on the command line; `project.yml` signs with the
+    /// empty file above.
+    @Test func testAdHocReleaseEntitlementsAreOnlyLibraryValidation() throws {
+        let entitlements = try RepositoryFiles.adHocReleaseEntitlements()
+        #expect(Set(entitlements.keys) == ["com.apple.security.cs.disable-library-validation"])
+        #expect(entitlements["com.apple.security.cs.disable-library-validation"] as? Bool == true)
+        #expect(try !RepositoryFiles.projectYML().contains("CODE_SIGN_ENTITLEMENTS: App/clipAny-AdHoc.entitlements"))
+    }
+
     /// Xcode adds `get-task-allow` by itself unless told not to.
     @Test func testReleaseBuildsHaveHardenedRuntimeAndNoAddedEntitlements() throws {
         #expect(try RepositoryFiles.projectBaseSetting("ENABLE_HARDENED_RUNTIME") == "YES")
