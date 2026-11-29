@@ -104,6 +104,8 @@ struct SaveImageTests {
 
         await harness.pressCommandSInPreview()
         await harness.waitUntil { FileManager.default.fileExists(atPath: destination.path) }
+        // Focus goes back in a `defer`, just after the write.
+        await harness.waitUntil { fake.finishCount == 1 }
 
         #expect(fake.suggestedNames.count == 1)
         #expect(fake.suggestedNames.first?.hasSuffix(".png") == true)
