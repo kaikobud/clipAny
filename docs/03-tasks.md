@@ -1959,7 +1959,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - Rewrite (the maintainer's OK at each step): a `git bundle` backup of all six branches outside the repository, verified; a fresh mirror cloned from that bundle; `git fast-export | filter | git fast-import` (no extra tool). 56 versions of `HANDOFF.md` changed (523 replacements), no other file. Checked commit by commit: same files except `HANDOFF.md`, same messages, dates, time zones and parents, all 206 commits and six branches mapped. A re-scan of the rewritten copy found only what the maintainer approved keeping. With the maintainer's OK the branches were replaced by the rewritten ones; the old-to-new hashes are in [docs/commit-hash-map.md](commit-hash-map.md). Future commits in this repository use the same name and email (repository setting only).
 ---
 
-### - [ ] T-114 · Ad-hoc signed release
+### - [x] T-114 · Ad-hoc signed release
 - **Module:** INFRA + App · **Covers:** NFR-17, NFR-12, F-55 · **Depends on:** T-089 · **Size:** M
 - **Added:** 2026-11-26, human decision (ADR-0016): no Apple Developer ID; releases are ad-hoc signed and not notarized.
 - **Amended 2026-11-29** (the user's "go"): the file list gains `RepositoryFiles.swift` and `scripts/ci-local.sh`; the options, environment checks and Sparkle load check are spelled out.
@@ -1994,7 +1994,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - [x] No Team ID, key or signing identity in any file (diff scanned)
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green (app unit tests; `build-release.sh --dry-run --adhoc-release 0.0.0` end to end; `make ci` is the deferred gate)
 - **Implementation notes (2026-11-29):** checked first in a scratch probe: an ad-hoc, Hardened Runtime process can't `dlopen` an ad-hoc library ("mapping process and mapped file (non-platform) have different Team IDs") and can with `disable-library-validation`. `CODE_SIGN_ENTITLEMENTS` on the `xcodebuild` command line reached only the app (nested code stays clean, as `verify-signature.sh` checks). `--check-env` now runs after all options are read, so `--adhoc-release` can come before or after it. The `--sums` step after stapling is gone from `release.yml` (`--package` writes the sums; nothing is stapled). The release notes rely on `gh release create --notes … --generate-notes` putting the notes above the generated list; that is checked on the first real draft (R-19).
-- **Status 2026-11-29:** Done but not verified. The combined gate (the user's decision of 2026-11-29) runs next; the box in the heading is ticked when it passes. R-19 and R-20 stay open.
+- **Status 2026-11-30:** Done and verified: combined gate attempt 2 PASS (see `docs/STATUS.md`). R-19 and R-20 stay open.
 
 ---
 
@@ -2245,7 +2245,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
   - [x] Screenshots of the new recorder row in light and dark, rendered offscreen from the row alone (never the whole General tab)
 
-### - [ ] T-099 · Native colour pasteboard capture
+### - [x] T-099 · Native colour pasteboard capture
 - **Module:** ClipboardMonitor + PopupUI + Paster · **Covers:** F-06 (AC3) · **Depends on:** T-067, T-020 · **Size:** S
 - **Amended 2026-11-29** (the user's "go"; four product decisions: colour outranks rich text and text; a colour item always shows its swatch; plain paste writes the hex; the preview shows the hex. The decoder lives in ClipShared, the user's choice).
 - **Files:** `Kit/S/ClipShared/PasteboardType.swift` (`color` = `com.apple.cocoa.pasteboard.color`, `legacyColor` = `NSColor pasteboard type`), `Kit/S/ClipShared/ClipContent+Color.swift` (`ClipContent.nativeColorHex`: decode via `NSKeyedUnarchiver.unarchivedObject(ofClass: NSColor.self, from:)`, `usingColorSpace(.sRGB)`, hex; in ClipShared because the preview may not depend on ClipMonitor), `Kit/S/ClipMonitor/ClipBuilder+Color.swift` (the colour item), `Kit/S/ClipMonitor/KindClassifier.swift`, `Kit/S/ClipMonitor/ClipBuilder.swift`, `Kit/S/ClipPopupUI/RowModel.swift`, `Kit/S/ClipMonitor/PasteboardService.swift`, `Kit/S/ClipPopupUI/PreviewModel+Body.swift`, `Kit/T/ClipMonitorTests/ClipBuilderTests.swift`, `Kit/T/ClipPopupUITests/RowModelTests.swift`, `Kit/T/ClipPasterTests/PasterTests.swift`, `Kit/T/ClipPopupUITests/PreviewModelTests.swift`
@@ -2267,9 +2267,9 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `PreviewModelTests.testColorItemPreviewShowsHex`
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green (package build and tests, app Debug build; the app tests are part of the deferred gate)
   - Manual check (open, release checklist R-16, added with T-100): a copy from the real colour panel.
-- **Status 2026-11-29:** Done but not verified. The gate is deferred to one combined gate after T-114 (the user's decision of 2026-11-29); the box in the heading is ticked when it passes.
+- **Status 2026-11-30:** Done and verified: combined gate attempt 2 PASS (see `docs/STATUS.md`).
 
-### - [ ] T-100 · Save an image to a file from the preview
+### - [x] T-100 · Save an image to a file from the preview
 - **Module:** PopupUI + App · **Covers:** F-68 · **Depends on:** T-059 · **Size:** S
 - **Amended 2026-11-29** (the user's "go"; three product decisions: ⌘S saves while the preview shows an image, a pin on S keeps ⌘S elsewhere; the popup closes and focus returns afterwards; the file name is the item's title, else "Image"; plumbing files added to the list with the user's OK).
 - **Files:** `Kit/S/ClipPopupUI/Views/PreviewView.swift` (a "Save Image…" button for image items), `Kit/S/ClipPopupUI/PreviewModel+SaveImage.swift` (`canSaveImage`, the suggested file name), `Kit/S/ClipPopupUI/PopupViewModel+SaveImage.swift` (⌘S routing), `Kit/S/ClipPopupUI/PopupViewModel.swift` (the `.pin` case goes through the routing; the init sets the preview's `onSaveImage` hook), `Kit/S/ClipPopupUI/PopupActions.swift` (`saveImage(_:suggestedName:)`), `Kit/S/ClipPopupUI/PreviewModel.swift` (`onSaveImage` hook, like `onCopyText`), the two `PopupActions` test fakes (`Kit/T/ClipPopupUITests/PopupViewModelHarness.swift`, `PopupViewModelCreateTests.swift`), `Kit/S/ClipHotkeys/PopupCommand.swift` (`.saveImage`), `Kit/S/ClipHotkeys/LocalShortcutMatcher.swift` (⌘S → `.saveImage`, checked after pins, so a pin on S still gets `.pin(S)`), `Kit/T/ClipHotkeysTests/LocalShortcutMatcherTests.swift`, `App/Sources/PopupCoordinator+SaveImage.swift` (an injectable save panel and alert; ImageIO PNG encoding off the main actor), `App/Sources/PopupCoordinator.swift` (stub and `TODO(T-100)` removed), `App/Resources/Localizable.xcstrings`, `Tests/ClipAnyAppTests/SaveImageTests.swift`, `Kit/T/ClipPopupUITests/PreviewSaveImageTests.swift`
@@ -2289,9 +2289,9 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
     - `LocalShortcutMatcherTests.testCommandSIsSaveImageUnlessAPinUsesS`
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green (package tests, app unit tests; the UI suite and `make ci` are part of the deferred gate)
   - Manual check (open, release checklist R-17): the real save panel and the focus return.
-- **Status 2026-11-29:** Done but not verified. The gate is deferred to one combined gate after T-114 (the user's decision of 2026-11-29); the box in the heading is ticked when it passes.
+- **Status 2026-11-30:** Done and verified: combined gate attempt 2 PASS (see `docs/STATUS.md`).
 
-### - [ ] T-111 · Clipboard privacy (`NSPasteboard.accessBehavior`)
+### - [x] T-111 · Clipboard privacy (`NSPasteboard.accessBehavior`)
 - **Module:** Monitor + App + PopupUI + MenuBar + Settings · **Covers:** F-01, F-41, INFRA (macOS clipboard privacy) · **Depends on:** T-021 · **Size:** M
 - **Added:** 2026-11-26 in M6; moved to M5 the same day when the App Store plan was withdrawn.
 - **Amended 2026-11-29** (the user's "go"; three decisions: in Ask, recording pauses with a notice; a one-time explainer window; the Mac check reads only the state, and the user looks in System Settings. Then, with the user's OK, the pasteboard adapter reports the state instead of a separate reader).
@@ -2329,7 +2329,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
   - [ ] Manual check (open, release checklist R-18): on a Mac where clipAny has never read the clipboard, the explainer appears once, macOS's alert appears once after Continue, and Ask, Always Deny and Always Allow behave as above.
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green (package tests, app unit tests; the UI suite with the new audit test and `make ci` are part of the deferred gate)
 - **Implementation notes (2026-11-29):** also changed, as plumbing of the listed parts: `Kit/S/ClipSettings/SettingsStore+Values.swift` (the new key in the key table); `Tests/ClipAnyUITests/AccessibilityAuditUITests+PasteboardAccess.swift` (the audit test in an extension, because `AccessibilityAuditUITests.swift` has 396 lines; its `audit` helper and `AuditFilter` became internal). "Continue" reaches the monitor through `FirstReadPermission`, a lock-protected flag in `ClipboardMonitor.swift` the app sets without awaiting, so the very next copy is read. The explainer window has no close button and doesn't activate clipAny. "Open System Settings" opens `x-apple.systempreferences:com.apple.preference.security?Privacy`. An unknown future `accessBehavior` value counts as Ask (no read rather than an alert per copy).
-- **Status 2026-11-29:** Done but not verified. The gate is deferred to one combined gate after T-114 (the user's decision of 2026-11-29); the box in the heading is ticked when it passes. The manual check R-18 stays open.
+- **Status 2026-11-30:** Done and verified: combined gate attempt 2 PASS (see `docs/STATUS.md`). The manual check R-18 stays open.
 
 ---
 
