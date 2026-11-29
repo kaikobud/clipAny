@@ -477,6 +477,7 @@ Maccy 2.8 uses the tabs General, Storage, Appearance, Ignore and Advanced. Its P
 | Confirm before clearing | Toggle | On | On/Off | F-43 |
 | Clipboard check interval | Number (ms) | 500 | 100–2,000 | F-01 |
 | Erase all data… | Button (with confirmation) | — | — | NFR-10 |
+| Clipboard privacy explainer shown (hidden, not in Settings; added 2026-11-29, T-111) | Stored flag, set by "Continue" in the one-time explainer | Off | On/Off | F-01 |
 
 ---
 

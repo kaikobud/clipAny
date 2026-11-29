@@ -245,6 +245,12 @@ public extension SettingsStore {
         set { write(\.paused, .paused, newValue) }
     }
 
+    /// The one-time clipboard privacy explainer was shown and continued (T-111).
+    var pasteboardExplainerShown: Bool {
+        get { bool(\.pasteboardExplainerShown, .pasteboardExplainerShown, SettingsDefaults.pasteboardExplainerShown) }
+        set { write(\.pasteboardExplainerShown, .pasteboardExplainerShown, newValue) }
+    }
+
     var clearOnQuit: Bool {
         get { bool(\.clearOnQuit, .clearOnQuit, SettingsDefaults.clearOnQuit) }
         set { write(\.clearOnQuit, .clearOnQuit, newValue) }

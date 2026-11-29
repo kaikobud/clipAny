@@ -2281,24 +2281,44 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 - **Status 2026-11-29:** Done but not verified. The gate is deferred to one combined gate after T-114 (the user's decision of 2026-11-29); the box in the heading is ticked when it passes.
 
 ### - [ ] T-111 · Clipboard privacy (`NSPasteboard.accessBehavior`)
-- **Module:** Monitor + App + PopupUI · **Covers:** F-01, INFRA (macOS clipboard privacy) · **Depends on:** T-021 · **Size:** M
-- **Added:** 2026-11-26 in M6; moved to M5 the same day when the App Store plan was withdrawn, because it applies to the Developer ID build.
-- **Files:** `Kit/S/ClipMonitor/PasteboardAccess.swift` (reads the state through an injected function), `Kit/S/ClipMonitor/ClipboardMonitor.swift`, `App/Sources/CaptureCoordinator.swift`, `Kit/S/ClipPopupUI/PopupNotice.swift`, `Kit/T/ClipMonitorTests/PasteboardAccessTests.swift`
+- **Module:** Monitor + App + PopupUI + MenuBar + Settings · **Covers:** F-01, F-41, INFRA (macOS clipboard privacy) · **Depends on:** T-021 · **Size:** M
+- **Added:** 2026-11-26 in M6; moved to M5 the same day when the App Store plan was withdrawn.
+- **Amended 2026-11-29** (the user's "go"; three decisions: in Ask, recording pauses with a notice; a one-time explainer window; the Mac check reads only the state, and the user looks in System Settings. Then, with the user's OK, the pasteboard adapter reports the state instead of a separate reader).
+- **Files:**
+  - `Kit/S/ClipShared/PasteboardAccess.swift`: `PasteboardAccess`, with `unrestricted`, `notYetAsked`, `ask` and `deny`. It lives in ClipShared because Settings, MenuBar and PopupUI all read it.
+  - The pasteboard adapter reports the state, like the change count (changed with the user's OK, because `AppEnvironment.swift` is at its 400-line limit): `Kit/S/ClipShared/RawPasteboard.swift` (an `access` property, `.unrestricted` by default), `Kit/S/ClipMonitor/SystemPasteboard.swift` (the general pasteboard reads `NSPasteboard.general.accessBehavior` on macOS 15.4+; before 15.4 and on a named pasteboard (tests, UI tests) it is `unrestricted`, or the UI test's fixed state), `Kit/S/ClipMonitor/PasteboardService.swift` (forwards it), `Kit/S/ClipTestSupport/FakePasteboard.swift` (a settable state).
+  - `Kit/S/ClipMonitor/ClipboardMonitor.swift` and `Kit/S/ClipMonitor/MonitorEvent.swift`: new events `.accessBlocked(PasteboardAccess)` and `.accessRestored`.
+  - `Kit/S/ClipSettings/{SettingsStore,SettingsKey,SettingsDefaults,SettingsStore+Properties}.swift`: a runtime-only, observable `pasteboardAccess`, plus the stored key `pasteboardExplainerShown` (default false; a hidden key, added to requirements §5).
+  - `Kit/S/ClipMenuBar/StatusItemController.swift`: the icon is dimmed while paused or blocked.
+  - `Kit/S/ClipPopupUI/PopupNotice.swift`, `Kit/S/ClipPopupUI/Views/PopupNoticeView.swift` (an "Open System Settings" button for the access notices) and `Kit/S/ClipPopupUI/PopupViewModel+AccessNotice.swift`: a lasting notice while blocked; `Kit/S/ClipPopupUI/Views/PopupRootView.swift` shows it first.
+  - `App/Sources/PasteboardExplainerWindow.swift`, `App/Sources/CaptureCoordinator.swift` (owns the explainer and the access state), `App/Sources/UITestLaunchOptions.swift` (`-ClipAnyUITestPasteboardAccess ask|deny`) and `App/Sources/DebugLaunchConfiguration.swift` (gives that state to the UI tests' named pasteboard), `App/Resources/Localizable.xcstrings`.
+  - Tests: `Kit/T/ClipMonitorTests/PasteboardAccessTests.swift`, `Tests/ClipAnyAppTests/PasteboardAccessAppTests.swift`, `Tests/ClipAnyUITests/AccessibilityAuditUITests.swift`, and `SettingsDefaultsTests` for the new key.
 - **Outline:**
-  - On macOS 15.4 and later, read the general pasteboard's `accessBehavior`. On earlier versions nothing changes.
-  - Explain once, in clipAny's own words, why a clipboard manager reads the clipboard.
-  - "Always deny": recording pauses with a notice in the popup; no crash, no loop, no repeated alert. "Ask": no system alert on every poll. "Always allow": as today.
-  - Whether macOS 26 and 27 ask by default is checked on this Mac, without changing any system setting, and recorded in this task's notes.
+  - **When the state is read:** the monitor reads it only when the change count moves to a copy that isn't clipAny's own write, never on every poll. Polling `changeCount` triggers no alert.
+  - **Always Allow, or before macOS 15.4:** as today.
+  - **Ask or Always Deny:** no content read, so no system alert. Recording counts as blocked: the icon is dimmed, and the popup shows a lasting notice ("macOS doesn't let clipAny read the clipboard. Choose Always Allow for clipAny in System Settings › Privacy & Security.") with an "Open System Settings" button. That button opens Privacy & Security; no documented deep link to the pasteboard page exists. At the next copy after the state becomes Always Allow, recording resumes by itself and the notice and the dimming go. No repeated alert, no loop, no crash.
+  - **Default, before the first read:** if `pasteboardExplainerShown` is false, a one-time window explains in clipAny's own words that a clipboard manager reads each copy to keep the history, that it stays on this Mac, that macOS will ask once, and to choose Always Allow in System Settings › Privacy & Security. Recording starts only after "Continue", which sets the key. The first read then lets macOS show its alert once.
+  - **Tests and UI tests** use named pasteboards, so the system reader is never called there; the UI tests fake the state with the launch option.
+  - **Mac check, 2026-11-29:**
+    - System Settings › Privacy & Security on macOS 27.2.1 declares a pasteboard page (`com.apple.settings.PrivacySecurity.extension.privacy-pasteboard`).
+    - A command-line probe that read only `NSPasteboard.general.accessBehavior` reported `alwaysAllow`. It ran from VS Code's terminal, so the state belongs to that host app and says nothing about a new app's default.
+    - Whether macOS asks a new app by default is the user's look in System Settings (asked 2026-11-29, answer pending), plus open manual check R-18.
 - **Definition of Done:**
-  - [ ] Tests:
-    - `PasteboardAccessTests.testDenyPausesRecordingWithNotice`
-    - `PasteboardAccessTests.testAskStateNeverReadsOnEveryPoll`
+  - [x] Tests:
+    - `PasteboardAccessTests.testDenyPausesRecordingWithNotice` (monitor: no data read, nothing recorded, `.accessBlocked(.deny)` emitted)
+    - `PasteboardAccessTests.testAskStateNeverReadsOnEveryPoll` (the state is read once per change, never per poll; no data read)
     - `PasteboardAccessTests.testAllowRecordsAsBefore`
-    - `PasteboardAccessTests.testBefore15_4Unchanged`
-    - `PasteboardAccessTests.testExplanationShownOnce`
-    - the notice is covered by `AccessibilityAuditUITests`
-  - [ ] The notice, window-only screenshots in light and dark
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green
+    - `PasteboardAccessTests.testBefore15_4Unchanged` (`unrestricted` records as before; the named pasteboard is never asked)
+    - `PasteboardAccessTests.testRecordingResumesWhenAllowed`
+    - `PasteboardAccessAppTests.testDenyPausesRecordingWithNotice` (icon dimmed, popup notice shown, cleared after allow)
+    - `PasteboardAccessAppTests.testExplanationShownOnce` (only in Default with the key false; Continue starts recording and sets the key; never again)
+    - `AccessibilityAuditUITests.testPasteboardAccessNoticePassesAudit` (runs in the deferred gate)
+    - `SettingsDefaultsTests` covers `pasteboardExplainerShown`
+  - [x] The notice and the explainer window, screenshots in light and dark (offscreen renders)
+  - [ ] Manual check (open, release checklist R-18): on a Mac where clipAny has never read the clipboard, the explainer appears once, macOS's alert appears once after Continue, and Ask, Always Deny and Always Allow behave as above.
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green (package tests, app unit tests; the UI suite with the new audit test and `make ci` are part of the deferred gate)
+- **Implementation notes (2026-11-29):** also changed, as plumbing of the listed parts: `Kit/S/ClipSettings/SettingsStore+Values.swift` (the new key in the key table); `Tests/ClipAnyUITests/AccessibilityAuditUITests+PasteboardAccess.swift` (the audit test in an extension, because `AccessibilityAuditUITests.swift` has 396 lines; its `audit` helper and `AuditFilter` became internal). "Continue" reaches the monitor through `FirstReadPermission`, a lock-protected flag in `ClipboardMonitor.swift` the app sets without awaiting, so the very next copy is read. The explainer window has no close button and doesn't activate clipAny. "Open System Settings" opens `x-apple.systempreferences:com.apple.preference.security?Privacy`. An unknown future `accessBehavior` value counts as Ask (no read rather than an alert per copy).
+- **Status 2026-11-29:** Done but not verified. The gate is deferred to one combined gate after T-114 (the user's decision of 2026-11-29); the box in the heading is ticked when it passes. The manual check R-18 stays open.
 
 ---
 

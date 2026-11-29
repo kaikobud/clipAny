@@ -57,6 +57,8 @@ public enum SettingsDefaults {
     public static let ignoredRegexes: [String] = []
     // Advanced
     public static let paused = false
+    /// The one-time clipboard privacy explainer has not been shown (T-111, hidden).
+    public static let pasteboardExplainerShown = false
     public static let clearOnQuit = false
     public static let clearSystemClipboardOnClear = false
     public static let confirmBeforeClearing = true
@@ -103,6 +105,7 @@ public enum SettingsDefaults {
         .paused: .bool(paused), .clearOnQuit: .bool(clearOnQuit),
         .clearSystemClipboardOnClear: .bool(clearSystemClipboardOnClear),
         .confirmBeforeClearing: .bool(confirmBeforeClearing), .checkIntervalMs: .int(checkIntervalMs),
+        .pasteboardExplainerShown: .bool(pasteboardExplainerShown),
     ]
 
     /// The range of each ranged key. `maxVisibleRows` also allows 0 (see ``clamp(_:for:)``).

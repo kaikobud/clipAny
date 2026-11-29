@@ -62,6 +62,7 @@ struct SettingsDefaultsTests {
         .clearSystemClipboardOnClear: .bool(false), // Clear system clipboard when clearing history: Off (A)
         .confirmBeforeClearing: .bool(true), // Confirm before clearing: On
         .checkIntervalMs: .int(500), // Clipboard check interval: 500
+        .pasteboardExplainerShown: .bool(false), // Clipboard privacy explainer shown: Off (hidden, T-111)
     ]
 
     /// §5 rows that are not `SettingsStore` keys, and who owns them instead.

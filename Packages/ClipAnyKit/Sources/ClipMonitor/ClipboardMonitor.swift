@@ -44,6 +44,11 @@ public actor ClipboardMonitor {
     /// The item recorded from the pasteboard's current contents: set when a copy is
     /// recorded, cleared by every other observed change (F-42, I-10).
     var currentItem: ItemID?
+    /// Whether a copy may be read in macOS's "Default" state (T-111); the app sets it
+    /// synchronously when the one-time explainer is continued.
+    public nonisolated let firstRead = FirstReadPermission()
+    /// The last copy was blocked (T-111): the next read reports `.accessRestored`.
+    private var accessWasBlocked = false
 
     /// - Parameters:
     ///   - now: the wall-clock time stamped on records and touches.
@@ -172,6 +177,35 @@ public actor ClipboardMonitor {
         loop = nil
     }
 
+    // MARK: Clipboard privacy (T-111)
+
+    /// Lets the first read happen in macOS's "Default" state (the one-time explainer was
+    /// continued). Also settable without awaiting through ``firstRead``.
+    public func setFirstReadAllowed(_ allowed: Bool) {
+        firstRead.set(allowed)
+    }
+
+    /// macOS's clipboard access state now; reads no content and shows no alert.
+    public func pasteboardAccess() async -> PasteboardAccess {
+        await pasteboard.access()
+    }
+
+    /// Whether this copy may be read. The state is asked for only here, once per new
+    /// copy, never on a poll without a change. A blocked copy is reported, not read.
+    private func readIsAllowed() async -> Bool {
+        let access = await pasteboard.access()
+        if access.blocksRecording || (access == .notYetAsked && !firstRead.isAllowed) {
+            accessWasBlocked = true
+            emit(.accessBlocked(access))
+            return false
+        }
+        if accessWasBlocked {
+            accessWasBlocked = false
+            emit(.accessRestored)
+        }
+        return true
+    }
+
     // MARK: One poll
 
     /// One poll: a `changeCount` read, and the capture pipeline only on a change.
@@ -194,6 +228,7 @@ public actor ClipboardMonitor {
             await handleSelfWrite(own)
             return
         }
+        guard await readIsAllowed() else { return }
         let interval = signposts.begin(.record)
         defer { signposts.end(interval) }
         let result = await pasteboard.snapshot(limits: snapshotLimits)
@@ -306,5 +341,21 @@ public actor ClipboardMonitor {
     /// quote content (architecture §6).
     func logFailure(_ step: String, _ error: any Error) {
         logger.error("\(step, privacy: .public) failed: \(String(reflecting: type(of: error)), privacy: .public)")
+    }
+}
+
+/// Whether the first clipboard read in macOS's "Default" state is allowed (T-111).
+/// Set from the main actor without awaiting, read by the monitor; lock-protected.
+public final class FirstReadPermission: Sendable {
+    private let allowed = OSAllocatedUnfairLock(initialState: false)
+
+    public init() {}
+
+    public var isAllowed: Bool {
+        allowed.withLock { $0 }
+    }
+
+    public func set(_ value: Bool) {
+        allowed.withLock { $0 = value }
     }
 }

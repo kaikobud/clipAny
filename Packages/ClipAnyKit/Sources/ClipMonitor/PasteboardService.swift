@@ -12,6 +12,8 @@ public protocol PasteboardAccessing: PasteboardWriting {
     func isSelfWrite(changeCount: Int) async -> Bool
     /// The own write that produced `changeCount`, with the item it wrote, if any.
     func selfWrite(changeCount: Int) async -> SelfWrite?
+    /// Whether macOS lets clipAny read the pasteboard (T-111); reads no content.
+    func access() async -> PasteboardAccess
 }
 
 /// The only owner of the system pasteboard (ADR-0011, architecture §5).
@@ -144,6 +146,13 @@ public actor PasteboardService: PasteboardAccessing {
 
     static func shouldRead(_ type: String) -> Bool {
         !skippedTypes.contains(type) && !skippedTypePrefixes.contains { type.hasPrefix($0) }
+    }
+
+    // MARK: Access (T-111)
+
+    /// macOS's clipboard access state; one cheap call, no content read, no alert.
+    public func access() -> PasteboardAccess {
+        pasteboard.access
     }
 
     // MARK: Writes

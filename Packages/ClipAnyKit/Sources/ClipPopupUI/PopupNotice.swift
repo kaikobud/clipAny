@@ -12,6 +12,9 @@ public enum PopupNotice: Sendable, Equatable {
     case copyTooLarge(limitMB: Int)
     /// The last copy was over the maximum item size; its text was saved cut to it (F-66, I-14).
     case copyTruncated(limitMB: Int)
+    /// macOS asks before, or doesn't let, clipAny read the clipboard, so recording is
+    /// paused (T-111). Shown as long as that lasts, with "Open System Settings".
+    case clipboardAccessBlocked
 
     /// Also spoken by VoiceOver.
     public var message: String {
@@ -41,7 +44,20 @@ public enum PopupNotice: Sendable, Equatable {
                 localized: "The last copy was larger than \(limit) MB, so only its first \(limit) MB of text were saved.",
                 comment: "Popup notice: a text copy over the maximum item size was saved cut (F-66). The argument is the limit in MB."
             )
+        case .clipboardAccessBlocked:
+            String(
+                localized: """
+                macOS doesn't let clipAny read the clipboard. \
+                Choose Always Allow for clipAny in System Settings › Privacy & Security.
+                """,
+                comment: "Popup notice: macOS asks before or denies clipboard reads, so recording is paused (T-111)."
+            )
         }
+    }
+
+    /// The notice offers "Open System Settings" (T-111).
+    public var opensSystemSettings: Bool {
+        self == .clipboardAccessBlocked
     }
 }
 

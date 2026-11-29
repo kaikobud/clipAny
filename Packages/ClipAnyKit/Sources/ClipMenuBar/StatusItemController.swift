@@ -156,7 +156,7 @@ public final class StatusItemController: NSObject {
         }
         statusItem = item
         applyIconStyle(settings.menuBarIconStyle)
-        setPaused(settings.paused)
+        setPaused(settings.paused || settings.pasteboardAccess.blocksRecording)
         logger.debug("status item installed")
     }
 
@@ -212,10 +212,11 @@ public final class StatusItemController: NSObject {
         statusItem.menu = nil
     }
 
-    /// Mirrors `settings.paused` (the ⌥-click and the Advanced tab change the same setting).
+    /// Mirrors `settings.paused` (the ⌥-click and the Advanced tab change the same setting),
+    /// and a clipboard access block, which pauses recording too (T-111).
     private func observePaused() {
         let paused = withObservationTracking {
-            settings.paused
+            settings.paused || settings.pasteboardAccess.blocksRecording
         } onChange: { [weak self] in
             Task { @MainActor in self?.observePaused() }
         }

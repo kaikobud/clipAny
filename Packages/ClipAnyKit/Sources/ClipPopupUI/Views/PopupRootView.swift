@@ -54,7 +54,7 @@ public struct PopupRootView: View {
                     appIcons: appIcons
                 )
             }
-            if let notice = viewModel.notice {
+            if let notice = viewModel.shownNotice {
                 Divider()
                 PopupNoticeView(notice: notice)
             }

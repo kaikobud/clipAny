@@ -23,4 +23,14 @@ public protocol RawPasteboard: AnyObject {
     func write(_ items: [[TypedData]]) -> Int
     /// Empties the pasteboard; returns the new change count.
     func clearContents() -> Int
+    /// Whether macOS lets clipAny read this pasteboard (T-111). Reads no content and
+    /// shows no alert.
+    var access: PasteboardAccess { get }
+}
+
+public extension RawPasteboard {
+    /// Pasteboards without macOS's access control.
+    var access: PasteboardAccess {
+        .unrestricted
+    }
 }

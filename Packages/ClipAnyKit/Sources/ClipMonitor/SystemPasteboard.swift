@@ -7,12 +7,41 @@ import ClipShared
 /// `NSPasteboard` and `NSPasteboardItem` are not `Sendable` and never leave that actor.
 public final class SystemPasteboard: RawPasteboard {
     private let pasteboard: NSPasteboard
+    /// A UI test's fixed clipboard access state (T-111); `nil` everywhere else.
+    private let fixedAccess: PasteboardAccess?
     /// `pasteboardItems` for one change count, so that one snapshot pass asks the
     /// pasteboard server for the item list once.
     private var cachedItems: (changeCount: Int, items: [NSPasteboardItem])?
 
-    public init(_ pasteboard: NSPasteboard) {
+    /// - Parameter fixedAccess: DEBUG UI tests only: the access state to report.
+    public init(_ pasteboard: NSPasteboard, fixedAccess: PasteboardAccess? = nil) {
         self.pasteboard = pasteboard
+        self.fixedAccess = fixedAccess
+    }
+
+    /// The general pasteboard reports macOS's state (macOS 15.4+; reading it shows no
+    /// alert and reads no content). A named pasteboard has no access control.
+    public var access: PasteboardAccess {
+        if let fixedAccess {
+            return fixedAccess
+        }
+        guard pasteboard.name == .general else { return .unrestricted }
+        if #available(macOS 15.4, *) {
+            return Self.access(fromBehavior: pasteboard.accessBehavior.rawValue)
+        }
+        return Self.access(fromBehavior: nil)
+    }
+
+    /// clipAny's state for `NSPasteboard.AccessBehavior`'s raw value (`nil`: before
+    /// macOS 15.4). An unknown future value blocks: no read rather than an alert per copy.
+    static func access(fromBehavior rawValue: Int?) -> PasteboardAccess {
+        guard let rawValue else { return .unrestricted }
+        return switch rawValue {
+        case 0: .notYetAsked
+        case 2: .unrestricted
+        case 3: .deny
+        default: .ask
+        }
     }
 
     /// The general (system) pasteboard. Call this inside the actor's factory.

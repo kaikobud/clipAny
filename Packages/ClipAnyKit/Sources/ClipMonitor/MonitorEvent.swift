@@ -26,4 +26,9 @@ public enum MonitorEvent: Sendable, Equatable {
     case diskFull
     /// Items evicted by the size limit while recording (F-35).
     case evicted([ItemID])
+    /// A copy was not read because macOS doesn't let clipAny read the clipboard, or
+    /// the one-time explainer hasn't been continued yet (T-111).
+    case accessBlocked(PasteboardAccess)
+    /// The first copy read after a block: recording runs again (T-111).
+    case accessRestored
 }

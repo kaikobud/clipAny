@@ -25,6 +25,8 @@ final class CaptureCoordinator {
     /// Running OCR, by item.
     var ocrTasks: [ItemID: Task<Void, Never>] = [:]
     private var monitor: ClipboardMonitor?
+    /// The one-time clipboard privacy explainer (T-111) while it exists.
+    private(set) var pasteboardExplainer: PasteboardExplainerWindow?
     private var eventTask: Task<Void, Never>?
     private var rulesTask: Task<Void, Never>?
     private var removalTask: Task<Void, Never>?
@@ -84,6 +86,7 @@ final class CaptureCoordinator {
             }
         }
         observePaused()
+        prepareFirstRead(monitor)
     }
 
     func stop() {
@@ -124,9 +127,10 @@ final class CaptureCoordinator {
             await itemsExpired(ids)
         case .diskFull, .tooLarge, .truncated:
             reportNotSaved(event)
-        case .skipped:
+        case .skipped, .accessBlocked, .accessRestored:
             // Nothing recorded (a private copy is never shown, NFR-11): the title stays.
-            break
+            // A clipboard access change shows in the icon and the popup (T-111).
+            accessChanged(event)
         }
         handledEventCount += 1
     }
@@ -202,5 +206,52 @@ final class CaptureCoordinator {
         }
         let monitor = monitor
         Task { await monitor?.setPaused(paused) }
+    }
+}
+
+// MARK: Clipboard privacy (T-111)
+
+extension CaptureCoordinator {
+    /// The first read in macOS's "Default" state waits for the one-time explainer; once
+    /// it was continued (on any launch), reading starts at once.
+    private func prepareFirstRead(_ monitor: ClipboardMonitor) {
+        let shown = settings.pasteboardExplainerShown
+        monitor.firstRead.set(shown)
+        guard !shown else { return }
+        Task { [weak self] in
+            guard await monitor.pasteboardAccess() == .notYetAsked else { return }
+            self?.showPasteboardExplainer()
+        }
+    }
+
+    /// macOS's clipboard access as the monitor met it on a copy: the icon and the popup
+    /// follow `settings.pasteboardAccess`; "Default" without the explainer shows it.
+    func accessChanged(_ event: MonitorEvent) {
+        switch event {
+        case let .accessBlocked(access):
+            settings.pasteboardAccess = access
+            if access == .notYetAsked {
+                showPasteboardExplainer()
+            }
+        case .accessRestored:
+            settings.pasteboardAccess = .unrestricted
+        default:
+            break
+        }
+    }
+
+    func showPasteboardExplainer() {
+        guard !settings.pasteboardExplainerShown else { return }
+        let explainer = pasteboardExplainer ?? PasteboardExplainerWindow { [weak self] in
+            self?.pasteboardExplainerContinued()
+        }
+        pasteboardExplainer = explainer
+        explainer.show()
+    }
+
+    /// "Continue": never shown again, and the next copy is read (macOS asks once then).
+    private func pasteboardExplainerContinued() {
+        settings.pasteboardExplainerShown = true
+        monitor?.firstRead.set(true)
     }
 }

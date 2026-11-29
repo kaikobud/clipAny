@@ -17,6 +17,20 @@ public final class SettingsStore: Observable {
     var generation = 0
     var ruleContinuations: [UUID: AsyncStream<CaptureRules>.Continuation] = [:]
     var publishedRules: CaptureRules?
+    private var currentPasteboardAccess = PasteboardAccess.unrestricted
+
+    /// Whether macOS lets clipAny read the clipboard (T-111). Runtime state, never
+    /// stored: the capture coordinator sets it; the icon and the popup follow it.
+    public var pasteboardAccess: PasteboardAccess {
+        get {
+            registrar.access(self, keyPath: \.pasteboardAccess)
+            return currentPasteboardAccess
+        }
+        set {
+            guard newValue != currentPasteboardAccess else { return }
+            registrar.withMutation(of: self, keyPath: \.pasteboardAccess) { currentPasteboardAccess = newValue }
+        }
+    }
 
     public init(defaults: UserDefaults) {
         self.defaults = defaults

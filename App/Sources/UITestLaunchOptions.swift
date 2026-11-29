@@ -33,6 +33,8 @@
         static let historySizeFlag = "-ClipAnyUITestHistorySize"
         static let appearanceFlag = "-ClipAnyUITestAppearance"
         static let fakeAccessibilityFlag = "-ClipAnyFakeAccessibility"
+        /// `ask` or `deny`: the UI test pasteboard reports that clipboard access state (T-111).
+        static let pasteboardAccessFlag = "-ClipAnyUITestPasteboardAccess"
         static let pasteboardEnvironmentKey = "CLIPANY_PASTEBOARD_NAME"
         /// The settings suite UI tests use instead of the app's preferences domain.
         static var settingsSuiteName: String {
@@ -53,6 +55,8 @@
         let appearance: Appearance?
         /// `-ClipAnyFakeAccessibility`: `nil` when absent or not `untrusted`/`trusted`.
         let fakeAccessibility: FakeAccessibility?
+        /// `-ClipAnyUITestPasteboardAccess`: `nil` when absent or not `ask`/`deny`.
+        let pasteboardAccess: PasteboardAccess?
 
         enum Appearance: String, Equatable, Sendable {
             case light, dark, highContrastLight, highContrastDark
@@ -94,6 +98,11 @@
             pasteboardName = environment[Self.pasteboardEnvironmentKey].flatMap { $0.isEmpty ? nil : $0 }
             appearance = value(after: Self.appearanceFlag).flatMap { Appearance(rawValue: $0) }
             fakeAccessibility = value(after: Self.fakeAccessibilityFlag).flatMap { FakeAccessibility(rawValue: $0.lowercased()) }
+            pasteboardAccess = switch value(after: Self.pasteboardAccessFlag)?.lowercased() {
+            case "ask": .ask
+            case "deny": .deny
+            default: nil
+            }
         }
 
         /// A wiped settings suite, so UI tests start from the defaults (apart from the

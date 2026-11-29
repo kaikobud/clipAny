@@ -28,6 +28,8 @@ public final class FakePasteboard: RawPasteboard, Sendable {
         var passStarted = false
         var writes: [[[TypedData]]] = []
         var clearCount = 0
+        var access = PasteboardAccess.unrestricted
+        var accessReadCount = 0
     }
 
     private let state = OSAllocatedUnfairLock(initialState: State())
@@ -80,6 +82,23 @@ public final class FakePasteboard: RawPasteboard, Sendable {
 
     public var dataReadCount: Int {
         state.withLock { $0.dataReadCount }
+    }
+
+    /// macOS's clipboard access state the fake reports (T-111); each read is counted
+    /// in ``accessReadCount``.
+    public var access: PasteboardAccess {
+        get {
+            state.withLock { state in
+                state.accessReadCount += 1
+                return state.access
+            }
+        }
+        set { state.withLock { $0.access = newValue } }
+    }
+
+    /// How often the access state was read.
+    public var accessReadCount: Int {
+        state.withLock { $0.accessReadCount }
     }
 
     /// Reads of `types` or `itemTypeLists`.

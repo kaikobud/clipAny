@@ -21,6 +21,7 @@ public extension SettingsStore {
         .ignoreRemoteDevices: \.ignoreRemoteDevices, .ignoredRegexes: \.ignoredRegexes,
         .paused: \.paused, .clearOnQuit: \.clearOnQuit, .clearSystemClipboardOnClear: \.clearSystemClipboardOnClear,
         .confirmBeforeClearing: \.confirmBeforeClearing, .checkIntervalMs: \.checkIntervalMs,
+        .pasteboardExplainerShown: \.pasteboardExplainerShown,
     ]
 
     /// The current value of `key`, in the same form as `SettingsDefaults.value(for:)`.

@@ -14,6 +14,8 @@ public enum SettingsKey: String, CaseIterable, Sendable {
     case ignoredApps, appFilterMode, ignoredTypes, ignoreRemoteDevices, ignoredRegexes
     // Advanced
     case paused, clearOnQuit, clearSystemClipboardOnClear, confirmBeforeClearing, checkIntervalMs
+    // Hidden
+    case pasteboardExplainerShown
 }
 
 /// A setting's value in a form tests and `resetToDefaults` can compare generically.

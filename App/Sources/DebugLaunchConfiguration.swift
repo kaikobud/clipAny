@@ -93,7 +93,8 @@
             // A relaunch would start the app outside UI-test mode, on the user's data.
             dependencies.relaunch = Self.skipRelaunch
             let pasteboardName = options.pasteboardName ?? "\(config.bundleIdentifier).uitests.\(UUID().uuidString)"
-            dependencies.pasteboard = { SystemPasteboard(NSPasteboard(name: NSPasteboard.Name(pasteboardName))) }
+            let access = options.pasteboardAccess
+            dependencies.pasteboard = { SystemPasteboard(NSPasteboard(name: NSPasteboard.Name(pasteboardName)), fixedAccess: access) }
             dependencies.pasteboardText = { NSPasteboard(name: NSPasteboard.Name(pasteboardName)).string(forType: .string) }
             Self.keepHotkeysUnregistered(&dependencies)
             dependencies.notifications = NoNotifications()

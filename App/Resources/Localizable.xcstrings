@@ -733,6 +733,18 @@
         }
       }
     },
+    "Clipboard access" : {
+      "comment" : "Title of the window explaining why clipAny reads the clipboard (T-111).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clipboard access"
+          }
+        }
+      }
+    },
     "Clipboard check interval" : {
       "comment" : "Settings: polling interval in ms (F-01).",
       "extractionState" : "manual",
@@ -837,6 +849,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Content: %@"
+          }
+        }
+      }
+    },
+    "Continue" : {
+      "comment" : "Button that closes the clipboard explanation and starts recording (T-111).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue"
           }
         }
       }
@@ -2313,6 +2337,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open Settings (⌘,)"
+          }
+        }
+      }
+    },
+    "Open System Settings" : {
+      "comment" : "Popup notice button: opens System Settings › Privacy & Security (T-111).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open System Settings"
           }
         }
       }
@@ -3805,6 +3841,18 @@
         }
       }
     },
+    "Why clipAny reads the clipboard" : {
+      "comment" : "Heading of the window explaining clipboard access (T-111).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Why clipAny reads the clipboard"
+          }
+        }
+      }
+    },
     "With the icon hidden, the popup shortcut still works. Open the app again from Finder to show Settings." : {
       "comment" : "Settings: note under Show menu bar icon (F-46).",
       "extractionState" : "manual",
@@ -3889,6 +3937,18 @@
         }
       }
     },
+    "clipAny keeps a history of what you copy. To do that it reads each copy when you make it, and keeps it only on this Mac." : {
+      "comment" : "Explanation of why a clipboard manager reads the clipboard (T-111).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "clipAny keeps a history of what you copy. To do that it reads each copy when you make it, and keeps it only on this Mac."
+          }
+        }
+      }
+    },
     "days" : {
       "comment" : "Unit after a number of days (F-63).",
       "extractionState" : "manual",
@@ -3897,6 +3957,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "days"
+          }
+        }
+      }
+    },
+    "macOS doesn't let clipAny read the clipboard. Choose Always Allow for clipAny in System Settings › Privacy & Security." : {
+      "comment" : "Popup notice: macOS asks before or denies clipboard reads, so recording is paused (T-111).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS doesn't let clipAny read the clipboard. Choose Always Allow for clipAny in System Settings › Privacy & Security."
+          }
+        }
+      }
+    },
+    "macOS will ask once whether clipAny may read the clipboard. To keep the history running, choose Always Allow for clipAny in System Settings › Privacy & Security." : {
+      "comment" : "Explanation of macOS's clipboard access alert and the setting to choose (T-111).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS will ask once whether clipAny may read the clipboard. To keep the history running, choose Always Allow for clipAny in System Settings › Privacy & Security."
           }
         }
       }

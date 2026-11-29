@@ -143,7 +143,7 @@ final class AccessibilityAuditUITests: XCTestCase {
         return try XCTUnwrap(context.makeImage())
     }
 
-    private func audit(_ harness: UITestApp, _ what: String) throws {
+    func audit(_ harness: UITestApp, _ what: String) throws {
         var filter = AuditFilter(app: harness.app, viewport: nil, lists: [])
         try run(&filter, harness, what)
     }
@@ -206,7 +206,7 @@ final class AccessibilityAuditUITests: XCTestCase {
 
 /// The audit findings that only macOS or SwiftUI can fix, each by type and element.
 @MainActor
-private struct AuditFilter {
+struct AuditFilter {
     let app: XCUIApplication
     /// Where Settings shows its content; `nil` for the popup.
     let viewport: CGRect?
