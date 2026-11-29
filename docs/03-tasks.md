@@ -1440,7 +1440,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 
 ### - [x] T-076 · Performance test NFR-03: idle CPU <1%
 - **Module:** App (perf) · **Covers:** NFR-03 · **Depends on:** T-073 · **Size:** M
-- **Files:** `Tests/ClipAnyPerfTests/IdleCPUTests.swift`, `.github/workflows/ci.yml` (nightly job)
+- **Files:** `Tests/ClipAnyPerfTests/IdleCPUTests.swift`, `.github/workflows/ci.yml` (nightly job; cron suspended since 2026-11-30 while the repository is private, see `ci.yml`; locally, release checklist B-2 runs NFR-03 for the full 10 minutes)
 - **Outline:**
   - App-hosted. The monitor polls the real pasteboard at 500 ms with the popup closed.
   - Sample `task_info(TASK_THREAD_TIMES_INFO)` and `getrusage` CPU time over `IDLE_CPU_SECONDS` (60 on PRs, 600 nightly).

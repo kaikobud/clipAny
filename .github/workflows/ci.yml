@@ -8,8 +8,11 @@ on:
     branches: [main]
   pull_request:
   # The nightly job only (NFR-03 over its full 10 minutes).
-  schedule:
-    - cron: "0 3 * * *"
+  # Suspended 2026-11-30 while the repository is private: macOS minutes count 10x
+  # against GitHub Free's 2,000 included minutes, and this job alone would use about
+  # 390 a month. Put it back when the repository is public (standard runners are free).
+  # schedule:
+  #   - cron: "0 3 * * *"
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
