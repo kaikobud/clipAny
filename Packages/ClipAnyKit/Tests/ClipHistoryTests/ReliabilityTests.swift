@@ -10,8 +10,8 @@ import Testing
 /// NFR-18: a crash or `kill -9` during rapid copies never damages the history.
 ///
 /// `StoreStressHelper` (a test-only executable of this package) records copies into
-/// a store in a `TempDataDirectory` and reports each one on stdout. The test sends
-/// `SIGKILL` to that one process, by its PID, at a seeded random point (logged),
+/// a store in a `TempDataDirectory` and reports each one on stdout. At a seeded random
+/// point (logged) the helper sends `SIGKILL` to itself (its own PID only), and the test
 /// then reopens the store the way the app does (`openOnDisk`: `integrity_check`,
 /// migrations, the orphan sweep) and checks what survived.
 @Suite(.serialized)
@@ -20,9 +20,11 @@ struct ReliabilityTests {
     /// (decimal or 0x-hex), to reproduce a logged run.
     static let defaultSeed: UInt64 = 0x0D15_EA5E_0081
     static let rounds = 8
-    static let copies = 100
-    /// Kill points stay well before the last copy: a copy takes about 0.7 ms, so
-    /// the helper can't finish the remaining ones within the delay.
+    /// Far more copies than kill points: at least 310 copies (hundreds of milliseconds)
+    /// remain after the latest kill point, so the helper's own kill lands during the
+    /// copies even on a loaded machine. (When the test's stdout handler sent the kill,
+    /// CI run 46302273332 read the output more than 23 copies late and missed it.)
+    static let copies = 400
     static let latestKillPoint = 90
     static let maxKillDelayMicroseconds = 1500
     /// Every 7th copy is a 400 KB text, stored as a blob file (> 256 KB, ADR-0010).
@@ -39,12 +41,10 @@ struct ReliabilityTests {
             let label = "seed 0x\(String(seed, radix: 16)) round \(round): SIGKILL after commit \(killAfter) + \(delayMicroseconds) µs"
             let directory = try TempDataDirectory()
             defer { directory.remove() }
-            let helper = try StressHelper.launch(
-                store: directory,
-                ["--copies", "\(Self.copies)", "--blob-every", "\(Self.blobEvery)", "--blob-bytes", "\(Self.blobBytes)"],
-                killAfterCommit: killAfter,
-                killDelayMicroseconds: delayMicroseconds
-            )
+            let helper = try StressHelper.launch(store: directory, [
+                "--copies", "\(Self.copies)", "--blob-every", "\(Self.blobEvery)", "--blob-bytes", "\(Self.blobBytes)",
+                "--kill-after-commit", "\(killAfter)", "--kill-delay-us", "\(delayMicroseconds)",
+            ])
             defer { helper.cleanUp() }
             #expect(await helper.waitForExit(), "\(label): the helper ended")
 
@@ -192,10 +192,6 @@ struct ReliabilityTests {
 }
 
 /// One run of `StoreStressHelper`: its stdout lines, parsed as they arrive.
-///
-/// With `killAfterCommit`, the stdout handler itself sends `SIGKILL` to this helper's
-/// PID as soon as it reads that many `committed` lines (after `killDelayMicroseconds`),
-/// so the kill lands within microseconds of that point, never after the last copy.
 final class StressHelper: Sendable {
     struct Output: Sendable {
         var lines: [String] = []
@@ -203,7 +199,6 @@ final class StressHelper: Sendable {
         var committed: Set<Int> = []
         var partial = Data()
         var processIdentifier: pid_t = 0
-        var killSent = false
         var reachedEnd = false
         var exited = false
     }
@@ -216,39 +211,20 @@ final class StressHelper: Sendable {
 
     private let process: Process
     private let state = OSAllocatedUnfairLock(initialState: Output())
-    private let killAfterCommit: Int?
-    private let killDelayMicroseconds: Int
     /// The helper's working directory (its coverage profile, if any, goes there).
     private let workDirectory: TempDataDirectory
 
-    private init(process: Process, workDirectory: TempDataDirectory, killAfterCommit: Int?, killDelayMicroseconds: Int) {
+    private init(process: Process, workDirectory: TempDataDirectory) {
         self.process = process
         self.workDirectory = workDirectory
-        self.killAfterCommit = killAfterCommit
-        self.killDelayMicroseconds = killDelayMicroseconds
     }
 
     /// Starts the helper on the store in `store`, with `arguments` after `--store`.
-    static func launch(
-        store: TempDataDirectory,
-        _ arguments: [String],
-        killAfterCommit: Int? = nil,
-        killDelayMicroseconds: Int = 0
-    ) throws -> StressHelper {
-        try launch(
-            arguments: ["--store", store.url.path] + arguments,
-            environment: [:],
-            killAfterCommit: killAfterCommit,
-            killDelayMicroseconds: killDelayMicroseconds
-        )
+    static func launch(store: TempDataDirectory, _ arguments: [String]) throws -> StressHelper {
+        try launch(arguments: ["--store", store.url.path] + arguments, environment: [:])
     }
 
-    static func launch(
-        arguments: [String],
-        environment overrides: [String: String],
-        killAfterCommit: Int? = nil,
-        killDelayMicroseconds: Int = 0
-    ) throws -> StressHelper {
+    static func launch(arguments: [String], environment overrides: [String: String]) throws -> StressHelper {
         let executable = try #require(executable, "StoreStressHelper is built with the package's tests")
         let workDirectory = try TempDataDirectory()
         let process = Process()
@@ -262,12 +238,7 @@ final class StressHelper: Sendable {
         let pipe = Pipe()
         process.standardOutput = pipe
         process.standardError = FileHandle.nullDevice
-        let helper = StressHelper(
-            process: process,
-            workDirectory: workDirectory,
-            killAfterCommit: killAfterCommit,
-            killDelayMicroseconds: killDelayMicroseconds
-        )
+        let helper = StressHelper(process: process, workDirectory: workDirectory)
         pipe.fileHandleForReading.readabilityHandler = { handle in
             let data = handle.availableData
             guard !data.isEmpty else {
@@ -288,7 +259,7 @@ final class StressHelper: Sendable {
     }
 
     private func append(_ data: Data) {
-        let killNow = state.withLock { output -> pid_t? in
+        state.withLock { output in
             output.partial.append(data)
             while let newline = output.partial.firstIndex(of: 0x0A) {
                 let line = String(bytes: output.partial[output.partial.startIndex ..< newline], encoding: .utf8) ?? ""
@@ -303,13 +274,6 @@ final class StressHelper: Sendable {
                     }
                 }
             }
-            guard let killAfterCommit, !output.killSent, output.committed.count >= killAfterCommit else { return nil }
-            output.killSent = true
-            return output.processIdentifier
-        }
-        if let killNow {
-            usleep(useconds_t(killDelayMicroseconds))
-            Darwin.kill(killNow, SIGKILL)
         }
     }
 
@@ -356,7 +320,6 @@ final class StressHelper: Sendable {
     func kill() async {
         let identifier = state.withLock { output -> pid_t? in
             guard !output.exited, output.processIdentifier > 0 else { return nil }
-            output.killSent = true
             return output.processIdentifier
         }
         if let identifier {

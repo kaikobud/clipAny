@@ -4,6 +4,12 @@
 // SIGKILL it at any moment and check what survives.
 //
 //   StoreStressHelper --store <dir> [--copies N] [--blob-every K] [--blob-bytes B]
+//                     [--kill-after-commit N [--kill-delay-us D]]
+//
+// With --kill-after-commit, the helper sends SIGKILL to its own PID from a second
+// thread D microseconds after copy N's commit, while the copies go on: the kill
+// lands during the copies however late the test reads this output (CI run
+// 46302273332 read it too late to kill in time from the test's side).
 //
 // Output, one line each, flushed at once:
 //   ready                 the store is open
@@ -32,6 +38,8 @@ struct Options {
     var copies = 100
     var blobEvery = 10
     var blobBytes = 300_000
+    var killAfterCommit: Int?
+    var killDelayMicroseconds = 0
 
     init(_ arguments: [String]) {
         var index = 0
@@ -42,6 +50,8 @@ struct Options {
             case "--copies": copies = value.flatMap(Int.init) ?? copies
             case "--blob-every": blobEvery = value.flatMap(Int.init) ?? blobEvery
             case "--blob-bytes": blobBytes = value.flatMap(Int.init) ?? blobBytes
+            case "--kill-after-commit": killAfterCommit = value.flatMap(Int.init)
+            case "--kill-delay-us": killDelayMicroseconds = value.flatMap(Int.init) ?? killDelayMicroseconds
             default:
                 index += 1
                 continue
@@ -54,6 +64,15 @@ struct Options {
 /// Writes one line to stdout and flushes it (the test reads it while this runs).
 func say(_ line: String) {
     FileHandle.standardOutput.write(Data((line + "\n").utf8))
+}
+
+/// Sends `SIGKILL` to this process from a new thread after `microseconds`, while the
+/// calling thread goes on recording copies.
+func killSelf(afterMicroseconds microseconds: Int) {
+    Thread.detachNewThread {
+        usleep(useconds_t(max(microseconds, 0)))
+        kill(getpid(), SIGKILL)
+    }
 }
 
 func fail(_ message: String, _ code: Int32) -> Never {
@@ -141,6 +160,9 @@ do {
         say("begin \(number)")
         let outcome = try await store.record(clip(copyText(number, options), number: number), policy: policy)
         say("committed \(number) \(outcome.id.rawValue)")
+        if number == options.killAfterCommit {
+            killSelf(afterMicroseconds: options.killDelayMicroseconds)
+        }
     }
     try await store.close()
     say("done")
