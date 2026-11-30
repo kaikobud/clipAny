@@ -94,7 +94,13 @@ struct IgnoreTab: View {
             .accessibilityLabel(String(localized: "Ignored pasteboard types", comment: "VoiceOver: the editable type list."))
             .accessibilityIdentifier("ignoredTypesList")
             HStack {
-                TextField(String(localized: "Type identifier", comment: "Settings: field for a new pasteboard type."), text: $newType)
+                // A visible box with the hint inside: in the grouped form a plain
+                // field is only a label beside a borderless typing area (T-118).
+                let typeHint = String(localized: "Type identifier", comment: "Settings: field for a new pasteboard type.")
+                TextField(typeHint, text: $newType, prompt: Text(typeHint))
+                    .labelsHidden()
+                    .textFieldStyle(.roundedBorder)
+                    .frame(minWidth: 160)
                     .onSubmit(addType)
                     .accessibilityIdentifier("newTypeField")
                 Button(String(localized: "Add", comment: "Settings button: adds the typed entry to its list."), action: addType)
@@ -172,16 +178,17 @@ struct IgnoreTab: View {
             ))
             .accessibilityIdentifier("ignoredRegexList")
             HStack {
-                TextField(
-                    String(
-                        localized: "Regular expression",
-                        comment: "A regular expression: the Ignore tab’s field for a new pattern (F-40) and a search mode (F-15)."
-                    ),
-                    text: $newRegex
+                let regexHint = String(
+                    localized: "Regular expression",
+                    comment: "A regular expression: the Ignore tab’s field for a new pattern (F-40) and a search mode (F-15)."
                 )
-                .font(.callout.monospaced())
-                .onSubmit(addRegex)
-                .accessibilityIdentifier("newRegexField")
+                TextField(regexHint, text: $newRegex, prompt: Text(regexHint))
+                    .labelsHidden()
+                    .textFieldStyle(.roundedBorder)
+                    .frame(minWidth: 160)
+                    .font(.callout.monospaced())
+                    .onSubmit(addRegex)
+                    .accessibilityIdentifier("newRegexField")
                 Button(String(localized: "Add", comment: "Settings button: adds the typed entry to its list."), action: addRegex)
                     .disabled(newRegex.isEmpty || model.regexError(for: newRegex) != nil)
                     .accessibilityIdentifier("addRegexButton")

@@ -2373,7 +2373,7 @@ Gaps found by Stage 4 attempt 1 (2026-11-30, [docs/04-final-report.md](04-final-
   - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green.
 - **Done:** `App/Sources/AppTermination.swift`: `request(schedule:terminate:)` runs `NSApp.terminate(nil)` from `RunLoop.main.perform` (common modes). The production `terminate` hook in `AppDependencies` calls it, so the footer's Quit, Erase all data and the failed-open quit all use it; UI-test mode inherits it. `PopupCloseReason.statusItem` (it restores the previous app like `.hotkey`) and `PopupController.lastCloseReason`.
 
-### - [ ] T-118 · Visible text fields in Settings › Ignore (D-2)
+### - [x] T-118 · Visible text fields in Settings › Ignore (D-2)
 - **Module:** Settings (UI) · **Covers:** F-39, F-40 · **Depends on:** T-046 · **Size:** S
 - **Added:** 2026-11-30, Stage 4 attempt 1, gap D-2 (P2).
 - **The problem.** In the grouped form, "Regular expression" and "Type identifier" are labels with a borderless typing area beside them. In the smoke test the maintainer couldn't find the regex field until told where to click.
@@ -2382,9 +2382,17 @@ Gaps found by Stage 4 attempt 1 (2026-11-30, [docs/04-final-report.md](04-final-
   - Both fields get a visible rounded border, with the label as placeholder text inside the box.
   - The accessibility identifiers and labels stay the same.
 - **Definition of Done:**
-  - [ ] Window-only screenshots of the Ignore tab in light and dark mode, approved by the human.
-  - [ ] The accessibility audit and the existing Ignore tests pass.
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green.
+  - [x] Test first: `IgnoreTabLayoutTests.testEntryFieldsShowABox`. It renders the tab off screen and checks both editable fields:
+    - bezeled and drawing a background, in the same style as a `.roundedBorder` field in a grouped form;
+    - at least 160 pt wide;
+    - placeholders "Type identifier" and "Regular expression".
+
+    On the old code it failed: no box, no placeholders. A temporary probe showed SwiftUI draws `.roundedBorder` differently inside and outside a grouped form, so the reference sits in a form; the probe was deleted. Now it passes.
+  - [x] Offscreen renders of the Ignore tab in light and dark mode, approved by the human on 2026-11-30. The temporary render test was deleted.
+  - [x] The accessibility audit (UI suite) and the existing Ignore tests pass. Gate attempt 1 PASS (see `docs/STATUS.md`).
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green.
+- **Done:** both fields are `TextField(hint, text:, prompt: Text(hint))` with `.labelsHidden()`, `.textFieldStyle(.roundedBorder)` and `.frame(minWidth: 160)`, as in the Pins tab and the Snippets section. No new strings.
+- **Found on the way (D-3):** the numeric fields in Storage and Advanced (`LabeledContent` with `.labelsHidden()`) are borderless too. With the human's choice they become a new task after T-118.
 
 ---
 
