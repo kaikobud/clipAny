@@ -14,6 +14,7 @@ extension AppEnvironment {
                 reach(.clearedOnQuit)
             }
         }
+        print("S-1 lint check: SwiftLint --strict must reject this line")
         await shutdown()
     }
 }
