@@ -1,0 +1,88 @@
+# Throwaway (not to be merged): why does verify-signature.sh's self-test check
+# "without disable-library-validation the library doesn't load" fail on macos-15
+# (release dry run 46456166206) but pass on macOS 27? Mirrors make_release_app and
+# sparkle_loads, then prints the runner's security state and AMFI's log.
+name: Diag library validation
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  diag:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: select-xcode
+        run: scripts/ci-local.sh --step select-xcode
+      - name: Runner security state
+        run: |
+          set -x
+          sw_vers
+          uname -a
+          csrutil status || true
+          csrutil authenticated-root status || true
+          nvram boot-args 2>&1 || true
+          spctl --status 2>&1 || true
+          DevToolsSecurity -status 2>&1 || true
+          sysctl -a 2>/dev/null | grep -i -E 'amfi|codesign|cs_' || true
+      - name: Load the sample framework with and without the entitlement
+        run: |
+          set -u
+          dir="$(mktemp -d)"
+          app="$dir/Sample.app"
+          fw="$app/Contents/Frameworks/Sparkle.framework"
+          mkdir -p "$app/Contents/MacOS" "$fw/Versions/A/Resources"
+          printf 'int main(void) { return 0; }\n' >"$dir/main.c"
+          xcrun clang -arch arm64 -o "$app/Contents/MacOS/Sample" "$dir/main.c"
+          plutil -create xml1 "$app/Contents/Info.plist"
+          plutil -insert CFBundleExecutable -string Sample "$app/Contents/Info.plist"
+          plutil -insert CFBundleIdentifier -string com.example.verify-signature "$app/Contents/Info.plist"
+          plutil -insert CFBundlePackageType -string APPL "$app/Contents/Info.plist"
+          printf 'int sparkle_sample(void) { return 1; }\n' >"$dir/sparkle.c"
+          xcrun clang -arch arm64 -dynamiclib -install_name @rpath/Sparkle.framework/Versions/A/Sparkle \
+              -o "$fw/Versions/A/Sparkle" "$dir/sparkle.c"
+          plutil -create xml1 "$fw/Versions/A/Resources/Info.plist"
+          plutil -insert CFBundleIdentifier -string com.example.sparkle "$fw/Versions/A/Resources/Info.plist"
+          plutil -insert CFBundleExecutable -string Sparkle "$fw/Versions/A/Resources/Info.plist"
+          plutil -insert CFBundlePackageType -string FMWK "$fw/Versions/A/Resources/Info.plist"
+          ln -s A "$fw/Versions/Current"
+          ln -s Versions/Current/Sparkle "$fw/Sparkle"
+          ln -s Versions/Current/Resources "$fw/Resources"
+          codesign --force --sign - --options runtime "$fw"
+          plutil -create xml1 "$dir/lv.plist"
+          /usr/libexec/PlistBuddy -c "Add :com.apple.security.cs.disable-library-validation bool true" "$dir/lv.plist"
+          codesign --force --sign - --options runtime --entitlements "$dir/lv.plist" "$app"
+          printf '%s\n' '#include <dlfcn.h>' '#include <stdio.h>' \
+              'int main(int argc, char **argv) {' \
+              '    if (argc != 2 || !dlopen(argv[1], RTLD_NOW)) { fprintf(stderr, "dlopen failed: %s\n", dlerror()); return 1; }' \
+              '    printf("dlopen succeeded\n"); return 0;' '}' >"$dir/load.c"
+          lib="$fw/Sparkle"
+          echo "::group::framework signature"; codesign -dvvv "$fw" 2>&1; echo "::endgroup::"
+          try() {
+              local label="$1"; shift
+              xcrun clang -arch arm64 -o "$dir/load" "$dir/load.c"
+              codesign --force --sign - "$@" "$dir/load"
+              echo "::group::$label: loader signature"
+              codesign -dvvv --entitlements - "$dir/load" 2>&1
+              echo "::endgroup::"
+              local status=0
+              "$dir/load" "$lib" || status=$?
+              echo "RESULT $label: exit $status"
+          }
+          start="$(date '+%Y-%m-%d %H:%M:%S')"
+          try "A runtime, no entitlement (the self-test's negative case)" --options runtime
+          try "B runtime + disable-library-validation" --options runtime --entitlements "$dir/lv.plist"
+          try "C no runtime" 
+          sleep 2
+          echo "::group::kernel and amfid log since $start"
+          /usr/bin/log show --start "$start" --style compact \
+              --predicate 'sender == "AppleMobileFileIntegrity" OR process == "amfid" OR eventMessage CONTAINS[c] "library validation" OR eventMessage CONTAINS[c] "Team ID"' \
+              2>&1 | tail -60 || true
+          echo "::endgroup::"
+          echo "::group::the self-test itself"
+          scripts/verify-signature.sh --self-test 2>&1 | tail -4 || true
+          echo "::endgroup::"
