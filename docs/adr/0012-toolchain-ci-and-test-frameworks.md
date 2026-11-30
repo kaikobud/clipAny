@@ -60,7 +60,7 @@ Forces and constraints:
    1. `lint`: steps 1–2 and 4–5.
    2. `build-test` (needs lint): steps 1–3 and 6–11. It uploads the `.xcresult` and the lcov report.
    3. `perf` (needs build-test): the `Performance` test plan with `PERF_BUDGET_MULTIPLIER=1.5`. GitHub's macOS VMs are noisier than a bare M1, so budgets are relaxed by 1.5× in CI only. **Gating** on `main` and on PRs labelled `perf`. Locally the multiplier is 1.0 (the real NFR budget).
-   4. `nightly` (cron): the 10-minute idle-CPU test (NFR-03 full duration) and the 9,999-item startup test (NFR-19). (Cron suspended since 2026-11-30 while the repository is private; see `ci.yml`.)
+   4. `nightly` (cron): the 10-minute idle-CPU test (NFR-03 full duration) and the 9,999-item startup test (NFR-19).
    - Until a GitHub remote exists, `actionlint` plus `make ci` are the verifiable checks. "CI is green on the first push to a GitHub remote" is a manual item in the release checklist (T-089).
 9. **TCC-dependent UI tests** (real Accessibility grant, real global hotkey) can't run on hosted runners. They live in the `Manual` test plan and appear in the release checklist (T-089). Everything else uses fakes or DEBUG-only launch arguments (`-ClipAnyUITestMode YES`, plus the `CLIPANY_DATA_DIR` environment variable, honoured only in DEBUG builds).
 

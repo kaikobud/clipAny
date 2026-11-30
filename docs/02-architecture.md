@@ -945,7 +945,7 @@ flowchart LR
   - `lint` runs `select-xcode`, `bootstrap`, `lint` and `format-lint`.
   - `build-test` (needs lint) runs `select-xcode`, `bootstrap`, `generate`, `build`, `lipo`, `test-unit`, `coverage`, `module-deps` and `release-dry-run`, then uploads the artefacts.
   - `perf` (needs build-test).
-  - `nightly` (cron) runs NFR-03 for the full 10 minutes and NFR-19 at 9,999 items. (Cron suspended since 2026-11-30 while the repository is private; see `ci.yml`.)
+  - `nightly` (cron) runs NFR-03 for the full 10 minutes and NFR-19 at 9,999 items.
 - **Triggers:** `pull_request` and `push` to `main`. `concurrency` cancels superseded runs.
 - **Caches:** `.build`, `~/Library/Caches/org.swift.swiftpm` and `.tools`, keyed on `Package.resolved` and `scripts/tool-versions.env`.
 - **Artefacts:** `TestResults.xcresult`, `coverage.lcov` and the `coverage-summary.txt` table per module.
