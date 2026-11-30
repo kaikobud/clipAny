@@ -4,7 +4,7 @@ What a person has to do or look at before a clipAny release, because no automate
 
 **How to use it.** For each release, copy this file into the release notes draft or an issue. Give every row an owner. Do the checks on the files of the **draft** release (the signed, notarized DMG), not on a build from Xcode. Write "passed", your name and the date in *Result*, or what went wrong. The release is published only when no row is open.
 
-S-1 to S-4 have evidence from the first green CI run (2026-11-28), not yet signed off; nothing else below has been done. There is no Sparkle key yet. There is no Developer ID certificate or notarization key, and none is planned (ADR-0016): rows that need them are marked "not used".
+S-1 to S-4 have evidence from the first green CI run (2026-11-28), not yet signed off; nothing else below has been done. The Sparkle key exists since 2026-11-30 (S-7). There is no Developer ID certificate or notarization key, and none is planned (ADR-0016): rows that need them are marked "not used".
 
 ## 1. Once, before the first release
 
@@ -16,7 +16,7 @@ S-1 to S-4 have evidence from the first green CI run (2026-11-28), not yet signe
 | S-4 | T-008 | That run uploaded `coverage.lcov` and `coverage-summary.txt` | not assigned | Evidence (GitHub run 46172853846 on de4ff42, 2026-11-28): artifact `test-results` uploaded (ID 15274534494, 380 files) with `coverage.lcov` (852,535 bytes) and `coverage-summary.txt`; `coverage-gate: ok`. Not signed off: the maintainer confirms |
 | S-5 | T-089 | `release.yml` run by hand with `dry_run: true` succeeds and needs no secrets | not assigned | open |
 | S-6 | T-089 | Environments: `release-signing` holds `SPARKLE_ED_PRIVATE_KEY` (the Developer ID and notarization secrets are not used: no Developer ID, ADR-0016), and `release` has required reviewers. Variables `CLIPANY_APPCAST_URL` and `CLIPANY_SPARKLE_PUBLIC_KEY` are set. The `gh-pages` branch exists and serves the appcast over HTTPS | not assigned | open |
-| S-7 | T-088 | The Sparkle private key is backed up where losing this Mac or GitHub doesn't lose it. Without it, installed copies can never be updated | not assigned | open |
+| S-7 | T-088 | The Sparkle private key is backed up where losing this Mac or GitHub doesn't lose it. Without it, installed copies can never be updated | not assigned | Evidence (2026-11-30): the key pair was made with `generate_keys --account clipAny` (Sparkle 2.10.1); the private key is in this Mac's login Keychain under that account and, exported with `-x`, in a second place off this Mac that only the maintainer can reach, next to a note with the public key; the exported key was checked to derive the same public key; the plain export on the Mac was deleted. The key isn't in the repository. Evidence recorded by Claude; not signed off |
 | S-9 | T-089 | Before the first public release: replace the placeholders with real HTTPS URLs: the website (`https://clipany.example.invalid/` in `README.md` and the docs) and the appcast (`https://updates.example.invalid/appcast.xml` in `project.yml` and the GitHub variable `CLIPANY_APPCAST_URL`). The appcast URL is final from then on (ADR-0016) | not assigned | open |
 
 ## 2. Before every tag
