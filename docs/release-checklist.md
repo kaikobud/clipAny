@@ -25,7 +25,7 @@ S-1 to S-4 have evidence from the first green CI run (2026-11-28), not yet signe
 |---|---|---|---|---|
 | B-1 | T-090 | `make ci` is green on the current macOS, and `ci.yml` is green on `macos-15` for the same commit | not assigned | open |
 | B-2 | T-074, T-075, T-076, T-077, T-078, T-079, T-080 | `make perf` at multiplier 1.0 is green on an M1 Mac, with `IDLE_CPU_SECONDS=600` for NFR-03 | not assigned | open |
-| B-3 | T-086 | The version is higher than every released one (parts 0 to 99) and the changes since the last release are written down | not assigned | open |
+| B-3 | T-086 | The version is higher than every released one (parts 0 to 99) and the changes since the last release are written down | not assigned | Evidence for 1.0.0 (2026-11-30): no version has been released, and `build-release.sh` accepts 1.0.0 (build 10000); `CHANGELOG.md` has the 1.0.0 entry, dated "not released yet" until tag day, when the date goes in just before the tag. `project.yml` keeps 0.1.0 for local builds (the user's choice); the tag sets the release version. Evidence recorded by Claude; not signed off |
 | B-4 | T-090, T-115 | The Unit test plan (`make test`) passes on a real Mac running macOS 14, for the same commit. GitHub no longer offers macOS 14 runners, so CI can't check the deployment floor (NFR-16) | not assigned | open |
 
 ## 3. On the draft release
