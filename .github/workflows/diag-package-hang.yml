@@ -1,0 +1,79 @@
+# Throwaway (not to be merged): CI run 46453540113 (9c8799d) hung in the package tests
+# on macos-15 / Xcode 16.4 (no output after 3 minutes, killed at 60). This runs the
+# package tests exactly as `ci-local.sh --step test-unit` does and, once the output has
+# been silent for 120 s while a test process is alive, prints every thread's stack of
+# each test process with `sample`, so the blocked thread and its caller show.
+name: Diag package test hang
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  diag:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: select-xcode
+        run: scripts/ci-local.sh --step select-xcode
+      - name: Package tests with a hang sampler
+        run: |
+          set -u
+          out="$RUNNER_TEMP/swift-test.log"
+          mkdir -p "$RUNNER_TEMP/samples"
+          swift test --package-path Packages/ClipAnyKit --only-use-versions-from-resolved-file \
+              --enable-code-coverage >"$out" 2>&1 &
+          test_pid=$!
+          last_size=-1 quiet=0 sampled=0
+          while kill -0 "$test_pid" 2>/dev/null; do
+              sleep 10
+              size=$(wc -c <"$out")
+              if [[ "$size" == "$last_size" ]]; then quiet=$((quiet + 10)); else quiet=0; last_size=$size; fi
+              pids=$(pgrep swiftpm-testing; pgrep -x xctest) || true
+              if ((quiet >= 120)) && [[ -n "$pids" ]] && ((sampled == 0)); then
+                  sampled=1
+                  echo "::warning::no test output for ${quiet}s: sampling $(echo $pids)"
+                  echo "::group::last 60 lines of test output"; tail -60 "$out"; echo "::endgroup::"
+                  echo "::group::started but not finished"
+                  python3 -I - "$out" <<'PY'
+          import re, sys
+          started, done = {}, set()
+          for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
+              m = re.search(r"◇ Test (\S+) started", line)
+              if m: started[m.group(1)] = 1
+              m = re.search(r"[✔✘] Test (\S+) (passed|failed)", line)
+              if m: done.add(m.group(1))
+              m = re.search(r"Test Case '-\[(\S+ \S+)\]' started", line)
+              if m: started[m.group(1)] = 1
+              m = re.search(r"Test Case '-\[(\S+ \S+)\]' (passed|failed|skipped)", line)
+              if m: done.add(m.group(1))
+          for name in started:
+              if name not in done: print(name)
+          PY
+                  echo "::endgroup::"
+                  for p in $pids; do
+                      sample "$p" 5 -mayDie -file "$RUNNER_TEMP/samples/sample-$p.txt" >/dev/null 2>&1 || true
+                      echo "::group::sample of $p ($(ps -o comm= -p "$p" 2>/dev/null))"
+                      cat "$RUNNER_TEMP/samples/sample-$p.txt" 2>/dev/null | head -1500
+                      echo "::endgroup::"
+                  done
+                  kill "$test_pid" 2>/dev/null || true
+                  for p in $pids; do kill -9 "$p" 2>/dev/null || true; done
+              fi
+          done
+          status=0; wait "$test_pid" || status=$?
+          echo "::group::last 40 lines of test output"; tail -40 "$out"; echo "::endgroup::"
+          cp "$out" "$RUNNER_TEMP/samples/"
+          echo "swift test exited $status (sampled=$sampled)"
+          if ((sampled == 1)); then exit 1; fi
+          exit "$status"
+      - name: Upload the samples and the test output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hang-diagnostics
+          path: ${{ runner.temp }}/samples
+          if-no-files-found: ignore
