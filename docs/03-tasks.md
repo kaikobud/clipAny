@@ -4,7 +4,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 
 ## Conventions
 
-- **IDs:** T-001…T-116. T-001…T-100 are in execution order. T-101 and T-102 were added on 2026-11-24 and run in M3, after T-084 and before T-085. T-103, T-104 (M3) and T-105 (M4) were added on 2026-11-26 and run after T-095. T-106 to T-112 were added later on 2026-11-26. T-106 to T-110 (Mac App Store) were removed the same day; their IDs stay listed under §Removed tasks and are never reused. T-111 is in M5 and T-112 in M3. T-113 and T-114 (M4) were added on 2026-11-26, T-115 and T-116 (M4) on 2026-11-27. The order agreed for the open tasks is T-115 → T-116 → T-098 → T-099 → T-100 → T-111 → T-114 (T-112, T-105 and T-113 are done). **Every dependency points to a lower ID**, so the numeric order is a valid topological order (see §Dependency check at the end).
+- **IDs:** T-001…T-118. T-001…T-100 are in execution order. T-101 and T-102 were added on 2026-11-24 and run in M3, after T-084 and before T-085. T-103, T-104 (M3) and T-105 (M4) were added on 2026-11-26 and run after T-095. T-106 to T-112 were added later on 2026-11-26. T-106 to T-110 (Mac App Store) were removed the same day; their IDs stay listed under §Removed tasks and are never reused. T-111 is in M5 and T-112 in M3. T-113 and T-114 (M4) were added on 2026-11-26, T-115 and T-116 (M4) on 2026-11-27. T-117 and T-118 (§Stage 4 fixes) were added on 2026-11-30 from Stage 4 attempt 1 (`docs/04-final-report.md`); T-117 runs first. **Every dependency points to a lower ID**, so the numeric order is a valid topological order (see §Dependency check at the end).
 - **Paths:**
   - `Kit/` = `Packages/ClipAnyKit/`
   - `Kit/S/<T>` = `Packages/ClipAnyKit/Sources/<T>/`
@@ -32,7 +32,8 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 | M3 Polish, perf, a11y, l10n | T-073 – T-084, T-101 – T-104, T-112 | 17 |
 | M4 Release pipeline | T-085 – T-090, T-105, T-113 – T-116 | 11 |
 | M5 P2 extras | T-091 – T-100, T-111 | 11 |
-| **Total** | | **111** (T-106 to T-110 removed) |
+| Stage 4 fixes | T-117, T-118 | 2 |
+| **Total** | | **113** (T-106 to T-110 removed) |
 
 ---
 
@@ -2333,6 +2334,48 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 
 ---
 
+## Stage 4 fixes
+
+Gaps found by Stage 4 attempt 1 (2026-11-30, [docs/04-final-report.md](04-final-report.md)). Both were added with the human's "go".
+
+### - [ ] T-117 · Every in-app quit finishes (D-1)
+- **Module:** App + PopupUI · **Covers:** F-53, F-44, NFR-10, NFR-18 · **Depends on:** T-041, T-063, T-068 · **Size:** M
+- **Added:** 2026-11-30, Stage 4 attempt 1, gap D-1 (P1).
+- **The problem.** Three paths call `NSApp.terminate` from inside a main-actor job:
+  - clicking the popup footer's "Quit clipAny";
+  - the quit at the end of Erase all data;
+  - the quit after a failed history open.
+
+  `applicationShouldTerminate` then returns `.terminateLater` and waits for a main-actor task that can't run, so the app hangs. Seen live in the smoke test: the footer's Quit. A `sample` showed the main thread in `-[NSApplication terminate:]`'s nested event loop, called from `PopupCoordinator.quit()` inside the footer's `Task`. After that, ⇧⌘C, every footer button and a quit Apple event did nothing. The other two paths use the same pattern and weren't run. The menu bar menu's Quit works.
+- **Files:** `App/Sources/AppDependencies.swift` (the production `terminate` hook), `App/Sources/PopupCoordinator.swift`, `App/Sources/EraseAllDataService.swift` and `App/Sources/AppEnvironment.swift` (only if the hook alone doesn't cover them), `Kit/S/ClipPopupUI/PopupController.swift` (close reason), tests in `Tests/ClipAnyUITests/` and `Tests/ClipAnyAppTests/`
+- **Outline:**
+  - The production `terminate` hook starts `NSApp.terminate(nil)` from the run loop (`RunLoop.main.perform`), never from inside a main-actor job. All three paths then finish: clear on quit (F-44), the store checkpoint (NFR-18), and Erase all data's relaunch (NFR-10).
+  - A close by the menu bar icon is logged with its own reason ("statusItem"), not "hotkey".
+  - Tests first:
+    - a UI test that opens the popup, clicks the footer's "Quit clipAny" and expects the app to terminate within 5 s (it hangs today);
+    - an app test that the production hook doesn't terminate synchronously;
+    - the Erase-all-data path checked with the same hook.
+- **Definition of Done:**
+  - [ ] Tests (failing first): the footer-Quit UI test; the hook test; the Erase-all-data check.
+  - [ ] Live in a Debug build: the footer's Quit quits, and with "Clear history on quit" on, the unpinned items are gone at the next launch.
+  - [ ] Gate (`make ci`, one separate UI run); real preferences byte-identical; real data folder absent. Then Stage 4 attempt 2.
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green.
+
+### - [ ] T-118 · Visible text fields in Settings › Ignore (D-2)
+- **Module:** Settings (UI) · **Covers:** F-39, F-40 · **Depends on:** T-046 · **Size:** S
+- **Added:** 2026-11-30, Stage 4 attempt 1, gap D-2 (P2).
+- **The problem.** In the grouped form, "Regular expression" and "Type identifier" are labels with a borderless typing area beside them. In the smoke test the maintainer couldn't find the regex field until told where to click.
+- **Files:** `Kit/S/ClipSettingsUI/IgnoreTab.swift`, its tests
+- **Outline:**
+  - Both fields get a visible rounded border, with the label as placeholder text inside the box.
+  - The accessibility identifiers and labels stay the same.
+- **Definition of Done:**
+  - [ ] Window-only screenshots of the Ignore tab in light and dark mode, approved by the human.
+  - [ ] The accessibility audit and the existing Ignore tests pass.
+  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green.
+
+---
+
 ## Removed tasks
 
 IDs kept so they are never reused. The full texts are in git history (ab7a103), and [docs/app-store-plan.md](app-store-plan.md) §2 summarises them.
@@ -2349,7 +2392,7 @@ IDs kept so they are never reused. The full texts are in git history (ab7a103), 
 
 **Method:** every task's dependencies were checked to be strictly smaller IDs. The numeric order T-001 → T-112 is therefore a valid topological order, and no cycle is possible.
 
-**Checked order:** T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008 (M0) → T-009 … T-044 (M1) → T-045 … T-072 (M2) → T-073 … T-084, T-101, T-102 (M3) → T-085 … T-090 (M4) → T-091 … T-100 (M5). No task in M4 or M5 is a dependency of T-101 or T-102. T-103 (needs T-083), T-104 (needs T-073) and T-105 (needs T-089) were added later and depend only on lower IDs, as do T-111 (needs T-021), T-112 (needs T-104), T-113 (needs T-105), T-114 (needs T-089), T-115 (needs T-090) and T-116 (needs T-115). T-106 to T-110 were removed.
+**Checked order:** T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008 (M0) → T-009 … T-044 (M1) → T-045 … T-072 (M2) → T-073 … T-084, T-101, T-102 (M3) → T-085 … T-090 (M4) → T-091 … T-100 (M5). No task in M4 or M5 is a dependency of T-101 or T-102. T-103 (needs T-083), T-104 (needs T-073) and T-105 (needs T-089) were added later and depend only on lower IDs, as do T-111 (needs T-021), T-112 (needs T-104), T-113 (needs T-105), T-114 (needs T-089), T-115 (needs T-090), T-116 (needs T-115), T-117 (needs T-041, T-063, T-068) and T-118 (needs T-046). T-106 to T-110 were removed.
 
 The edges that cross milestones all point backwards:
 
