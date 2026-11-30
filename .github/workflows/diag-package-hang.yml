@@ -13,19 +13,41 @@ permissions:
 
 jobs:
   diag:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: all
+            ref: ""
+            skip: ""
+          - name: without-render-tests
+            ref: ""
+            skip: "--skip IgnoreTabLayoutTests --skip SettingsNumberFieldLayoutTests"
+          - name: at-fb80675
+            ref: fb80675918a2f28da3a0eb24c083b2b716956d42
+            skip: ""
+    name: diag (${{ matrix.name }})
     runs-on: macos-15
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      # The job's own script comes from this branch, whichever commit is tested.
+      - uses: actions/checkout@v4
+        with:
+          path: diag-branch
       - name: select-xcode
-        run: scripts/ci-local.sh --step select-xcode
+        run: diag-branch/scripts/ci-local.sh --step select-xcode
       - name: Package tests with a hang sampler
         run: |
           set -u
           out="$RUNNER_TEMP/swift-test.log"
           mkdir -p "$RUNNER_TEMP/samples"
-          swift test --package-path Packages/ClipAnyKit --only-use-versions-from-resolved-file \
-              --enable-code-coverage >"$out" 2>&1 &
+          # A pseudo-terminal keeps the output line-buffered, so the log is exact.
+          # shellcheck disable=SC2086
+          script -q /dev/null swift test --package-path Packages/ClipAnyKit --only-use-versions-from-resolved-file \
+              --enable-code-coverage ${{ matrix.skip }} </dev/null >"$out" 2>&1 &
           test_pid=$!
           last_size=-1 quiet=0 sampled=0
           while kill -0 "$test_pid" 2>/dev/null; do
@@ -74,6 +96,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: hang-diagnostics
+          name: hang-diagnostics-${{ matrix.name }}
           path: ${{ runner.temp }}/samples
           if-no-files-found: ignore
