@@ -20,6 +20,7 @@ struct AdvancedTab: View {
                             format: .number
                         )
                         .labelsHidden()
+                        .textFieldStyle(.roundedBorder)
                         .multilineTextAlignment(.trailing)
                         .frame(width: 70)
                         .accessibilityIdentifier("checkIntervalField")

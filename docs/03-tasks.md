@@ -4,7 +4,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 
 ## Conventions
 
-- **IDs:** T-001…T-118. T-001…T-100 are in execution order. T-101 and T-102 were added on 2026-11-24 and run in M3, after T-084 and before T-085. T-103, T-104 (M3) and T-105 (M4) were added on 2026-11-26 and run after T-095. T-106 to T-112 were added later on 2026-11-26. T-106 to T-110 (Mac App Store) were removed the same day; their IDs stay listed under §Removed tasks and are never reused. T-111 is in M5 and T-112 in M3. T-113 and T-114 (M4) were added on 2026-11-26, T-115 and T-116 (M4) on 2026-11-27. T-117 and T-118 (§Stage 4 fixes) were added on 2026-11-30 from Stage 4 attempt 1 (`docs/04-final-report.md`); T-117 runs first. **Every dependency points to a lower ID**, so the numeric order is a valid topological order (see §Dependency check at the end).
+- **IDs:** T-001…T-119. T-001…T-100 are in execution order. T-101 and T-102 were added on 2026-11-24 and run in M3, after T-084 and before T-085. T-103, T-104 (M3) and T-105 (M4) were added on 2026-11-26 and run after T-095. T-106 to T-112 were added later on 2026-11-26. T-106 to T-110 (Mac App Store) were removed the same day; their IDs stay listed under §Removed tasks and are never reused. T-111 is in M5 and T-112 in M3. T-113 and T-114 (M4) were added on 2026-11-26, T-115 and T-116 (M4) on 2026-11-27. T-117 and T-118 (§Stage 4 fixes) were added on 2026-11-30 from Stage 4 attempt 1 (`docs/04-final-report.md`), and T-119 the same day from T-118; they run in that order. **Every dependency points to a lower ID**, so the numeric order is a valid topological order (see §Dependency check at the end).
 - **Paths:**
   - `Kit/` = `Packages/ClipAnyKit/`
   - `Kit/S/<T>` = `Packages/ClipAnyKit/Sources/<T>/`
@@ -32,8 +32,8 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 | M3 Polish, perf, a11y, l10n | T-073 – T-084, T-101 – T-104, T-112 | 17 |
 | M4 Release pipeline | T-085 – T-090, T-105, T-113 – T-116 | 11 |
 | M5 P2 extras | T-091 – T-100, T-111 | 11 |
-| Stage 4 fixes | T-117, T-118 | 2 |
-| **Total** | | **113** (T-106 to T-110 removed) |
+| Stage 4 fixes | T-117 – T-119 | 3 |
+| **Total** | | **114** (T-106 to T-110 removed) |
 
 ---
 
@@ -2394,6 +2394,25 @@ Gaps found by Stage 4 attempt 1 (2026-11-30, [docs/04-final-report.md](04-final-
 - **Done:** both fields are `TextField(hint, text:, prompt: Text(hint))` with `.labelsHidden()`, `.textFieldStyle(.roundedBorder)` and `.frame(minWidth: 160)`, as in the Pins tab and the Snippets section. No new strings.
 - **Found on the way (D-3):** the numeric fields in Storage and Advanced (`LabeledContent` with `.labelsHidden()`) are borderless too. With the human's choice they become a new task after T-118.
 
+### - [x] T-119 · Visible number fields in Settings › Storage and Advanced (D-3)
+- **Module:** Settings (UI) · **Covers:** F-35, F-63, F-66, F-01 · **Depends on:** T-118 · **Size:** S
+- **Added:** 2026-11-30, found in T-118 (gap D-3, P2), with the human's "go".
+- **The problem.** These number fields sit in a labelled row as `TextField(…).labelsHidden()`:
+  - Storage: History size, Maximum age, Maximum item size;
+  - Advanced: Clipboard check interval.
+
+  In the grouped form that draws a borderless typing area, so nothing shows where to type.
+- **Files:** `Kit/S/ClipSettingsUI/StorageTab.swift`, `Kit/S/ClipSettingsUI/AdvancedTab.swift`, `Kit/T/ClipSettingsUITests/SettingsNumberFieldLayoutTests.swift` (new)
+- **Outline:**
+  - Each of these fields gets `.textFieldStyle(.roundedBorder)`.
+  - The row labels, fixed widths, number formats, steppers and accessibility identifiers stay as they are.
+- **Definition of Done:**
+  - [x] Test first: `SettingsNumberFieldLayoutTests.testNumberFieldsShowABox`. It renders the Storage and Advanced tabs off screen and checks that every editable text field has the same box as a `.roundedBorder` field in a grouped form (the pattern of `IgnoreTabLayoutTests`; the rendering moved into the shared test helper `FormFieldInspection`). On the old code it failed for all 4 fields (3 in Storage, 1 in Advanced, as counted); now it passes.
+  - [x] Offscreen renders of both tabs in light and dark mode, approved by the human on 2026-11-30. The temporary render test was deleted.
+  - [x] The accessibility audit and the existing Storage and Advanced tests pass; gate attempt 1 PASS (see `docs/STATUS.md`).
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green.
+- **Done:** `.textFieldStyle(.roundedBorder)` on `historySizeField`, `expiryDaysField`, `maxItemSizeField` and `checkIntervalField`; nothing else changed.
+
 ---
 
 ## Removed tasks
@@ -2412,7 +2431,7 @@ IDs kept so they are never reused. The full texts are in git history (ab7a103), 
 
 **Method:** every task's dependencies were checked to be strictly smaller IDs. The numeric order T-001 → T-112 is therefore a valid topological order, and no cycle is possible.
 
-**Checked order:** T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008 (M0) → T-009 … T-044 (M1) → T-045 … T-072 (M2) → T-073 … T-084, T-101, T-102 (M3) → T-085 … T-090 (M4) → T-091 … T-100 (M5). No task in M4 or M5 is a dependency of T-101 or T-102. T-103 (needs T-083), T-104 (needs T-073) and T-105 (needs T-089) were added later and depend only on lower IDs, as do T-111 (needs T-021), T-112 (needs T-104), T-113 (needs T-105), T-114 (needs T-089), T-115 (needs T-090), T-116 (needs T-115), T-117 (needs T-041, T-063, T-068) and T-118 (needs T-046). T-106 to T-110 were removed.
+**Checked order:** T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008 (M0) → T-009 … T-044 (M1) → T-045 … T-072 (M2) → T-073 … T-084, T-101, T-102 (M3) → T-085 … T-090 (M4) → T-091 … T-100 (M5). No task in M4 or M5 is a dependency of T-101 or T-102. T-103 (needs T-083), T-104 (needs T-073) and T-105 (needs T-089) were added later and depend only on lower IDs, as do T-111 (needs T-021), T-112 (needs T-104), T-113 (needs T-105), T-114 (needs T-089), T-115 (needs T-090), T-116 (needs T-115), T-117 (needs T-041, T-063, T-068), T-118 (needs T-046) and T-119 (needs T-118). T-106 to T-110 were removed.
 
 The edges that cross milestones all point backwards:
 

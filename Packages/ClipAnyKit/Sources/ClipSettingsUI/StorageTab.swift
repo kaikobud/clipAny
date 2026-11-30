@@ -36,6 +36,7 @@ struct StorageTab: View {
                             format: .number
                         )
                         .labelsHidden()
+                        .textFieldStyle(.roundedBorder)
                         .multilineTextAlignment(.trailing)
                         .frame(width: 70)
                         .accessibilityIdentifier("historySizeField")
@@ -94,6 +95,7 @@ struct StorageTab: View {
                         format: .number
                     )
                     .labelsHidden()
+                    .textFieldStyle(.roundedBorder)
                     .multilineTextAlignment(.trailing)
                     .frame(width: 70)
                     .accessibilityIdentifier("expiryDaysField")
@@ -129,6 +131,7 @@ struct StorageTab: View {
                         format: .number
                     )
                     .labelsHidden()
+                    .textFieldStyle(.roundedBorder)
                     .multilineTextAlignment(.trailing)
                     .frame(width: 60)
                     .accessibilityIdentifier("maxItemSizeField")

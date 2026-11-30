@@ -176,6 +176,15 @@ The app had to be ended with SIGTERM. The data was intact: `integrity_check` ok.
 
 **Also:** `PopupController.toggle` logs a close by the menu bar icon as "popup closed (hotkey)", which is misleading in logs.
 
+### D-3 (P2, found during T-118): the number fields in Storage and Advanced have no visible box
+
+Found while fixing D-2. These fields use `TextField(…).labelsHidden()` inside a labelled row, which the grouped form also draws as a borderless typing area:
+
+- Storage: History size, Maximum age, Maximum item size;
+- Advanced: Clipboard check interval.
+
+In the smoke test (step 17) the maintainer still found History size, but nothing marks the field. Proposed as T-119.
+
 ### D-2 (P2): the Ignore tab's text fields have no visible box
 
 In Settings › Ignore, the grouped form shows "Regular expression" as a label at the left, with a borderless typing area to its right. Nothing marks where to click, and the maintainer couldn't find the field until told to click the empty space. The pasteboard-type field in the same tab is built the same way. The UI tests type into the field by its identifier, so they don't notice.
@@ -229,6 +238,7 @@ CI's last `perf` job (run 46172853846, `macos-15`) also passed. The budgets are 
 
 1. **T-117 (proposed, P1):** fix D-1 so every in-app quit path finishes, with tests for the footer's Quit, Erase all data's quit and the failed-open quit. Stage 4 attempt 2 follows.
 2. **T-118 (proposed, P2):** give the Ignore tab's text fields a visible box (D-2).
+3. **T-119 (added during T-118, P2):** give the number fields in Storage and Advanced a visible box (D-3).
 
 **Known limitations (accepted or by design):**
 
