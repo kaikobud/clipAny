@@ -124,7 +124,8 @@ struct AppDependencies {
             monitorClock: ContinuousClock(),
             pasteClock: ContinuousClock(),
             activateApp: { NSApp.activate() },
-            terminate: { NSApp.terminate(nil) }
+            // From the run loop: a quit started inside a main-actor job hangs (T-117).
+            terminate: { AppTermination.request() }
         )
         dependencies.relaunch = { await AppRelauncher.relaunch() }
         dependencies.notifications = NotificationPermission()

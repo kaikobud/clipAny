@@ -2338,7 +2338,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 
 Gaps found by Stage 4 attempt 1 (2026-11-30, [docs/04-final-report.md](04-final-report.md)). Both were added with the human's "go".
 
-### - [ ] T-117 · Every in-app quit finishes (D-1)
+### - [x] T-117 · Every in-app quit finishes (D-1)
 - **Module:** App + PopupUI · **Covers:** F-53, F-44, NFR-10, NFR-18 · **Depends on:** T-041, T-063, T-068 · **Size:** M
 - **Added:** 2026-11-30, Stage 4 attempt 1, gap D-1 (P1).
 - **The problem.** Three paths call `NSApp.terminate` from inside a main-actor job:
@@ -2356,10 +2356,22 @@ Gaps found by Stage 4 attempt 1 (2026-11-30, [docs/04-final-report.md](04-final-
     - an app test that the production hook doesn't terminate synchronously;
     - the Erase-all-data path checked with the same hook.
 - **Definition of Done:**
-  - [ ] Tests (failing first): the footer-Quit UI test; the hook test; the Erase-all-data check.
-  - [ ] Live in a Debug build: the footer's Quit quits, and with "Clear history on quit" on, the unpinned items are gone at the next launch.
-  - [ ] Gate (`make ci`, one separate UI run); real preferences byte-identical; real data folder absent. Then Stage 4 attempt 2.
-  - [ ] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green.
+  - [x] Tests (failing first):
+    - `QuitUITests.testFooterQuitTerminatesTheApp`;
+    - `QuitUITests.testEraseAllDataTerminatesTheApp` (UI-test mode skips the relaunch and uses a temporary data folder);
+    - `AppTerminationTests.testRequestDoesNotTerminateSynchronously`;
+    - `PopupCoordinatorTests.testStatusClickClosesWithStatusItemReason`.
+
+    Before the fix, with stubs keeping the old behaviour, all four failed:
+    - both UI tests: "the app did not terminate" within 10 s, which confirmed that Erase all data hangs too;
+    - the hook test: `duringRequest == 0`;
+    - the close-reason test: `.hotkey`.
+
+    After the fix all four pass.
+  - [x] Live in a Debug build (2026-11-30, data in the scratchpad, `com.clipany.app.debug` restored afterwards): with "Clear history on quit" on, the footer's Quit exited at once ("cleared 1 items (unpinned)"); at the next launch only the pinned item was left; a second footer Quit exited at once too.
+  - [x] Gate attempt 1 PASS (see `docs/STATUS.md`); real preferences byte-identical; real data folder absent. Stage 4 attempt 2 follows after T-118.
+  - [x] `swiftlint --strict` clean · `swiftformat --lint` clean · build + test green.
+- **Done:** `App/Sources/AppTermination.swift`: `request(schedule:terminate:)` runs `NSApp.terminate(nil)` from `RunLoop.main.perform` (common modes). The production `terminate` hook in `AppDependencies` calls it, so the footer's Quit, Erase all data and the failed-open quit all use it; UI-test mode inherits it. `PopupCloseReason.statusItem` (it restores the previous app like `.hotkey`) and `PopupController.lastCloseReason`.
 
 ### - [ ] T-118 · Visible text fields in Settings › Ignore (D-2)
 - **Module:** Settings (UI) · **Covers:** F-39, F-40 · **Depends on:** T-046 · **Size:** S

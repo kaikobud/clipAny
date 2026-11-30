@@ -11,6 +11,14 @@ public enum PopupOpenSource: Sendable, Equatable {
     case hotkey
     /// A status item click: anchored below the icon (F-13).
     case statusItem(anchor: CGRect?)
+
+    /// How a toggle from this source closes the popup.
+    var closeReason: PopupCloseReason {
+        switch self {
+        case .hotkey: .hotkey
+        case .statusItem: .statusItem
+        }
+    }
 }
 
 /// Why the popup closed.
@@ -18,6 +26,8 @@ public enum PopupCloseReason: Sendable, Equatable {
     /// Esc (F-34), the hotkey again (F-08 AC2), an action that copies or pastes,
     /// key focus moving to another app (ADR-0006), or anything else.
     case escape, hotkey, action, resignedKey, other
+    /// A click on the menu bar icon while the popup is open (F-13).
+    case statusItem
     /// clipAny shows one of its own windows (Settings, About): the previous app is
     /// not re-activated, or it would take activation from that window (F-33).
     case openingOwnWindow
@@ -53,6 +63,8 @@ public final class PopupController {
     /// `false` while the app shows the store-open-failure alert (architecture §6):
     /// there is no history to show or load, so the popup doesn't open over the alert.
     public var canOpen = true
+    /// Why the popup last closed (`nil` until it has closed once).
+    public private(set) var lastCloseReason: PopupCloseReason?
     /// Has VoiceOver speak a message (tests replace it). The popup opening while the
     /// history loads says so; key focus stays in the search field (NFR-19).
     public var announce: @MainActor (String) -> Void = { message in
@@ -162,7 +174,7 @@ public final class PopupController {
 
     public func toggle(from source: PopupOpenSource) {
         if isOpen {
-            close(reason: .hotkey)
+            close(reason: source.closeReason)
         } else {
             open(from: source)
         }
@@ -215,6 +227,7 @@ public final class PopupController {
         if reason != .openingOwnWindow {
             tracker.restoreIfNeeded()
         }
+        lastCloseReason = reason
         logger.debug("popup closed (\(String(describing: reason), privacy: .public))")
         onVisibilityChange?(false)
     }
