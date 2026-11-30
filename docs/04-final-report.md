@@ -1,24 +1,38 @@
 # clipAny: Final verification report (Stage 4)
 
-Stage 4, attempt 1, 2026-11-30. Commit under test: `51130b7` (`main`, cloned from the local repository). Host: Apple M5, macOS 27.2.1, Xcode 27.2, Swift 6.4.2. The CI toolchain (Xcode 16.3–16.4, Swift 6.1, `macos-15`) wasn't run for this commit (see §8).
+Stage 4, **attempt 2**, 2026-11-30. Commit under test: `22c3a5d` (`main`, cloned from the local repository); attempt 1 ran on `51130b7`. Host: Apple M5, macOS 27.2.1, Xcode 27.2, Swift 6.4.2. The CI toolchain (Xcode 16.3–16.4, Swift 6.1, `macos-15`) wasn't run for this commit (see §8).
 
 ## Verdict
 
-**Not done: one unresolved P1 gap.**
+**Attempt 2: done. No unresolved P0 or P1 gap.**
 
-- **D-1 (P1):** "Quit clipAny" in the popup footer deadlocks the app (§4). This breaks F-53 and stops F-44 and the WAL checkpoint at quit from running on that path. Quitting from the menu bar menu works. Proposed as T-117.
-- **D-2 (P2, usability):** the Ignore tab's text fields have no visible box (§4). Proposed as T-118.
+Attempt 1 (on `51130b7`) found three gaps, all now fixed and verified, each with tests that failed first:
 
-Everything else passed: the traceability audit (§1), the clean build and the full test suite (§3), the other smoke-test steps (§4), the performance budgets (§5) and the security review (§6). The open manual checks (†) in `docs/release-checklist.md` are unchanged and stay open.
+| Gap | Severity | What | Fixed by |
+|---|---|---|---|
+| D-1 | P1 | "Quit clipAny" in the popup footer deadlocked the app; Erase all data's final quit hung the same way | T-117 (`a2b742a`) |
+| D-2 | P2 | The Ignore tab's text fields had no visible box | T-118 (`00ca9fe`) |
+| D-3 | P2 | The number fields in Storage and Advanced had no visible box (found during T-118) | T-119 (`22c3a5d`) |
+
+Attempt 2 re-ran, on the final commit:
+- the clean build and the full test suite (§3);
+- the traceability audit (§1);
+- the smoke-test steps the fixes touch (§4).
+
+The performance numbers (§5) and the security review (§6) stand; no performance path changed.
+
+The open manual checks (†) in `docs/release-checklist.md` are unchanged and stay open. So do B-1 (a CI pass on Xcode 16 / Swift 6.1 for the final commit) and the other before-tag checks.
 
 ## 1. Traceability audit
 
-The audit takes every test named in `docs/traceability.md` and matches it to the sources and to the results of the clean clone's `make ci`. It covers 68 F-rows and 19 NFR-rows, 584 test names in all. The audit script is a scratch tool and isn't in the repository.
+The audit takes every test named in `docs/traceability.md` and matches it to the sources and to the results of the clean clone's `make ci`. It covers 68 F-rows and 19 NFR-rows. The audit script is a scratch tool and isn't in the repository.
+
+Attempt 2 named 595 tests, 11 more than attempt 1's 584: the T-117 to T-119 tests, some listed in several rows. The table shows attempt 2; attempt 1's numbers are in brackets.
 
 | Result | Tests |
 |---|---|
-| Named test exists in the sources | 584 of 584 |
-| Passed in the clean clone's `make ci` (package tests and the Unit plan, including the UI suite) | 560 |
+| Named test exists in the sources | 595 of 595 (584 of 584) |
+| Passed in the clean clone's `make ci` (package tests and the Unit plan, including the UI suite) | 571 (560) |
 | Performance plan or package performance tests, which `make ci` skips by design; they passed in the last `make perf` (combined gate attempt 2, 14/0/0, same app code) | 20 |
 | Manual plan (`ManualUITests`, run only with `CLIPANY_MANUAL=1`): release checklist R-8, R-9, R-10 | 3 |
 | `LaunchUITests.testAppLaunchesWithoutDockIconAndOneStatusItem`: skipped on macOS 26 and later; passed on CI's macOS 15 (runs 46172853846 and 46302273332). Its "one icon, no Dock icon" check also passed live (§4, step 1) | 1 |
@@ -26,13 +40,13 @@ The audit takes every test named in `docs/traceability.md` and matches it to the
 
 Every F-ID and NFR-ID names at least one test, and every one of those tests is accounted for. The Status column in `docs/traceability.md` was stale (F-rows: 26 "In progress", 42 "Done"; NFR-rows: 6 "In progress", 12 "Done", 1 "Done with placeholders"). It now records this audit.
 
-**Gap found outside the matrix:** no test exercises the popup footer's Quit. `LaunchUITests.testQuitMenuItemTerminatesTheApp` quits from the menu bar menu, a plain AppKit action, and is skipped on macOS 26 and later. That is how D-1 slipped through.
+**Gap found outside the matrix (attempt 1):** no test exercised the popup footer's Quit. `LaunchUITests.testQuitMenuItemTerminatesTheApp` quits from the menu bar menu, a plain AppKit action, and is skipped on macOS 26 and later. That is how D-1 slipped through. Since T-117, `QuitUITests` covers the footer's Quit and Erase all data's quit, and runs on every macOS.
 
 ## 2. Parity with Maccy
 
-The Maccy column comes from public sources only (`docs/01-requirements.md` §2, clean room). Totals: **57 Done, 9 Improved, 2 Partial, 0 Not done.**
+The Maccy column comes from public sources only (`docs/01-requirements.md` §2, clean room). Totals after attempt 2: **58 Done, 9 Improved, 1 Partial, 0 Not done.**
 
-- The two Partial rows are F-53 (gap D-1) and F-56 (English only, the maintainer's decision, T-103).
+- The Partial row is F-56: English only, the maintainer's decision (T-103). F-53 was Partial in attempt 1 because of D-1; it is Done since T-117.
 - Live checks still open in the release checklist are named in the Notes column.
 
 | ID | Feature | Priority | Maccy | clipAny | Notes |
@@ -76,11 +90,11 @@ The Maccy column comes from public sources only (`docs/01-requirements.md` §2, 
 | F-37 | De-duplication & copy count | P0 | Present | Done |  |
 | F-38 | Ignore by application | P0 | Present | Done |  |
 | F-39 | Ignore by pasteboard type | P0 | Present | Done | A concealed copy left no trace on disk (smoke step 15). |
-| F-40 | Ignore by regex | P1 | Present | Done | Works (smoke step 14); the pattern field has no visible box (D-2). |
+| F-40 | Ignore by regex | P1 | Present | Done | Works (smoke step 14); the pattern field has a visible box since T-118 (D-2). |
 | F-41 | Pause recording / ignore next copy | P0 (pause) / P1 (next copy) | Present | Done |  |
 | F-42 | Forget cleared secrets | P0 | Present | Done |  |
 | F-43 | Clear history | P0 | Present | Done |  |
-| F-44 | Clear on quit | P1 | Present | Done | Works with the menu's Quit (smoke step 18). The footer's Quit never reaches it (D-1). |
+| F-44 | Clear on quit | P1 | Present | Done | Works with the menu's Quit (smoke step 18) and, since T-117, the footer's Quit (attempt 2). |
 | F-45 | Clear system clipboard on clear | P1 | Present | Done |  |
 | F-46 | Show/hide menu bar icon | P1 | Present | Done |  |
 | F-47 | Menu bar icon style | P1 | Present | Done |  |
@@ -89,7 +103,7 @@ The Maccy column comes from public sources only (`docs/01-requirements.md` §2, 
 | F-50 | Visible item count / text truncation | P1 | Present (count replaced by resizing in 2.0) | Done | Maccy replaced the count by resizing in 2.0; clipAny has both, plus a "more lines" flag. |
 | F-51 | Image row height | P1 | Present | Done |  |
 | F-52 | Show special whitespace symbols | P1 | Present | Done |  |
-| F-53 | Header / footer visibility | P1 | Present | Partial | **Gap D-1:** the footer's Quit hangs the app (smoke step 6). Clear, Settings and About shown; their shortcuts work. |
+| F-53 | Header / footer visibility | P1 | Present | Done | Clear, Settings, About and Quit shown; their shortcuts work. The footer's Quit hung in attempt 1 (D-1); fixed by T-117. |
 | F-54 | Launch at login | P0 | Present | Done | Live check on a signed build is release-checklist R-3 (open). |
 | F-55 | Automatic updates (Sparkle) | P1 | Present (framework: Assumption) | Done | Sparkle 2.10.1 with EdDSA. Feed URL and public key are placeholders until S-6/S-9; live update check is R-12 (open). |
 | F-56 | Localization | P1 | Present | Partial | String Catalogs and pseudo-localisation in place, but English only by the maintainer's decision (T-103); Maccy ships many languages. |
@@ -107,6 +121,33 @@ The Maccy column comes from public sources only (`docs/01-requirements.md` §2, 
 | F-68 | Save image to file | P2 | Not present | Improved | Not in Maccy (T-100). Save-panel focus check is R-17 (open). |
 
 ## 3. Clean build from scratch
+
+### Attempt 2 (`22c3a5d`)
+
+A fresh `git clone` of the local repository at `22c3a5d`, with its own DerivedData. `CLIPANY_ALLOW_ANY_XCODE=1 make ci` ran twice:
+
+- **First run, 16:52–17:07: failed in `test-unit`.** 4 of 180 tests failed, all accessibility audits: `testPopupPassesAudit`, `testDiskFullNoticePassesAudit`, `testMissingFileBadgeAndNoticePassAudit`, `testPasteboardAccessNoticePassesAudit`.
+  - Every finding was the same element: an unlabelled "dialog" of 84 × 77 pt inside clipAny's process, near the popup search field's caret. It isn't one of clipAny's controls.
+  - The same element appeared in the seventh session (T-112).
+  - The 4 tests alone on the clone's build failed again at 17:12, with the Mac idle.
+  - At 17:15, one of them passed on the repository's build of the same commit, which had passed the whole suite twice at 16:24–16:51 (T-119 gate).
+  - At 17:20 all 4 passed on the clone's build.
+
+  So it was transient and not caused by the code. It is most likely a system overlay near the text cursor, such as the input-source indicator (this Mac has U.S., Bangla and ABC enabled); that is not proven. No test was changed or skipped.
+- **Second run, 17:21–17:35: exit 0, all 11 steps passed.**
+  - Package tests: 666.
+  - Unit plan: 178 passed, 0 failed, 2 skipped, of 180, including `QuitUITests` and the four audits.
+  - Coverage: ClipHistory 95.73 %, ClipMonitor 95.00 %, ClipPaster 95.38 %, ClipSearch 99.45 %.
+  - module-deps ok; release-dry-run ok.
+  - Bootstrap downloaded and hash-checked all four pinned tools; the only warnings were select-xcode's local-Xcode notes.
+
+The archived binary is unchanged in kind:
+- `lipo -info` arm64 (thin); `file` Mach-O 64-bit executable arm64;
+- `codesign`: `flags=0x10002(adhoc,runtime)`, `Signature=adhoc`, `TeamIdentifier=not set`; the only entitlement is `disable-library-validation`;
+- `LSMinimumSystemVersion` 14.0; the placeholder feed;
+- the ZIP and DMG checksums verify.
+
+### Attempt 1 (`51130b7`)
 
 The run used a fresh `git clone` of the local repository at `51130b7`, with its own DerivedData. The command was `CLIPANY_ALLOW_ANY_XCODE=1 make ci`, 03:06–03:23. It exited 0 with **all 11 steps passed**. The only warnings were select-xcode's two notes that the local Xcode isn't the CI toolchain.
 
@@ -129,6 +170,22 @@ The checks on the archived binary (`clipAny.xcarchive/Products/Applications/clip
 - Sparkle's prebuilt binaries in `Contents/Frameworks` are universal (x86_64 and arm64), as Sparkle ships them; clipAny's own binary is arm64 only.
 
 ## 4. Manual smoke test
+
+### Attempt 2 re-run (`22c3a5d`, the clean clone's Debug build)
+
+Only the steps the fixes touch were re-run, live, with data in the scratchpad. The Debug preferences were backed up and restored afterwards.
+
+| Check | Result |
+|---|---|
+| A footer button (Settings…), then ⇧⌘C (the D-1 symptom) | **Pass.** Settings opened and closed; ⇧⌘C opened the popup |
+| Settings › Ignore: type a pattern into the boxed regex field and add it (step 14, D-2) | **Pass.** The pattern was saved |
+| Settings › Storage: type 150 into the boxed History size field (step 17, D-3) | **Pass.** `historySize = 150` |
+| "Clear history on quit" on, a pin, then the footer's Quit (steps 6 and 18, D-1) | **Pass.** It quit at once ("cleared 1 items (unpinned)", exit 0); only the pin remained; `integrity_check` ok |
+| Erase all data's quit (D-1) | **Not run live:** it would relaunch outside test mode, on the real data folder. Covered by `QuitUITests.testEraseAllDataTerminatesTheApp` (UI-test mode skips the relaunch) |
+
+T-117's own live check, on the T-117 gate build, also passed: the footer's Quit with clear on quit, twice.
+
+### Attempt 1 (`51130b7`)
 
 The test used the clean clone's **Debug** build, started from the scratchpad with `CLIPANY_DATA_DIR` in the scratchpad. It used the real clipboard and hotkeys, with "Paste automatically" off. The maintainer did the steps; Claude checked the data folder (read-only), the clipboard and the app's log.
 
@@ -160,7 +217,7 @@ The test used the clean clone's **Debug** build, started from the scratchpad wit
 | — | Multiple displays | **Not run here:** this Mac has one display. See R-10 | `PopupPlacementTests.testScreenCentreActiveScreenFollowsMouse` |
 | — | Sleep/wake | **Not run here.** See R-14 | `ClipboardMonitorTests.testPauseOnSleepResumeChecksImmediately` |
 
-### D-1 (P1): the footer's Quit deadlocks the app
+### D-1 (P1): the footer's Quit deadlocks the app (fixed by T-117)
 
 **What happens.** Clicking "Quit clipAny" in the popup footer leaves clipAny running, and from then on it does nothing that needs the main actor:
 - ⇧⌘C does nothing (the hotkey's events are handled in a main-actor task);
@@ -172,11 +229,13 @@ The app had to be ended with SIGTERM. The data was intact: `integrity_check` ok.
 
 **Cause.** A `sample` of the hung app shows the chain: `FooterView`'s action runs as `Task { await viewModel.perform(action) }` → `PopupCoordinator.quit()` → `NSApp.terminate(nil)` → `applicationShouldTerminate`. `LifecycleCoordinator.shouldTerminate()` returns `.terminateLater` and starts a main-actor `Task` that finishes the history and then replies. AppKit waits for that reply in a nested event loop *inside the running main-actor job*. The main queue isn't drained recursively, so the finishing task never runs and the reply never comes. The menu's Quit works because AppKit calls `terminate:` from event dispatch, not from inside a main-actor job.
 
-**Same pattern, not run:** `EraseAllDataService.eraseAllData()` calls `terminate()` at the end of an async main-actor function (after relaunching), and so does the failed-history-open path (`AppEnvironment.swift:352`). Both very likely hang the same way.
+**Fix (T-117).** The production `terminate` hook (`AppTermination.request`) starts `NSApp.terminate` from the main run loop (`RunLoop.main.perform`), outside any main-actor job. The footer's Quit, Erase all data and the failed-open quit all go through it. Before the fix, `QuitUITests.testFooterQuitTerminatesTheApp` and `testEraseAllDataTerminatesTheApp` failed (no termination within 10 s), which confirmed the Erase all data hang.
+
+**Same pattern (attempt 1, not run then):** `EraseAllDataService.eraseAllData()` calls `terminate()` at the end of an async main-actor function (after relaunching), and so does the failed-history-open path (`AppEnvironment.swift:352`). Both very likely hang the same way.
 
 **Also:** `PopupController.toggle` logs a close by the menu bar icon as "popup closed (hotkey)", which is misleading in logs.
 
-### D-3 (P2, found during T-118): the number fields in Storage and Advanced have no visible box
+### D-3 (P2, found during T-118): the number fields in Storage and Advanced have no visible box (fixed by T-119)
 
 Found while fixing D-2. These fields use `TextField(…).labelsHidden()` inside a labelled row, which the grouped form also draws as a borderless typing area:
 
@@ -185,13 +244,13 @@ Found while fixing D-2. These fields use `TextField(…).labelsHidden()` inside 
 
 In the smoke test (step 17) the maintainer still found History size, but nothing marks the field. Proposed as T-119.
 
-### D-2 (P2): the Ignore tab's text fields have no visible box
+### D-2 (P2): the Ignore tab's text fields have no visible box (fixed by T-118)
 
 In Settings › Ignore, the grouped form shows "Regular expression" as a label at the left, with a borderless typing area to its right. Nothing marks where to click, and the maintainer couldn't find the field until told to click the empty space. The pasteboard-type field in the same tab is built the same way. The UI tests type into the field by its identifier, so they don't notice.
 
 ## 5. Performance
 
-These numbers come from combined gate attempt 2 (2026-11-30, Apple M5, multiplier 1.0, `make perf` 14/0/0), with the maintainer's agreement. The app code is the same as at `51130b7`; only a package test and `ci.yml` changed since. **Every budget is met.**
+These numbers come from combined gate attempt 2 (2026-11-30, Apple M5, multiplier 1.0, `make perf` 14/0/0), with the maintainer's agreement. Since then only a package test and `ci.yml` changed before `51130b7`. T-117 to T-119 changed only the quit path and two Settings tabs, none of which a budget measures. **Every budget is met.**
 
 | Budget | Measured | Limit |
 |---|---|---|
@@ -217,7 +276,7 @@ CI's last `perf` job (run 46172853846, `macos-15`) also passed. The budgets are 
 | Network | No network API in clipAny's code (`URLSession`, `NWConnection`, `URLRequest`, WebKit: none). The only URLs open System Settings. Sparkle is the only network user, and with the placeholder feed and key it stays stopped ("updates not configured … the updater stays stopped", seen live). No analytics or crash-reporting SDK; `DependencyAuditTests` allows only GRDB, KeyboardShortcuts and Sparkle. Live `nettop` over 24 h is R-6 |
 | Data location | One folder, `~/Library/Application Support/clipAny/`: database, WAL and `blobs/`. Directory 0700, files 0600 (seen live), excluded from backups. `CLIPANY_DATA_DIR` is honoured only in DEBUG builds. Live `fs_usage` is R-7 |
 | Concealed data | Concealed, transient and auto-generated copies are skipped before any data is read (seen live, §4 step 15) |
-| Data wipe | `PRAGMA secure_delete = ON`. Deleted blobs are zero-filled before unlinking. Erase all data stops capture, scrubs and removes the folder, removes the preferences, then relaunches; its final quit probably hits D-1 |
+| Data wipe | `PRAGMA secure_delete = ON`. Deleted blobs are zero-filled before unlinking. Erase all data stops capture, scrubs and removes the folder, removes the preferences, then relaunches and quits; that quit hung in attempt 1 (D-1) and works since T-117 (`QuitUITests.testEraseAllDataTerminatesTheApp`) |
 | Accessibility | The prompt is only asked for from `AccessibilityPrompter.swift`, after the user turns on auto-paste or clicks Grant access (seen with Accessibility faked, §4 step 12) |
 
 ## 7. Release readiness
@@ -234,11 +293,13 @@ CI's last `perf` job (run 46172853846, `macos-15`) also passed. The budgets are 
 
 ## 8. Known limitations and next steps
 
-**Gaps from this report:**
+**Gaps from this report:** all fixed and verified.
 
-1. **T-117 (proposed, P1):** fix D-1 so every in-app quit path finishes, with tests for the footer's Quit, Erase all data's quit and the failed-open quit. Stage 4 attempt 2 follows.
-2. **T-118 (proposed, P2):** give the Ignore tab's text fields a visible box (D-2).
-3. **T-119 (added during T-118, P2):** give the number fields in Storage and Advanced a visible box (D-3).
+1. **T-117 (P1):** every in-app quit finishes (D-1).
+2. **T-118 (P2):** visible text fields in Settings › Ignore (D-2).
+3. **T-119 (P2):** visible number fields in Storage and Advanced (D-3).
+
+**Watch item:** the transient unlabelled 84 × 77 "dialog" near the search field's caret (§3) failed four accessibility audits twice on a freshly built app, and then went away. If it comes back, find out what the element is before touching the audits.
 
 **Known limitations (accepted or by design):**
 
