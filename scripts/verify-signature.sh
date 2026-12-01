@@ -16,7 +16,8 @@
 # com.apple.security.cs.disable-library-validation, and a small helper (not the app),
 # signed ad hoc with the app's entitlements and the Hardened Runtime, can load the app's
 # Sparkle.framework; without the entitlement that load fails (an ad-hoc library has no
-# Team ID). Loading runs no update and makes no network call.
+# Team ID). Loading runs no update and makes no network call. The self-test's check of
+# that failure needs SIP on (T-120): see lv_negative_outcome.
 #
 # The app is only read, never started.
 set -euo pipefail
@@ -65,6 +66,26 @@ sparkle_loads() {
     fi
     rm -rf "${dir:?}"
     return "$status"
+}
+
+# lv_negative_outcome <loaded: yes|no> <`csrutil status` output> <$CI>: what the
+# self-test makes of a helper without disable-library-validation loading an ad-hoc
+# library (T-120). Refused: ok. Loaded with SIP on: fail, the check caught a real gap.
+# Loaded with SIP not on, on CI: notice; GitHub's macOS runners have SIP disabled, and
+# then macOS doesn't enforce library validation, so the check proves nothing there
+# (make ci on a Mac with SIP on still enforces it). Loaded with SIP not on anywhere
+# else: fail, so a developer Mac can't pass the check without running it.
+lv_negative_outcome() {
+    local loaded="$1" sip="$2" ci="$3"
+    if [[ "$loaded" == no ]]; then
+        echo ok
+    elif [[ "$sip" == "System Integrity Protection status: enabled." ]]; then
+        echo fail
+    elif [[ "$ci" == true ]]; then
+        echo notice
+    else
+        echo fail
+    fi
 }
 
 # The ad-hoc release's own checks: exactly one entitlement, and Sparkle loads with it.
@@ -215,6 +236,18 @@ expect() {
     fi
 }
 
+# expect_outcome <label> <expected outcome> <loaded> <SIP status> <CI>
+expect_outcome() {
+    local label="$1" want="$2" got
+    got="$(lv_negative_outcome "$3" "$4" "$5" 2>&1)" || got="error: $got"
+    if [[ "$got" == "$want" ]]; then
+        echo "ok    $label"
+    else
+        echo "FAIL  $label (got \"$got\", expected \"$want\")"
+        failures=$((failures + 1))
+    fi
+}
+
 self_test() {
     local tmp helper=Sample.app/Contents/Helpers/helper
     tmp="$(mktemp -d)"
@@ -294,18 +327,40 @@ self_test() {
     make_app "$tmp/release-no-sparkle" "${arm[@]}"
     codesign --force --sign - --options runtime --entitlements "$tmp/lv.plist" "$tmp/release-no-sparkle/Sample.app" 2>/dev/null
     expect "an ad-hoc release without Sparkle is caught" 1 "no Sparkle.framework" --adhoc-release "$tmp/release-no-sparkle/Sample.app"
-    if sparkle_loads "$tmp/release/Sample.app" "" 2>/dev/null; then
-        echo "FAIL  the library loaded without disable-library-validation"
-        failures=$((failures + 1))
-    else
-        echo "ok    without disable-library-validation the library doesn't load"
-    fi
+    local loaded=no sip
+    sparkle_loads "$tmp/release/Sample.app" "" 2>/dev/null && loaded=yes
+    sip="$(csrutil status 2>/dev/null || true)"
+    case "$(lv_negative_outcome "$loaded" "$sip" "${CI:-}")" in
+        ok) echo "ok    without disable-library-validation the library doesn't load" ;;
+        notice)
+            echo "note  without disable-library-validation the library loaded, but this machine doesn't enforce" \
+                "library validation (${sip:-no SIP status}); make ci on a Mac with SIP on checks it"
+            ;;
+        *)
+            echo "FAIL  the library loaded without disable-library-validation (${sip:-no SIP status})"
+            failures=$((failures + 1))
+            ;;
+    esac
     if sparkle_loads "$tmp/release/Sample.app" "$tmp/lv.plist"; then
         echo "ok    with disable-library-validation the library loads"
     else
         echo "FAIL  the library didn't load with disable-library-validation"
         failures=$((failures + 1))
     fi
+
+    # What a load without the entitlement means depends on SIP (T-120): GitHub's macOS
+    # runners have SIP disabled, and then macOS doesn't enforce library validation.
+    local sip_on="System Integrity Protection status: enabled."
+    local sip_off="System Integrity Protection status: disabled."
+    local sip_custom="System Integrity Protection status: unknown (Custom Configuration)."
+    expect_outcome "refused with SIP on: ok" ok no "$sip_on" ""
+    expect_outcome "refused with SIP off on CI: ok" ok no "$sip_off" true
+    expect_outcome "loaded with SIP on: fail" fail yes "$sip_on" ""
+    expect_outcome "loaded with SIP on, on CI: fail" fail yes "$sip_on" true
+    expect_outcome "loaded with SIP off on CI: notice" notice yes "$sip_off" true
+    expect_outcome "loaded with SIP in a custom configuration on CI: notice" notice yes "$sip_custom" true
+    expect_outcome "loaded with SIP off on a developer Mac: fail" fail yes "$sip_off" ""
+    expect_outcome "loaded with no SIP status on a developer Mac: fail" fail yes "" ""
 
     if ((failures > 0)); then
         echo "verify-signature self-test: $failures check(s) failed" >&2
