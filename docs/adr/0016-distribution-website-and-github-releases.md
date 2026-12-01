@@ -19,6 +19,8 @@ The maintainer has decided not to use an Apple Developer ID: there is no Apple D
    - website: `https://clipany.example.invalid/` (README and docs)
    - appcast: `https://updates.example.invalid/appcast.xml` (`project.yml`, unchanged)
 
+   **Replaced (2026-12-01, S-9, the maintainer's decision):** website `https://clipany.binarycodelab.com/`; appcast `https://kaikobud.github.io/clipAny/appcast.xml` (the repository's GitHub Pages address, final).
+
    Non-HTTPS feeds and downloads are already rejected (`SparkleConfigTests`, `make-appcast.sh`).
 5. **The appcast URL is final before the first public release,** because every installed copy has it built in (`SUFeedURL`).
 6. **The website is not part of this repository.** No website code lives here.

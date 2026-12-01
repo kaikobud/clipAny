@@ -552,7 +552,7 @@ public enum MenuBarIconStyle: String, CaseIterable, Sendable { case clipAny, cli
 ```
 
 Info.plist keys:
-- `SUFeedURL = $(CLIPANY_APPCAST_URL)` (placeholder `https://updates.example.invalid/appcast.xml`, a reserved domain; T-072)
+- `SUFeedURL = $(CLIPANY_APPCAST_URL)` (`https://kaikobud.github.io/clipAny/appcast.xml`, final since 2026-12-01, release checklist S-9; until then the placeholder `https://updates.example.invalid/appcast.xml`; T-072)
 - `SUPublicEDKey = $(CLIPANY_SPARKLE_PUBLIC_KEY)`
 - `SUEnableAutomaticChecks = YES` (F-55 default on)
 - `SUScheduledCheckInterval = 86400`
@@ -979,7 +979,7 @@ clipAny has no Apple Developer ID (ADR-0016): a release is signed ad hoc, with t
 5. `scripts/make-appcast.sh`:
    - Sparkle's `generate_appcast --ed-key-file -` signs the ZIP and writes the appcast, with the key on standard input and HTTPS enclosure URLs (`CLIPANY_DOWNLOAD_URL_PREFIX`) pointing at the GitHub Release assets
    - CryptoKit checks the signature with the public key inside the app
-   - `appcast.xml` goes to the `gh-pages` branch in step 7 (its URL is `CLIPANY_APPCAST_URL`; the placeholder in `project.yml` is `https://updates.example.invalid/appcast.xml`)
+   - `appcast.xml` goes to the `gh-pages` branch in step 7 (its URL is `CLIPANY_APPCAST_URL`, `https://kaikobud.github.io/clipAny/appcast.xml` in `project.yml`)
 6. A **draft** GitHub Release with the DMG, ZIP and SHA-256 sums. Its notes say the build is not notarized and point to the README's two steps (Open Anyway on first launch; the Accessibility permission again after every update), above GitHub's generated list of changes. `docs/release-checklist.md` is done on these files.
 7. The `publish` job waits for the reviewers of the `release` environment, makes the release public, then publishes the appcast.
 

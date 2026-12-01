@@ -26,12 +26,13 @@ settings:
     APP_BUNDLE_ID_SUFFIX[config=Debug]: .debug
     # Sparkle (F-55, architecture §3.11): the appcast URL and the EdDSA public key,
     # defined only here and read through Info.plist (SUFeedURL, SUPublicEDKey).
-    # Both are PLACEHOLDERS: a reserved, unresolvable domain (RFC 2606 ".invalid")
-    # and a non-key string. The release pipeline (T-088/T-089) passes the real
-    # values on the xcodebuild command line. While either is a placeholder,
-    # ClipUpdates never starts the updater (UpdateConfiguration.isConfigured), so
-    # such a build makes no network request. Never commit a private key.
-    CLIPANY_APPCAST_URL: "https://updates.example.invalid/appcast.xml"
+    # The appcast URL is FINAL (release checklist S-9, ADR-0016): installed copies
+    # have it built in, so it never changes. The key is a PLACEHOLDER (a non-key
+    # string); the release pipeline (T-088/T-089) passes the real values on the
+    # xcodebuild command line. While the key is a placeholder, ClipUpdates never
+    # starts the updater (UpdateConfiguration.isConfigured), so such a build makes
+    # no network request. Never commit a private key.
+    CLIPANY_APPCAST_URL: "https://kaikobud.github.io/clipAny/appcast.xml"
     CLIPANY_SPARKLE_PUBLIC_KEY: SPARKLE_PUBLIC_ED_KEY_PLACEHOLDER
     MACOSX_DEPLOYMENT_TARGET: "14.0"
     ARCHS: arm64

@@ -21,9 +21,9 @@ struct SparkleConfigTests {
     }
 
     /// The appcast is fetched over HTTPS. The feed URL and the public key come from
-    /// the build settings defined once in `project.yml`; the committed values are
-    /// placeholders (a reserved `.invalid` domain), so this build is not configured
-    /// and never starts the updater.
+    /// the build settings defined once in `project.yml`. The committed feed is the
+    /// final appcast URL (release checklist S-9, ADR-0016); the committed key is a
+    /// placeholder, so this build is not configured and never starts the updater.
     @Test func testFeedURLIsHTTPS() throws {
         let feed = try #require(configuration.feedURL)
         #expect(feed.scheme == "https")
@@ -37,10 +37,10 @@ struct SparkleConfigTests {
         #expect(yml.components(separatedBy: "CLIPANY_APPCAST_URL:").count == 2, "defined once")
         #expect(yml.components(separatedBy: "CLIPANY_SPARKLE_PUBLIC_KEY:").count == 2, "defined once")
 
-        // The committed placeholders: a reserved domain and a non-key.
-        #expect(feed.host?.hasSuffix(".invalid") == true)
+        // The final appcast URL (it can never change once released) and a non-key.
+        #expect(feed.absoluteString == "https://kaikobud.github.io/clipAny/appcast.xml")
         #expect(projectKey == UpdateConfiguration.placeholderPublicKey)
-        #expect(!configuration.isConfigured, "a placeholder build never starts the updater")
+        #expect(!configuration.isConfigured, "the placeholder key keeps a local build from starting the updater")
     }
 
     /// Scheduled checks are 24 h apart (F-55 default), automatic until the user

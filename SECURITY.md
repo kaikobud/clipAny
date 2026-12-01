@@ -5,7 +5,7 @@
 Please report security problems **privately**, not in a public issue:
 
 1. Use GitHub's private vulnerability reporting: the repository's **Security** tab › **Report a vulnerability**.
-2. If that isn't possible, write to `security@clipany.example.invalid` (a placeholder until the clipAny website exists).
+2. If that isn't possible, write to `hello@binarycodelab.com`.
 
 Please include what is affected, how to reproduce it, what an attacker could do with it, and the clipAny and macOS versions. Leave out real clipboard contents.
 
