@@ -6,7 +6,7 @@ All notable changes to clipAny are recorded here. The format follows
 
 ## [Unreleased]
 
-## [1.0.0] - not released yet
+## [1.0.0] - 2026-12-01
 
 The first release.
 
