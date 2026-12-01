@@ -231,6 +231,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. It links `docs/01-requirements.md` �
 | T-118 | Stage 4 fixes | F-39, F-40 (D-2: visible text fields in Settings › Ignore) |
 | T-119 | Stage 4 fixes | F-35, F-63, F-66, F-01 (D-3: visible number fields in Settings › Storage and Advanced) |
 | T-120 | Stage 4 fixes | NFR-17, NFR-12 (release check S-5: the library-validation self-test on machines with SIP disabled) |
+| T-121 | Stage 4 fixes | INFRA (release check B-1: `ManualClock.waitForSleepers` outlasts a stalled main thread) |
 | T-085 | M4 | NFR-12, NFR-17 |
 | T-086 | M4 | NFR-17, NFR-16 |
 | T-087 | M4 | NFR-17 |
@@ -316,6 +317,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. It links `docs/01-requirements.md` �
 | T-111 | `PasteboardAccessTests.testDenyPausesRecordingWithNotice`, `PasteboardAccessTests.testAskStateNeverReadsOnEveryPoll`, `PasteboardAccessTests.testAllowRecordsAsBefore`, `PasteboardAccessTests.testBefore15_4Unchanged`, `PasteboardAccessTests.testRecordingResumesWhenAllowed`, `PasteboardAccessAppTests.testDenyPausesRecordingWithNotice`, `PasteboardAccessAppTests.testExplanationShownOnce`, `AccessibilityAuditUITests.testPasteboardAccessNoticePassesAudit`, `SettingsDefaultsTests.testEveryKeyHasDocumentedDefault` (the new key) | Done (verified 2026-11-30, combined gate attempt 2) |
 | T-114 | `EntitlementsTests.testAdHocReleaseEntitlementsAreOnlyLibraryValidation`, `EntitlementsTests.testEntitlementsFileIsEmpty` (Developer ID, unchanged), `verify-signature.sh --self-test` (`--adhoc-release`: a second entitlement, a missing Hardened Runtime, `get-task-allow` and a missing Sparkle each fail; the library load fails without `disable-library-validation` and succeeds with it), `build-release.sh --self-test` (`--adhoc-release` environment check, no Team ID), `actionlint` on `release.yml`, `make ci`'s `release-dry-run` (`--dry-run --adhoc-release`); manual: release checklist R-19, R-20 | Done (verified 2026-11-30, combined gate attempt 2) |
 | T-120 | `verify-signature.sh --self-test`: 8 cases of `lv_negative_outcome` (refused → ok; loaded with SIP on → fail, also on CI; loaded with SIP disabled or in a custom configuration on CI → note; loaded with SIP disabled or no status elsewhere → fail); the real load without the entitlement still runs on every machine; `make ci`'s `release-dry-run` | Done (verified 2026-12-01, gate attempt 2) |
+| T-121 | `ManualClockTests.testWaitForSleepersOutlastsAStalledMainThread`, the other `ManualClockTests`, and every test that calls `waitForSleepers` (23 call sites) | Done (verified 2026-12-01, gate attempt 3) |
 | T-093 | `MaxItemSizeTests.testSixtyMBTextSkippedWithNotice`, `MaxItemSizeTests.testNoticeShownOncePerCopy`, `MaxItemSizeTests.testTruncatedTextSavedWithNotice`, `MaxItemSizeTests.testTruncateModeTruncatesText`, `MaxItemSizeTests.testImagesOverLimitSkippedEvenInTruncate`, `MaxItemSizeTests.testReadingStopsOnceLimitExceeded`, `PopupOpenPerformanceTests.testPopupUnder100msAfterOversizeCopy` | Done |
 | T-103 | `InfoPlistTests.testAppIsEnglishOnly`, `LocalizationCatalogTests.testCatalogsAreEnglishOnly`, `LocalizationCatalogTests.testNoStaleOrMissingEntries`, `LocalizationCatalogTests.testOtherSystemLanguagesShowEnglish`, `PseudoLocalizationUITests.testNoUnlocalizedTextInSettings`, `PseudoLocalizationUITests.testOtherSystemLanguagesShowEnglishSettings`, `scripts/check-release-checklist.py --self-test` | Done |
 | T-104 | `PerfHarnessCleanupTests.testTearDownLeavesNoPreferencesFile`, `PerfHarnessCleanupTests.testSettingsStayInMemory`, `scripts/perf.sh` (counts `com.clipany.app.perftests.*.plist` before and after a run; fails if the count grew) | Done |
@@ -328,7 +330,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. It links `docs/01-requirements.md` �
 
 1. **F-ID coverage:** F-01 … F-68 all present in §1, each with ≥1 T-ID. ✔
 2. **NFR coverage:** NFR-01 … NFR-19 all present in §2, each with ≥1 T-ID. ✔
-3. **No orphan tasks:** T-001 … T-120 all present in §4 with a reason (T-106 to T-114 added 2026-11-26, T-115 and T-116 on 2026-11-27, T-117 to T-120 on 2026-11-30; T-106 to T-110 removed the same day). ✔
+3. **No orphan tasks:** T-001 … T-121 all present in §4 with a reason (T-106 to T-114 added 2026-11-26, T-115 and T-116 on 2026-11-27, T-117 to T-120 on 2026-11-30, T-121 on 2026-12-01; T-106 to T-110 removed the same day). ✔
 4. **Dependency graph:**
    - Every `Depends on` in `docs/03-tasks.md` names a strictly lower T-ID, so the order T-001 → T-102 is topological and acyclic.
    - M0 has no prerequisites outside M0, and T-001 has none.

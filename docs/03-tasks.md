@@ -4,7 +4,7 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 
 ## Conventions
 
-- **IDs:** T-001…T-120. T-001…T-100 are in execution order. T-101 and T-102 were added on 2026-11-24 and run in M3, after T-084 and before T-085. T-103, T-104 (M3) and T-105 (M4) were added on 2026-11-26 and run after T-095. T-106 to T-112 were added later on 2026-11-26. T-106 to T-110 (Mac App Store) were removed the same day; their IDs stay listed under §Removed tasks and are never reused. T-111 is in M5 and T-112 in M3. T-113 and T-114 (M4) were added on 2026-11-26, T-115 and T-116 (M4) on 2026-11-27. T-117 and T-118 (§Stage 4 fixes) were added on 2026-11-30 from Stage 4 attempt 1 (`docs/04-final-report.md`), and T-119 the same day from T-118; they run in that order. T-120 was added on 2026-11-30 from release check S-5 (the first release dry run on GitHub's runner). **Every dependency points to a lower ID**, so the numeric order is a valid topological order (see §Dependency check at the end).
+- **IDs:** T-001…T-121. T-001…T-100 are in execution order. T-101 and T-102 were added on 2026-11-24 and run in M3, after T-084 and before T-085. T-103, T-104 (M3) and T-105 (M4) were added on 2026-11-26 and run after T-095. T-106 to T-112 were added later on 2026-11-26. T-106 to T-110 (Mac App Store) were removed the same day; their IDs stay listed under §Removed tasks and are never reused. T-111 is in M5 and T-112 in M3. T-113 and T-114 (M4) were added on 2026-11-26, T-115 and T-116 (M4) on 2026-11-27. T-117 and T-118 (§Stage 4 fixes) were added on 2026-11-30 from Stage 4 attempt 1 (`docs/04-final-report.md`), and T-119 the same day from T-118; they run in that order. T-120 was added on 2026-11-30 from release check S-5 (the first release dry run on GitHub's runner), and T-121 on 2026-12-01 from release check B-1 (a hang on GitHub's runner). **Every dependency points to a lower ID**, so the numeric order is a valid topological order (see §Dependency check at the end).
 - **Paths:**
   - `Kit/` = `Packages/ClipAnyKit/`
   - `Kit/S/<T>` = `Packages/ClipAnyKit/Sources/<T>/`
@@ -32,8 +32,8 @@ Stage 2 (architect), attempt 1, 2026-11-14. Source: `docs/01-requirements.md`, `
 | M3 Polish, perf, a11y, l10n | T-073 – T-084, T-101 – T-104, T-112 | 17 |
 | M4 Release pipeline | T-085 – T-090, T-105, T-113 – T-116 | 11 |
 | M5 P2 extras | T-091 – T-100, T-111 | 11 |
-| Stage 4 fixes | T-117 – T-120 | 4 |
-| **Total** | | **115** (T-106 to T-110 removed) |
+| Stage 4 fixes | T-117 – T-121 | 5 |
+| **Total** | | **116** (T-106 to T-110 removed) |
 
 ---
 
@@ -2428,6 +2428,21 @@ Gaps found by Stage 4 attempt 1 (2026-11-30, [docs/04-final-report.md](04-final-
   - [x] `make ci` green (its `release-dry-run` step runs the self-test): gate attempt 2 PASS; attempt 1 failed on two app tests while the Mac was busy, and both passed alone (see `docs/STATUS.md`).
 - **After the push:** `ci.yml`'s `release-dry-run` on `macos-15` and the release dry run (S-5) should show the `note` line instead of the failure.
 
+### - [x] T-121 · `ManualClock.waitForSleepers` waits for the sleepers, not a number of yields
+- **Module:** Test support · **Covers:** INFRA (test reliability, CI) · **Depends on:** T-119 · **Size:** S
+- **Added:** 2026-12-01, from release check B-1, with the human's "go".
+- **The problem.** CI run 46453540113 (9c8799d, `macos-15`, Xcode 16.4) hung in the package tests and was killed at 60 minutes. A throwaway diagnostic (PR #3) reproduced it (run 46512290776) and sampled the test process: one thread, the main thread, idle in its run loop; tests waiting for a wake-up that never came. In both hung runs the main thread had stalled 6–12 s early on (the T-118/T-119 off-screen render tests on the runner). `waitForSleepers` is `nonisolated`, so it ran on the cooperative pool and gave up silently after 100,000 yields (0.06 s here) while a `@MainActor` sleeper (for example `AccessibilityPermission.trustChanges`) couldn't register yet; the following `advance(by:)` missed it, and the test waited forever. A run through a pseudo-terminal (run 46520856530) passed: the hang is intermittent.
+- **Files:** `Kit/S/ClipTestSupport/ManualClock.swift`, `Kit/T/ClipSharedTests/ManualClockTests.swift`
+- **Outline:**
+  - `waitForSleepers(_:timeout:)` waits up to `timeout` of real time (default 60 s, `ContinuousClock`) instead of `maxYields` yields; after every 1,000 yields it sleeps 1 ms of real time so it doesn't take a core.
+  - It returns whether the sleepers arrived (`@discardableResult`); the unused `maxYields` parameter is gone; the 23 call sites are unchanged.
+  - The render tests stay: they are correct, and the stall only exposed the early give-up.
+- **Definition of Done:**
+  - [x] Test first: `ManualClockTests.testWaitForSleepersOutlastsAStalledMainThread` (a `@MainActor` sleeper behind a 2 s main-thread stall) failed on the old code (`waitForSleepers` returned after 0.059 s with no sleeper registered), now passes (2.005 s).
+  - [x] Package tests 667 (666 + 1), `swiftlint --strict` and `swiftformat --lint` clean.
+  - [x] `make ci` green: gate attempt 3 PASS; attempts 1 and 2 failed only on macOS's Caps Lock indicator in the accessibility audits, the watch item of `docs/04-final-report.md` §8, identified on the way (see `docs/STATUS.md`).
+- **After the push:** the B-1 run on the new commit should get through the package tests on `macos-15`.
+
 ---
 
 ## Removed tasks
@@ -2446,7 +2461,7 @@ IDs kept so they are never reused. The full texts are in git history (ab7a103), 
 
 **Method:** every task's dependencies were checked to be strictly smaller IDs. The numeric order T-001 → T-112 is therefore a valid topological order, and no cycle is possible.
 
-**Checked order:** T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008 (M0) → T-009 … T-044 (M1) → T-045 … T-072 (M2) → T-073 … T-084, T-101, T-102 (M3) → T-085 … T-090 (M4) → T-091 … T-100 (M5). No task in M4 or M5 is a dependency of T-101 or T-102. T-103 (needs T-083), T-104 (needs T-073) and T-105 (needs T-089) were added later and depend only on lower IDs, as do T-111 (needs T-021), T-112 (needs T-104), T-113 (needs T-105), T-114 (needs T-089), T-115 (needs T-090), T-116 (needs T-115), T-117 (needs T-041, T-063, T-068), T-118 (needs T-046), T-119 (needs T-118) and T-120 (needs T-114). T-106 to T-110 were removed.
+**Checked order:** T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008 (M0) → T-009 … T-044 (M1) → T-045 … T-072 (M2) → T-073 … T-084, T-101, T-102 (M3) → T-085 … T-090 (M4) → T-091 … T-100 (M5). No task in M4 or M5 is a dependency of T-101 or T-102. T-103 (needs T-083), T-104 (needs T-073) and T-105 (needs T-089) were added later and depend only on lower IDs, as do T-111 (needs T-021), T-112 (needs T-104), T-113 (needs T-105), T-114 (needs T-089), T-115 (needs T-090), T-116 (needs T-115), T-117 (needs T-041, T-063, T-068), T-118 (needs T-046), T-119 (needs T-118), T-120 (needs T-114) and T-121 (needs T-119). T-106 to T-110 were removed.
 
 The edges that cross milestones all point backwards:
 

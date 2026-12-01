@@ -116,15 +116,34 @@ public final class ManualClock: Clock, Sendable {
         }
     }
 
-    /// Waits (yielding, without advancing the clock) until at least `count` tasks are
-    /// sleeping with a registered continuation, so a following ``advance(by:)`` wakes them.
-    public func waitForSleepers(_ count: Int = 1, maxYields: Int = 100_000) async {
-        for _ in 0 ..< maxYields {
+    /// Waits (without advancing the clock) until at least `count` tasks are sleeping with
+    /// a registered continuation, so a following ``advance(by:)`` wakes them. Returns
+    /// whether they did within `timeout` of real time.
+    ///
+    /// The limit is real time, not a number of yields (T-121): a sleeper on the main
+    /// actor can't register while the main thread is busy, and on CI that lasted 6–12 s.
+    /// Giving up early let a following ``advance(by:)`` miss the sleeper, and the test
+    /// then waited forever.
+    @discardableResult
+    public func waitForSleepers(_ count: Int = 1, timeout: Duration = .seconds(60)) async -> Bool {
+        let realClock = ContinuousClock()
+        let deadline = realClock.now.advanced(by: timeout)
+        var yields = 0
+        while true {
             let registered = state.withLock { $0.sleepers.values.count(where: { $0.continuation != nil }) }
             if registered >= count {
-                return
+                return true
             }
-            await Task.yield()
+            if realClock.now >= deadline {
+                return false
+            }
+            yields += 1
+            if yields.isMultiple(of: 1000) {
+                // Lets a busy main thread finish without this loop taking a core.
+                try? await Task.sleep(for: .milliseconds(1))
+            } else {
+                await Task.yield()
+            }
         }
     }
 }

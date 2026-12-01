@@ -299,7 +299,7 @@ CI's last `perf` job (run 46172853846, `macos-15`) also passed. The budgets are 
 2. **T-118 (P2):** visible text fields in Settings › Ignore (D-2).
 3. **T-119 (P2):** visible number fields in Storage and Advanced (D-3).
 
-**Watch item:** the transient unlabelled 84 × 77 "dialog" near the search field's caret (§3) failed four accessibility audits twice on a freshly built app, and then went away. If it comes back, find out what the element is before touching the audits.
+**Watch item:** the transient unlabelled 84 × 77 "dialog" near the search field's caret (§3) failed four accessibility audits twice on a freshly built app, and then went away. If it comes back, find out what the element is before touching the audits. **Explained 2026-12-01 (twelfth session):** it came back in T-121's first gate; a temporary UI test (deleted afterwards) recorded it: its only child is a button with identifier `Capslock` and label "Capslock Enabled". It is macOS's **Caps Lock indicator**, which macOS draws inside the app under the caret of a focused text field while Caps Lock is on. Caps Lock is system-wide, so pressing it in another app during a UI run puts the indicator into clipAny's windows. Not clipAny's element; the audits stay as they are, and Caps Lock off is a pre-run check for local UI runs.
 
 **Known limitations (accepted or by design):**
 

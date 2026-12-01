@@ -1,4 +1,5 @@
 import ClipTestSupport
+import Foundation
 import Testing
 
 struct ManualClockTests {
@@ -60,5 +61,23 @@ struct ManualClockTests {
         }
         await #expect(throws: CancellationError.self) { try await sleeper.value }
         #expect(clock.sleeperCount == 0)
+    }
+
+    /// T-121: a sleeper on the main actor can't register while the main thread is busy
+    /// (on CI, off-screen rendering held it for 6–12 s). `waitForSleepers` must outlast
+    /// that instead of giving up after a fixed number of yields, or a following
+    /// `advance(by:)` misses the sleeper and the test waits forever.
+    @Test func testWaitForSleepersOutlastsAStalledMainThread() async throws {
+        let clock = ManualClock()
+        // Queued first, so the sleeper below can only start once this has run.
+        DispatchQueue.main.async { Thread.sleep(forTimeInterval: 2) }
+        let sleeper = Task { @MainActor in try await clock.sleep(for: .seconds(1)) }
+        defer { sleeper.cancel() }
+
+        await clock.waitForSleepers(1)
+
+        try #require(clock.sleeperCount == 1, "waitForSleepers returned before the sleeper registered")
+        clock.advance(by: .seconds(1))
+        try await sleeper.value
     }
 }
