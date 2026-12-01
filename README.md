@@ -16,7 +16,7 @@ Requires macOS 14 or later on a Mac with Apple Silicon.
 
 ## Download
 
-Download clipAny from the clipAny website: <https://clipany.example.invalid/> *(placeholder until the website exists)*. The same files are attached to each [GitHub release](../../releases), with their SHA-256 checksums.
+Download clipAny from the clipAny website: <https://clipany.binarycodelab.com/>. The same files are attached to each [GitHub release](../../releases), with their SHA-256 checksums.
 
 clipAny is not notarized by Apple, so macOS asks you to confirm two things:
 
